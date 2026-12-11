@@ -6,9 +6,9 @@ Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. E
 
 [![Cartel interactivo de la Copa Rosinelda con selector de tres copas](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
 
-## Pitch del reto
+## Demostración y pitch
 
-La demostración dura 3:56,6 y se grabó sobre la URL de producción. El inicio de la versión grabada muestra la selección de las tres copas, el esquema de Turso en el minuto 1:22 y la venta completa desde el 1:46. La pista de subtítulos en español está disponible en el reproductor. [Ver en YouTube](https://youtu.be/hCMeTqegLQQ) · [Descargar los subtítulos](demo/subtitulos.es.srt)
+El participante grabará el pitch definitivo sobre la aplicación publicada. El enlace oficial de entrega está pendiente. Hay una demostración anterior de 3:56,6 como referencia del esquema y la venta 000001. [Ver la demostración anterior](https://youtu.be/hCMeTqegLQQ) · [Subtítulos de esa grabación](demo/subtitulos.es.srt)
 
 ## Probar en local
 
