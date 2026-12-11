@@ -25,10 +25,16 @@ const types = {
 
 const server = createServer(async (request, response) => {
   try {
-    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const url = new URL(request.url, "http://localhost");
+    const pathname = decodeURIComponent(url.pathname);
     if (pathname === "/api/tienda") return await handler(request, response);
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
+      return;
+    }
+    if (/^\/(catalogo|promociones|visitanos|videos|gestion)\/+$/.test(url.pathname)) {
+      const canonical = url.pathname.replace(/\/+$/, "");
+      response.writeHead(308, { Location: canonical + url.search }).end();
       return;
     }
     // Esta copia de la fuente entregada solo se sirve en la vista previa de loopback.

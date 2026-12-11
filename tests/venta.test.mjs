@@ -5,9 +5,12 @@ import { createServer } from "node:http";
 delete process.env.TURSO_AUTH_TOKEN;
 delete process.env.TURSO_DATABASE_URL;
 delete process.env.VERCEL;
+delete process.env.ROSINELDA_ADMIN_PASSWORD;
+delete process.env.ROSINELDA_CASHIER_PASSWORD;
 process.env.ROSINELDA_DB = ":memory:";
 const { useDb, close } = await import("../lib/db.mjs");
 const { seed } = await import("../scripts/seed.mjs");
+const { clavesDeEquipo, rotarAccesos } = await import("../scripts/accesos.mjs");
 const { default: handler } = await import("../api/tienda.js");
 test("Turso y API de tienda", async (t) => {
   await seed();
@@ -201,4 +204,37 @@ test("Turso y API de tienda", async (t) => {
     await api("movements&before=invalid", null, caja, 400);
     await api("movements&before=1", null, "", 401);
   });
+  await t.test(
+    "el acceso de producción es privado y la rotación conserva ventas y revoca las sesiones anteriores",
+    async () => {
+      assert.throws(() => clavesDeEquipo({}));
+      assert.throws(() => clavesDeEquipo({ ROSINELDA_ADMIN_PASSWORD: randomUUID() }));
+      const secret = { ROSINELDA_ADMIN_PASSWORD: randomUUID(), ROSINELDA_CASHIER_PASSWORD: randomUUID() };
+      assert.throws(() =>
+        clavesDeEquipo({ ...secret, ROSINELDA_CASHIER_PASSWORD: secret.ROSINELDA_ADMIN_PASSWORD }),
+      );
+      assert.equal(await rotarAccesos(secret), 2);
+      for (const sid of [admin, caja]) {
+        assert.equal((await api("session", null, sid)).loggedIn, false);
+        await api("invoice&number=1", null, sid, 401);
+        await api("checkout", {}, sid, 401);
+      }
+      for (const [usuario, clave] of Object.entries(clavesDeEquipo({}, true)))
+        await api("login", { username: usuario, password: clave }, "", 401);
+      const nuevaCaja = await api("login", {
+        username: "caja",
+        password: secret.ROSINELDA_CASHIER_PASSWORD,
+      });
+      const nuevaAdmin = await api("login", {
+        username: "admin",
+        password: secret.ROSINELDA_ADMIN_PASSWORD,
+      });
+      assert.equal((await api("panel", null, nuevaCaja)).user.role, "caja");
+      assert.equal((await api("panel", null, nuevaAdmin)).user.role, "admin");
+      await api("vat", { vat: 15 }, nuevaCaja, 403);
+      assert.equal((await api("invoice&number=1", null, nuevaCaja)).total, 1006);
+      assert.equal(await rotarAccesos(secret), 0);
+      assert.equal((await api("session", null, nuevaCaja)).loggedIn, true);
+    },
+  );
 });

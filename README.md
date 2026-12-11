@@ -2,7 +2,7 @@
 
 Aplicación de demostración para la heladería, frutería y cafetería de Ibarra. Los visitantes pueden explorar la carta, guardar favoritos y recorrer videos de los productos. Caja y administración comparten catálogo, precios, recetas e inventario a través de la misma API.
 
-**Probar la aplicación publicada.** Abre la carta y el panel en dos pestañas. Las cuentas del jurado están en la tabla de abajo. [Carta pública](https://la-rosinelda-vibethon-2026.vercel.app/) · [Caja y gestión](https://la-rosinelda-vibethon-2026.vercel.app/gestion)
+La carta, las promociones, la ubicación y los favoritos están disponibles para visitantes sin cuenta. El equipo y el jurado autorizado reciben el acceso al panel publicado por un canal privado. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
 
 [![Portada con las miniaturas de las copas Rosinelda, Tropical y Amor](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
 
@@ -22,7 +22,9 @@ npm start
 
 Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). Las tres copas de portada se pueden elegir por foto, teclado o deslizamiento. Cada una reproduce una película silenciosa de dos planos y conserva su selección. El control de pausa detiene el fondo y el video. Si el dispositivo solicita movimiento reducido, se muestra la fotografía hasta que la persona decida reproducirlo. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
 
-| Cuenta de demostración | Contraseña | Acceso |
+**Credenciales del jurado para la instalación local.** Este entorno crea su propia base y permite repetir el recorrido con los dos roles. Las cuentas de producción usan claves independientes.
+
+| Cuenta local | Contraseña local | Acceso |
 | --- | --- | --- |
 | `admin` | `DemoAdmin26!` | Venta, consulta y administración de productos, recetas, promociones, IVA y stock. Puede anular comprobantes. |
 | `caja` | `DemoCaja26!` | Venta y consulta del catálogo, inventario, resumen y comprobantes. |
@@ -39,7 +41,7 @@ Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el 
 4. Consultar **Resumen** e **Inventario**. La venta consume seis bolas de helado, 240 g de fruta y 50 g de frutilla. Como administrador, anular el comprobante con un motivo y comprobar la restitución de los mismos insumos.
 5. Como administrador, editar el precio de un producto o el contenido de una promoción. Abrir la página pública correspondiente y comprobar el nuevo valor. Los datos de caja y del escaparate proceden de las mismas tablas.
 
-El comprobante **000001** corresponde al recorrido grabado en producción. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
+El panel privado muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido grabado en producción. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
 
 ## Tecnología y datos
 
@@ -73,8 +75,10 @@ Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos 
 ## Publicación y comprobación
 
 1. Asociar un proyecto de Vercel, una base Turso y un store público de Vercel Blob a la entrega. Configurar `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` para el servidor y el build. El proceso de carga de medios también requiere `BLOB_READ_WRITE_TOKEN`. [Nombres de las variables](.env.example)
-2. Con las variables del destino disponibles, ejecutar `npm run seed` y `npm run media`. La carga registra las URLs en Turso y reconoce archivos ya subidos por su contenido.
+2. En la terminal de aprovisionamiento, definir también `ROSINELDA_ADMIN_PASSWORD` y `ROSINELDA_CASHIER_PASSWORD` con dos claves privadas distintas. Ejecutar `npm run seed` y `npm run media`. La carga registra las URLs en Turso y reconoce archivos ya subidos por su contenido.
 3. Desplegar con la configuración incluida. El build de Vercel comprueba las referencias a Blob y el backend consulta Turso Cloud. [Configuración de Vercel](vercel.json)
 4. Repetir el recorrido anterior en la URL pública. Comprobar los enlaces desde una ventana sin sesión y grabar el video sobre el despliegue verificado.
+
+Para rotar las claves del panel, cargar las variables de la base de destino y las dos claves nuevas en la terminal y ejecutar `node scripts/accesos.mjs`. El script invalida las sesiones de las cuentas cambiadas y conserva las ventas y existencias.
 
 El estado verificado, el calendario y los entregables del concurso están en [PROYECTO.md](PROYECTO.md).

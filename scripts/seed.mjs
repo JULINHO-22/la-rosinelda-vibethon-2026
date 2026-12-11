@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { batch, close, password, cloud } from "../lib/db.mjs";
 import { pathToFileURL } from "node:url";
+import { clavesDeEquipo } from "./accesos.mjs";
 
 // Productos del Drive. Importes en centavos y consumos ficticios para la prueba.
 const products = [
@@ -224,11 +225,8 @@ export async function seed() {
     .map((s) => s.trim())
     .filter(Boolean))
     put(sql);
-  for (const [name, role, pin] of [
-    ["admin", "admin", "DemoAdmin26!"],
-    ["caja", "caja", "DemoCaja26!"],
-  ])
-    put("INSERT OR IGNORE INTO users VALUES(?,?,?)", name, role, password(pin));
+  for (const [role, pin] of Object.entries(clavesDeEquipo(process.env, !cloud)))
+    put("INSERT OR IGNORE INTO users VALUES(?,?,?)", role, role, password(pin));
   for (const s of supplies) put("INSERT OR IGNORE INTO supplies VALUES(?,?,?,?,?)", ...s);
   for (const [i, [id, title, cat, price, text, recipe, hero, extra]] of products.entries()) {
     put(

@@ -1,6 +1,6 @@
 body {
-  --vainilla: color-mix(in srgb, var(--blanco) 86%, var(--beige));
-  --masa: color-mix(in srgb, var(--blanco) 68%, var(--beige));
+  --vainilla: color-mix(in srgb, var(--blanco) 82%, var(--beige));
+  --masa: color-mix(in srgb, var(--blanco) 74%, var(--beige));
   background: var(--masa);
 }
 #top {
@@ -50,63 +50,61 @@ body[data-view="home"] nav a[aria-current]::after {
   width: 100%;
 }
 .scene-show {
-  --vino: color-mix(in srgb, var(--cereza) 55%, var(--cacao));
-  --fondo: color-mix(in srgb, var(--cereza) 19%, var(--papel));
-  --tinta: color-mix(in srgb, var(--vino) 81%, #21100b);
-  --pliegue: color-mix(in srgb, var(--cereza) 22%, var(--fondo));
-  --crema: var(--papel);
-  --boton: var(--tinta);
-  --letra-boton: var(--blanco);
+  --sabor: var(--celeste);
+  --tinta: var(--cacao);
+  --crema: color-mix(in srgb, var(--beige) 26%, var(--blanco));
   position: relative;
   isolation: isolate;
   overflow: clip;
   width: 100%;
-  background-color: var(--fondo);
+  background: var(--crema);
   color: var(--tinta);
-  transition:
-    background-color 0.4s ease,
-    color 0.24s ease;
 }
 .scene-show[data-flavor="copa-tropical"] {
-  --fondo: color-mix(in srgb, var(--amarillo) 66%, var(--papel));
-  --tinta: color-mix(in srgb, var(--cacao) 88%, #261308);
-  --pliegue: color-mix(in srgb, var(--caramelo) 27%, var(--fondo));
+  --sabor: var(--amarillo);
 }
 .scene-show[data-flavor="copa-amor"] {
-  --fondo: color-mix(in srgb, var(--cereza) 35%, #3c201c);
-  --tinta: var(--papel);
-  --pliegue: color-mix(in srgb, var(--cereza) 46%, var(--fondo));
-  --crema: color-mix(in srgb, var(--beige) 40%, var(--fondo));
-  --boton: var(--papel);
-  --letra-boton: var(--cacao);
+  --sabor: color-mix(in srgb, var(--cereza) 75%, var(--beige));
+}
+.scene-show::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  pointer-events: none;
+  inset: -54% -23% -40% 49%;
+  border-radius: 52% 0 0 48%;
+  background-color: color-mix(in srgb, var(--sabor) 67%, var(--crema));
+  transform: rotate(12deg);
+  transition: background-color 320ms ease-out;
 }
 .cream-folds {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  inset: -12% -12% -9%;
-  width: 124%;
-  height: 121%;
+  inset: -4% -12% -12% 38%;
+  width: 78%;
+  height: 116%;
   overflow: visible;
+  mask-image: linear-gradient(90deg, transparent, black 24%);
 }
 .cream-folds g {
   transform-origin: 50% 64%;
 }
 .cream-fold-back {
-  fill: var(--pliegue);
+  fill: var(--sabor);
 }
 .cream-fold-back path:first-child {
-  opacity: 0.34;
+  opacity: 0.48;
 }
 .cream-fold-back path:last-child {
-  opacity: 0.58;
+  opacity: 0.72;
 }
 .cream-fold-front {
-  fill: var(--crema);
-  opacity: 0.62;
+  fill: var(--vainilla);
+  opacity: 0.48;
 }
-.cream-folds path {
-  transition: fill 0.4s ease;
+.cream-folds g {
+  transition: fill 320ms ease-out;
 }
 .scene-content {
   position: relative;
@@ -131,7 +129,18 @@ body[data-view="home"] nav a[aria-current]::after {
   margin: 0;
 }
 .scene-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--caramelo);
   margin-bottom: clamp(16px, 1.8vw, 30px);
+}
+.scene-origin::before {
+  content: "";
+  width: 28px;
+  height: 3px;
+  background: var(--cereza);
+  border-radius: 2px;
 }
 .scene-copy h1 {
   width: auto;
@@ -150,7 +159,8 @@ body[data-view="home"] nav a[aria-current]::after {
 }
 .scene-copy h1 .scene-prefix {
   display: block;
-  font-size: 0.61em;
+  color: var(--caramelo);
+  font-size: 0.55em;
   letter-spacing: -0.045em;
   margin-bottom: 0.04em;
 }
@@ -175,17 +185,16 @@ body[data-view="home"] nav a[aria-current]::after {
   aspect-ratio: 1.07;
   max-height: 660px;
   touch-action: pan-y;
-  --arco: 47% 47% 7% 7% / 43% 43% 7% 7%;
+  --arco: 11% 34% 8% 18% / 12% 36% 9% 18%;
 }
 .scene-stage::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -5px;
   z-index: -1;
   border-radius: var(--arco);
-  border: 2px solid currentColor;
-  opacity: 0.62;
-  transform: translate(1.7%, 2.2%) rotate(2deg);
+  background: var(--vainilla);
+  box-shadow: 0 16px 36px -22px color-mix(in srgb, var(--cacao) 65%, transparent);
 }
 .scene-images {
   position: absolute;
@@ -250,11 +259,17 @@ body[data-view="home"] nav a[aria-current]::after {
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 7px;
-  color: inherit;
+  gap: 5px;
+  color: var(--cacao);
   min-width: 64px;
   min-height: 44px;
-  padding: 0 2px 2px;
+  padding: 4px 4px 7px;
+  background: var(--vainilla);
+  border: 1px solid color-mix(in srgb, var(--caramelo) 46%, var(--vainilla));
+  border-radius: 12px;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
   font: inherit;
   font-size: clamp(14px, 1.1vw, 18px);
   line-height: 1;
@@ -264,15 +279,14 @@ body[data-view="home"] nav a[aria-current]::after {
   width: clamp(72px, 6.3vw, 106px);
   height: clamp(56px, 5.15vw, 88px);
   object-fit: cover;
-  border-radius: 13px;
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  transition:
-    transform 0.2s ease,
-    outline-color 0.2s ease;
+  border-radius: 7px;
+  transition: transform 180ms ease-out;
 }
-.cover-choices button[aria-pressed="true"] img {
-  outline-color: currentColor;
+.cover-choices button[aria-pressed="true"] {
+  color: var(--cereza);
+  background-color: var(--blanco);
+  border-color: var(--cereza);
+  box-shadow: 0 0 0 1px var(--cereza);
 }
 .cover-choices button[aria-pressed="true"] span {
   text-decoration: underline;
@@ -286,8 +300,8 @@ body[data-view="home"] nav a[aria-current]::after {
   margin-top: clamp(16px, 1.8vw, 30px);
 }
 .scene-actions .primary {
-  color: var(--letra-boton);
-  background-color: var(--boton);
+  color: var(--blanco);
+  background-color: var(--cereza);
   font-size: clamp(16px, 1.3vw, 21px);
   padding: 0.85em 1.22em;
 }
@@ -300,8 +314,9 @@ body[data-view="home"] nav a[aria-current]::after {
   text-underline-offset: 0.25em;
 }
 .scene-show :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--cacao);
   outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--blanco);
 }
 @media (prefers-reduced-motion: no-preference) {
   .cream-fold-back {
@@ -373,7 +388,7 @@ body[data-view="home"] nav a[aria-current]::after {
   padding: 18px 22px;
   color: white;
   background: var(--cacao);
-  border-radius: 4px;
+  border-radius: 16px;
 }
 .family-links a::before {
   content: "";
@@ -404,8 +419,13 @@ body[data-view="home"] nav a[aria-current]::after {
     transform: scale(1.035);
   }
   .cover-choices button:hover img {
-    transform: translateY(-3px);
-    outline-color: currentColor;
+    transform: scale(1.025);
+  }
+  .cover-choices button:hover {
+    border-color: var(--cacao);
+  }
+  .scene-actions .primary:hover {
+    background: var(--cacao);
   }
   .scene-toggle:hover {
     background: var(--cacao);
@@ -444,11 +464,11 @@ body[data-view="home"] nav a[aria-current]::after {
     width: min(96%, 410px);
     height: clamp(190px, 33svh, 348px);
     aspect-ratio: auto;
-    --arco: 46% 46% 8% 8% / 45% 45% 9% 9%;
+    --arco: 12% 30% 8% 16% / 14% 40% 10% 18%;
   }
   .scene-media img,
   .scene-media video {
-    object-position: center 40%;
+    object-position: center 24%;
   }
   .scene-toggle {
     right: 9px;
@@ -489,7 +509,7 @@ body[data-view="home"] nav a[aria-current]::after {
     justify-content: center;
   }
   .cover-choices {
-    gap: 13px;
+    gap: 9px;
   }
   .cover-choices img {
     width: clamp(72px, 19vw, 96px);
@@ -499,8 +519,16 @@ body[data-view="home"] nav a[aria-current]::after {
     margin-top: 14px;
   }
   .cream-folds {
-    width: 170%;
-    left: -38%;
+    inset: -25% -10% auto -13%;
+    width: 128%;
+    height: 73%;
+    mask-image: linear-gradient(180deg, black 62%, transparent 98%);
+  }
+  .scene-show::before {
+    inset: -43% -22% auto -15%;
+    height: 83%;
+    border-radius: 0 0 78% 28% / 0 0 38% 20%;
+    transform: rotate(-12deg);
   }
   .family-index h2 {
     margin-bottom: 16px;
@@ -513,9 +541,10 @@ body[data-view="home"] nav a[aria-current]::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-show,
-  .cream-folds path,
+  .scene-show::before,
+  .cream-folds g,
   .scene-media video,
+  .cover-choices button,
   .cover-choices img,
   .family-links img {
     transition: none;

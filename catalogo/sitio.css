@@ -164,7 +164,6 @@ footer a:hover,
   color: var(--red);
   text-decoration: underline;
 }
-footer a:last-child svg,
 .visit-actions svg {
   rotate: -45deg;
 }

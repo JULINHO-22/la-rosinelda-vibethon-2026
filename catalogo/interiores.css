@@ -1,5 +1,5 @@
 body:is([data-view="catalogo"], [data-view="promociones"], [data-view="visitanos"]) {
-  --lino: color-mix(in srgb, var(--beige) 25%, var(--blanco));
+  --lino: color-mix(in srgb, var(--beige) 18%, var(--blanco));
   --porcelana: color-mix(in srgb, var(--beige) 9%, var(--blanco));
   --ribete: color-mix(in srgb, var(--caramelo) 30%, var(--lino));
   --vainilla: var(--porcelana);
@@ -36,8 +36,8 @@ body:is([data-view="catalogo"], [data-view="promociones"], [data-view="visitanos
   aspect-ratio: 600 / 225;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.48;
-  background: linear-gradient(95deg, transparent, var(--beige) 18%, var(--caramelo) 58%, var(--cereza));
+  opacity: 0.28;
+  background: linear-gradient(95deg, transparent, var(--beige) 18%, var(--caramelo) 88%);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 225'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath stroke-width='4' d='M-24 199C71 226 97 160 172 153S283 185 327 165C380 141 350 97 292 118C239 138 270 175 330 155C435 119 456 39 387 52C343 60 346 100 391 90C452 76 460 11 546 5C577 3 596 5 624 14'/%3E%3Cpath stroke-width='1.3' d='M-24 211C67 238 99 176 171 163S278 192 326 177M413 92C458 69 475 24 546 16C571 13 594 15 614 21'/%3E%3C/g%3E%3C/svg%3E")
     center / contain no-repeat;
   transform-origin: 65% 35%;
@@ -66,8 +66,8 @@ body[data-view="visitanos"] main::after {
   box-shadow: none;
 }
 .catalog .filters button[aria-pressed="true"] {
-  background: var(--cacao);
-  color: var(--porcelana);
+  background: var(--cereza);
+  color: var(--blanco);
 }
 .catalog .search {
   background: var(--porcelana);
@@ -83,7 +83,7 @@ body[data-view="visitanos"] main::after {
   min-height: clamp(235px, 20vw, 340px);
   padding: clamp(23px, 3.1vw, 52px);
   border-radius: clamp(14px, 1.6vw, 26px);
-  background: color-mix(in srgb, var(--cacao) 58%, #17110c);
+  background: var(--cacao);
   color: var(--blanco);
   gap: 17px;
 }
@@ -93,7 +93,7 @@ body[data-view="visitanos"] main::after {
   color: inherit;
 }
 .catalog .page-heading p {
-  color: var(--beige);
+  color: var(--porcelana);
   margin-top: 9px;
 }
 .catalog .page-heading .search {
@@ -124,12 +124,19 @@ body[data-view="visitanos"] main::after {
 }
 @media (prefers-reduced-motion: no-preference) {
   .catalog-scene img {
-    animation: carta-enfocar 4.5s cubic-bezier(.16,.7,.3,1) both;
+    animation: carta-enfocar 4.5s cubic-bezier(0.16, 0.7, 0.3, 1) both;
   }
   @keyframes carta-enfocar {
-    0% { opacity: .45; transform: scale(1.1) translateX(1.6%); }
-    13% { opacity: 1; }
-    100% { transform: none; }
+    0% {
+      opacity: 0.45;
+      transform: scale(1.1) translateX(1.6%);
+    }
+    13% {
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+    }
   }
 }
 body[data-view="catalogo"] main::after {
@@ -221,6 +228,12 @@ body[data-view="catalogo"] main::after {
 .specials .page-heading {
   display: grid;
   grid-template-columns: 1fr auto;
+  padding: clamp(20px, 3.1vw, 52px);
+  border-radius: clamp(14px, 1.6vw, 26px);
+  background: color-mix(in srgb, var(--amarillo) 55%, var(--porcelana));
+}
+.specials .page-heading p {
+  color: var(--cacao);
 }
 .fruta-de-la-casa {
   width: clamp(102px, 15vw, 202px);
@@ -245,6 +258,11 @@ body[data-view="catalogo"] main::after {
   rotate: -13deg;
 }
 
+.visit-grid {
+  padding: clamp(20px, 3.1vw, 52px);
+  border-radius: clamp(14px, 1.6vw, 26px);
+  background: color-mix(in srgb, var(--celeste) 27%, var(--porcelana));
+}
 .visit .visit-photos {
   padding: 0 0 12% 3%;
 }
@@ -254,7 +272,7 @@ body[data-view="catalogo"] main::after {
 }
 .visit .visit-photos img + img {
   width: 55%;
-  border: clamp(4px, 0.55vw, 8px) solid var(--lino);
+  border: clamp(4px, 0.55vw, 8px) solid var(--porcelana);
 }
 .visit .archive {
   display: block;

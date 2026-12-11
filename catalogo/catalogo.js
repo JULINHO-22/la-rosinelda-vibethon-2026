@@ -4,15 +4,19 @@ import { iniciarPortada } from "./portada.js";
 import { familiasDePortada } from "./portadas-medios.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const requested = new URLSearchParams(location.search);
+const cleanPath = location.pathname.replace(/\/+$/, "") || "/";
+let path = cleanPath === "/index.html" ? "/" : cleanPath;
 if (
-  location.pathname === "/videos" ||
-  (location.pathname === "/" && (requested.has("producto") || ["#carta", "#video"].includes(location.hash)))
+  path === "/videos" ||
+  (path === "/" && (requested.has("producto") || ["#carta", "#video"].includes(location.hash)))
 ) {
-  if (requested.has("producto") && (location.pathname === "/videos" || location.hash === "#video"))
+  if (requested.has("producto") && (path === "/videos" || location.hash === "#video"))
     requested.set("medio", "video");
-  history.replaceState(null, "", "/catalogo" + (requested.size ? "?" + requested : ""));
+  path = "/catalogo";
+  history.replaceState(null, "", path + (requested.size ? "?" + requested : ""));
+} else if (location.pathname !== path) {
+  history.replaceState(null, "", path + location.search + location.hash);
 }
-const path = location.pathname;
 const title = $('nav a[href="' + path + '"]');
 title?.setAttribute("aria-current", "page");
 document.body.dataset.view = path.slice(1) || "home";

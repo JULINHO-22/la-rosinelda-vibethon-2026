@@ -86,6 +86,9 @@ sheet.oncancel = (ev) => {
 function login() {
   refreshVersion++;
   sheet.close();
+  inside.replaceChildren();
+  $("#tabs").replaceChildren();
+  $("#who").textContent = "";
   $("#login").hidden = false;
   $("#app").hidden = true;
   view.innerHTML = "";
@@ -100,6 +103,7 @@ $("#signin").onsubmit = async (ev) => {
   try {
     await api("login", Object.fromEntries(new FormData(ev.target)));
     ev.target.reset();
+    channel?.postMessage("sesion-iniciada");
     await refresh();
   } catch (err) {
     report(err);
@@ -109,6 +113,7 @@ $("#logout").onclick = async () => {
   try {
     await api("logout", {});
     login();
+    channel?.postMessage("sesion-cerrada");
   } catch (err) {
     report(err);
   }
@@ -305,21 +310,45 @@ function charge() {
 
 function dashboard() {
   const low = data.supplies.filter((s) => s.stock <= s.minimum);
+  const total = data.payments.reduce((sum, p) => sum + p.amount, 0);
+  const unitsLeader = data.top[0]?.qty || 1;
+  const chartRow = (label, value, fraction, detail = "") =>
+    `<li><div class="dato-grafico"><span>${e(label)}</span><strong>${e(value)}</strong></div>
+      <span class="pista-grafico" aria-hidden="true"><i style="width:${fraction * 100}%"></i></span>
+      ${detail ? `<small>${e(detail)}</small>` : ""}</li>`;
   view.innerHTML =
     heading("Resumen del día", act("refresh", "", "Actualizar")) +
     `<p>${data.day} · Hora de Ibarra</p><div class="metrics">
- <div>Ventas netas<b>${money(data.payments.reduce((a, r) => a + r.amount, 0))}</b></div>
+ <div>Ventas netas<b>${money(total)}</b></div>
  <div>Comprobantes vigentes<b>${data.payments.reduce((a, r) => a + r.n, 0)}</b></div>
  <div>Insumos por reponer<b>${low.length}</b></div>
  <div>IVA <b>${data.vat}% ${admin() ? act("vat", "", "Cambiar", "link") : ""}</b></div></div>
- <div class="reports"><section><h3>Por medio de pago</h3>${rows(
-   ["Medio", "Ventas", "Total"],
-   data.payments.map((p) => `<tr><td>${p.method}</td><td>${p.n}</td><td>${money(p.amount)}</td></tr>`),
- )}</section>
- <section><h3>Más vendidos</h3>${rows(
-   ["Producto", "Unidades"],
-   data.top.map((p) => `<tr><td>${e(p.title)}</td><td>${p.qty}</td></tr>`),
- )}</section>
+ <div class="reports"><section aria-labelledby="titulo-medios"><h3 id="titulo-medios">Por medio de pago</h3>
+ ${
+   data.payments.length
+     ? `<ul class="grafico-ventas" role="list">${[...data.payments]
+         .sort((a, b) => b.amount - a.amount)
+         .map((p) =>
+           chartRow(
+             p.method,
+             money(p.amount),
+             total ? p.amount / total : 0,
+             p.n + (p.n === 1 ? " venta" : " ventas"),
+           ),
+         )
+         .join("")}</ul>`
+     : "<p class='grafico-vacio'>Todavía no hay cobros vigentes hoy.</p>"
+ }</section>
+ <section aria-labelledby="titulo-productos"><h3 id="titulo-productos">Más vendidos</h3>
+ ${
+   data.top.length
+     ? `<ol class="grafico-ventas ranking" role="list">${data.top
+         .map((p) =>
+           chartRow(p.title, p.qty + (p.qty === 1 ? " unidad" : " unidades"), p.qty / unitsLeader),
+         )
+         .join("")}</ol>`
+     : "<p class='grafico-vacio'>Todavía no hay productos vendidos hoy.</p>"
+ }</section>
  <section><h3>Stock bajo</h3>${rows(
    ["Insumo", "Disponible", "Mínimo"],
    low.map((s) => `<tr><td>${e(s.title)}</td><td>${s.stock} ${e(s.unit)}</td><td>${s.minimum}</td></tr>`),
@@ -573,11 +602,23 @@ document.addEventListener("click", async (event) => {
   }
 });
 if (channel)
-  channel.onmessage = () => {
+  channel.onmessage = ({ data: evento }) => {
+    if (evento === "sesion-cerrada") return login();
+    if (evento === "sesion-iniciada") {
+      login();
+      return refresh().catch(report);
+    }
     if (data && !sheet.open) refresh().catch(report);
   };
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && data && !sheet.open && !inFlight) refresh().catch(report);
+  if (document.visibilityState !== "visible" || !data || inFlight) return;
+  if (sheet.open) {
+    api("session")
+      .then(({ loggedIn }) => {
+        if (!loggedIn) login();
+      })
+      .catch(report);
+  } else refresh().catch(report);
 });
 addEventListener("pageshow", (ev) => {
   if (ev.persisted) location.reload();
