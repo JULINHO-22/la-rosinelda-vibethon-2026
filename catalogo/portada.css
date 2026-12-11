@@ -129,9 +129,28 @@ body[data-view="home"] nav a[aria-current]::after {
   position: relative;
   isolation: isolate;
   height: clamp(425px, min(59svh, 48vw), 690px);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
-.scene-stage h1 {
+.scene-slide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-stage[data-sliding] {
+  cursor: grabbing;
+  user-select: none;
+}
+.scene-stage[data-sliding] .scene-slide {
+  transform: translate3d(calc(var(--slide-x, 0px) + var(--slide-step, 0px)), 0, 0);
+}
+.scene-stage[data-sliding] .scene-cups {
+  translate: none;
+  transition: none;
+}
+.scene-stage[data-sliding] .scene-cutout {
+  pointer-events: none;
+}
+.scene-stage :is(h1, .scene-peek-title) {
   position: absolute;
   z-index: 0;
   inset: 1% 0 auto;
@@ -140,6 +159,7 @@ body[data-view="home"] nav a[aria-current]::after {
   text-align: center;
   color: var(--type);
   font-family: var(--display);
+  font-weight: 700;
   font-size: min(17.5vw, 303px);
   text-transform: uppercase;
   letter-spacing: -0.075em;
@@ -158,7 +178,8 @@ body[data-view="home"] nav a[aria-current]::after {
 .scene-stage h1 span::after {
   content: none;
 }
-.scene-show[data-flavor="copa-amor"] h1 {
+.scene-show[data-flavor="copa-amor"] h1,
+.scene-preview[data-flavor="copa-amor"] .scene-peek-title {
   font-size: min(21vw, 330px);
   letter-spacing: -0.045em;
 }
@@ -182,7 +203,8 @@ body[data-view="home"] nav a[aria-current]::after {
   height: 100%;
   object-fit: contain;
   pointer-events: auto;
-  cursor: zoom-in;
+  cursor: grab;
+  -webkit-user-drag: none;
   transform-origin: 50% 89%;
 }
 .scene-cutout.rectangular {
@@ -617,11 +639,12 @@ body[data-view="home"] nav a[aria-current]::after {
     column-gap: 4%;
     padding-bottom: 8px;
   }
-  .scene-stage h1 {
+  .scene-stage :is(h1, .scene-peek-title) {
     inset: 2% 0 auto;
     font-size: 17.4vw;
   }
-  .scene-show[data-flavor="copa-amor"] h1 {
+  .scene-show[data-flavor="copa-amor"] h1,
+  .scene-preview[data-flavor="copa-amor"] .scene-peek-title {
     font-size: 22vw;
   }
   .scene-cups {

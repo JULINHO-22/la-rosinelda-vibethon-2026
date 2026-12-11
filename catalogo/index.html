@@ -18,6 +18,8 @@
     <link rel="stylesheet" href="/interiores.css" />
     <link rel="stylesheet" href="/promociones.css" />
     <link rel="stylesheet" href="/visita.css" />
+    <link rel="stylesheet" href="/contacto.css" />
+    <link rel="stylesheet" href="/ayuda.css" />
     <script type="module" src="/catalogo.js"></script>
   </head>
   <body>
@@ -30,6 +32,13 @@
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
       <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
       <symbol id="rays" viewBox="0 0 48 60"><path d="M7 30h22M15 7l18 10m-18 36 18-10" /></symbol>
+      <symbol id="telefono" viewBox="0 0 24 24">
+        <path d="m7 3 3 5-2 2c1.5 2.8 3.2 4.5 6 6l2-2 5 3-1 4C12 22 2 12 3 4z" />
+      </symbol>
+      <symbol id="correo" viewBox="0 0 24 24">
+        <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+        <path d="m3.5 6 8.5 6.5L20.5 6" />
+      </symbol>
     </svg>
     <div id="top" tabindex="-1">
       <header class="wrap">
@@ -188,23 +197,13 @@
                   <path d="M19.5 10.2c0 5.2-7.5 11.2-7.5 11.2S4.5 15.4 4.5 10.2a7.5 7.5 0 1 1 15 0Z" />
                   <circle cx="12" cy="10" r="2.5" />
                 </svg>
-                <span
-                  >Bartolomé García 345 y Av. Teodoro Gómez<small>Ibarra, Imbabura · Ecuador</small></span
-                >
+                <span><span data-direccion></span><small data-ciudad></small></span>
               </address>
               <div class="postal-acciones">
-                <a
-                  class="postal-mapa"
-                  href="https://www.google.com/maps/search/?api=1&amp;query=Rosinelda+Heladeria+Bartolome+Garcia+345+Ibarra+Ecuador"
-                  target="_blank"
-                  rel="noopener"
-                  >Cómo llegar <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
-                ></a>
-                <a class="postal-telefono" href="tel:+59362640108" aria-label="Llamar al 06 264 0108">
-                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="m7 3 3 5-2 2c1.5 2.8 3.2 4.5 6 6l2-2 5 3-1 4C12 22 2 12 3 4z" />
-                  </svg>
-                  06 264 0108
+                <a class="postal-mapa" href="#mapa">Ver en el mapa <span aria-hidden="true">↓</span></a>
+                <a class="postal-telefono" data-canal="phone" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#telefono" /></svg>
+                  <span data-etiqueta></span>
                 </a>
               </div>
             </div>
@@ -215,15 +214,29 @@
               lojanos.
             </p>
             <div class="postal-enlaces">
-              <a href="https://www.facebook.com/rosineldaec" target="_blank" rel="noopener"
-                >Facebook <span aria-hidden="true">↗</span></a
-              >
-              <a href="https://visitibarra.ec/servicios_detalle.php?id=148" target="_blank" rel="noopener"
+              <a data-canal="sourceUrl" hidden target="_blank" rel="noopener"
                 >Visit Ibarra <span aria-hidden="true">↗</span></a
               >
             </div>
           </div>
         </div>
+        <section id="mapa" class="visita-mapa" aria-labelledby="titulo-mapa">
+          <div class="mapa-cabecera">
+            <div>
+              <h2 id="titulo-mapa">Encuéntranos</h2>
+              <p data-direccion></p>
+            </div>
+            <a data-canal="directionsUrl" hidden target="_blank" rel="noopener" class="mapa-ruta">
+              Cómo llegar <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <iframe
+            loading="lazy"
+            title="Google Maps · Ubicación de la heladería Rosinelda en Ibarra"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+        </section>
         <section class="archivo-casa" aria-labelledby="archivo-titulo">
           <h3 id="archivo-titulo">Carteles de la casa</h3>
           <figure id="el-placer-de-saborear" class="archivo-portada">
@@ -303,18 +316,32 @@
         </section>
       </section>
     </main>
-    <footer>
-      <div class="wrap">
-        <a href="/visitanos" class="location"
-          ><svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-            <circle cx="12" cy="10" r="2.5" /></svg
-          >Ibarra, Ecuador · Desde 1988</a
-        >
-        <a href="#top"
-          >Volver arriba
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></svg
-        ></a>
+    <footer id="contacto" aria-labelledby="titulo-contacto">
+      <div class="wrap pie-contacto">
+        <div class="pie-canales">
+          <h2 id="titulo-contacto">Contáctanos</h2>
+          <div class="pie-directo">
+            <a data-canal="phone" hidden
+              ><svg class="icon" aria-hidden="true"><use href="#telefono" /></svg><span data-etiqueta></span
+            ></a>
+            <a data-canal="email" hidden
+              ><svg class="icon" aria-hidden="true"><use href="#correo" /></svg><span data-etiqueta></span
+            ></a>
+          </div>
+        </div>
+        <div class="pie-redes">
+          <a data-canal="facebook" hidden target="_blank" rel="noopener"
+            >Facebook <span aria-hidden="true">↗</span></a
+          >
+          <a data-canal="instagram" hidden target="_blank" rel="noopener"
+            >Instagram <span aria-hidden="true">↗</span></a
+          >
+          <span id="nela-pie-slot"></span>
+        </div>
+        <div class="pie-navegacion">
+          <a href="/visitanos#mapa">Ubicación en Google Maps <span aria-hidden="true">↗</span></a>
+          <a href="#top">Volver arriba <span aria-hidden="true">↑</span></a>
+        </div>
       </div>
     </footer>
     <dialog id="saved" aria-labelledby="saved-title">

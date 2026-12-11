@@ -26,6 +26,137 @@ function mostrarFamilias(products, src) {
   $(".family-index").hidden = !list.children.length;
 }
 
+function nombreCorto(product) {
+  return product.title.replace(/^Copa\s+/i, "") || product.title;
+}
+
+function habilitarArrastre({ stage, cups, choices, selectedIndex, select, canAnimate, centerCup }) {
+  const current = document.createElement("div");
+  current.className = "scene-slide";
+  const heading = $("h1", stage);
+  heading.before(current);
+  current.append(heading, $(".scene-cups", stage));
+  const preview = document.createElement("div");
+  preview.className = "scene-slide scene-preview";
+  preview.setAttribute("aria-hidden", "true");
+  preview.hidden = true;
+  current.after(preview);
+  let gesture;
+  let frame;
+
+  function reset() {
+    const id = gesture?.id;
+    gesture = null;
+    cancelAnimationFrame(frame);
+    if (id != null && stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+    stage.removeAttribute("data-sliding");
+    stage.style.removeProperty("--slide-x");
+    preview.hidden = true;
+  }
+  function draw(dx) {
+    const g = gesture;
+    g.dx = Math.max(-g.width, Math.min(dx, g.width));
+    const direction = g.dx < 0 ? 1 : -1;
+    if (g.direction !== direction) {
+      g.direction = direction;
+      g.next = (g.start + direction + cups.length) % cups.length;
+      const next = cups[g.next];
+      const title = document.createElement("div");
+      title.className = "scene-peek-title";
+      title.textContent = nombreCorto(next);
+      const layer = document.createElement("div");
+      layer.className = "scene-cups";
+      const photo = choices.children[g.next].querySelector("img").cloneNode();
+      photo.className = "scene-cutout";
+      photo.classList.toggle("rectangular", !copasConEscena.includes(next.id));
+      layer.append(photo);
+      preview.replaceChildren(title, layer);
+      preview.dataset.flavor = next.id;
+      preview.style.setProperty("--slide-step", direction * g.width + "px");
+      preview.hidden = false;
+    }
+    stage.style.setProperty("--slide-x", g.dx + "px");
+  }
+  function release(commit) {
+    const g = gesture;
+    g.destination = commit ? g.next : g.start;
+    if (!canAnimate()) return select(g.destination, false);
+    const from = g.dx;
+    const to = commit ? -g.direction * g.width : 0;
+    const duration = 150 + (150 * Math.abs(to - from)) / g.width;
+    const start = performance.now();
+    function settle(now) {
+      const t = Math.min(1, (now - start) / duration);
+      stage.style.setProperty("--slide-x", from + (to - from) * (1 - (1 - t) ** 3) + "px");
+      if (t < 1) frame = requestAnimationFrame(settle);
+      else select(g.destination, false);
+    }
+    frame = requestAnimationFrame(settle);
+  }
+
+  stage.addEventListener("dragstart", (event) => {
+    if (!event.target.closest("a")) event.preventDefault();
+  });
+  stage.addEventListener("pointerdown", (event) => {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      cups.length < 2 ||
+      event.target.closest("button, a, .cover-description") ||
+      stage.closest(".scene-show").dataset.closeup === "true"
+    )
+      return;
+    if (gesture?.destination !== undefined) select(gesture.destination, false);
+    else reset();
+    gesture = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      start: selectedIndex(),
+      width: stage.closest(".scene-show").clientWidth,
+    };
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener("pointermove", (event) => {
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.active) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+      if (Math.abs(dy) > Math.abs(dx)) return reset();
+      gesture.active = true;
+      centerCup();
+      stage.setAttribute("data-sliding", "");
+    }
+    draw(dx);
+  });
+  stage.addEventListener("pointerup", (event) => {
+    if (gesture?.id !== event.pointerId) return;
+    if (!gesture.active) return reset();
+    draw(event.clientX - gesture.x);
+    gesture.id = null;
+    release(Math.abs(gesture.dx) >= Math.min(110, gesture.width * 0.17));
+  });
+  for (const type of ["lostpointercapture", "pointercancel"])
+    stage.addEventListener(type, (event) => {
+      if (gesture?.id === event.pointerId) reset();
+    });
+  document.addEventListener("keydown", (event) => {
+    if (gesture && event.key === "Escape") reset();
+  });
+  window.addEventListener("blur", reset);
+  window.addEventListener("resize", reset);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) reset();
+  });
+  return {
+    reset,
+    get active() {
+      return !!gesture;
+    },
+  };
+}
+
 export function iniciarPortada(products, src) {
   mostrarFamilias(products, src);
   const show = $(".scene-show");
@@ -48,7 +179,6 @@ export function iniciarPortada(products, src) {
   let visible = !document.hidden;
   let enabled = !reduced.matches && !navigator.connection?.saveData;
   let explicitFilm = false;
-  let touch;
 
   const posterFile = (product) =>
     copasConEscena.includes(product.id) ? "escena-" + product.id + "-movil.webp" : product.image;
@@ -140,7 +270,7 @@ export function iniciarPortada(products, src) {
     const flavor = document.createElement("span");
     flavor.className = "scene-flavor";
     flavor.setAttribute("aria-hidden", "true");
-    const name = p.title.replace(/^Copa\s+/i, "") || p.title;
+    const name = nombreCorto(p);
     for (const [i, character] of [...name].entries()) {
       const glyph = document.createElement("span");
       glyph.className = "scene-glyph";
@@ -158,6 +288,7 @@ export function iniciarPortada(products, src) {
     link.setAttribute("aria-label", "Ver " + p.title + " en la carta");
   }
   function select(i, animateTitle = true) {
+    drag.reset();
     const product = cups[i];
     if (product === selected) return;
     if (selected) {
@@ -197,7 +328,7 @@ export function iniciarPortada(products, src) {
       photo.src = src(p.image);
     };
     const label = document.createElement("span");
-    label.textContent = p.title.replace(/^Copa\s+/i, "") || p.title;
+    label.textContent = nombreCorto(p);
     button.append(photo, label);
     button.onclick = (event) => select(i, event.detail !== 0);
     choices.append(button);
@@ -261,6 +392,7 @@ export function iniciarPortada(products, src) {
     return mask.data[4 * (row * mask.width + col) + 3] > (glass.hidden ? 80 : 32);
   }
   stage.addEventListener("pointermove", (event) => {
+    if (drag.active) return;
     const scene = scenes.get(selected);
     const cup = scene?.cutout;
     if (
@@ -299,22 +431,16 @@ export function iniciarPortada(products, src) {
     );
   });
   stage.addEventListener("pointerleave", centerCup);
-  stage.onpointerdown = (event) => {
-    if (event.pointerType === "touch" && event.isPrimary && !event.target.closest("button"))
-      touch = { x: event.clientX, y: event.clientY, id: event.pointerId };
-  };
-  stage.onpointercancel = () => {
-    touch = null;
-  };
-  stage.onpointerup = (event) => {
-    if (touch?.id !== event.pointerId) return;
-    const dx = event.clientX - touch.x;
-    const dy = event.clientY - touch.y;
-    touch = null;
-    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      select((cups.indexOf(selected) + (dx < 0 ? 1 : -1) + cups.length) % cups.length);
-    }
-  };
+  const drag = habilitarArrastre({
+    stage,
+    cups,
+    choices,
+    selectedIndex: () => cups.indexOf(selected),
+    select,
+    canAnimate: () => enabled && !reduced.matches,
+    centerCup,
+  });
+  if (cups.length > 1) $("#elegir-copa", show).textContent = "Elige o arrastra una copa";
   toggle.onclick = () => {
     enabled = !(enabled || explicitFilm);
     explicitFilm = false;

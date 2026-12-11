@@ -51,6 +51,17 @@ test("Turso y API de tienda", async (t) => {
     assert.equal((await api("catalog")).products.length, 21);
     assert.equal((await panel()).products.length, 24);
   });
+  await t.test("el contacto público procede de Turso y la carga inicial conserva sus cambios", async () => {
+    const contact = (await api("catalog")).contact;
+    assert.equal(contact.phone, "+59362640108");
+    assert.match(contact.embedUrl, /cid=15929683537056153605/);
+    await useDb(
+      (db) => db.run("UPDATE store_contact SET phoneLabel=? WHERE id=1", "Teléfono de prueba"),
+      true,
+    );
+    await seed();
+    assert.equal((await api("catalog")).contact.phoneLabel, "Teléfono de prueba");
+  });
   await t.test("rechazo persistido y sin venta", async () => {
     const b = sale({ card: "prueba-no" });
     assert.equal((await api("checkout", b, caja)).status, "rejected");

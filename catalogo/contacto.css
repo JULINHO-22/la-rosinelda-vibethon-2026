@@ -1,0 +1,123 @@
+.visit .visita-mapa {
+  width: min(90vw, 1400px);
+  margin: clamp(40px, 5vw, 80px) auto 0;
+  padding: 0;
+  scroll-margin-top: 1rem;
+  color: var(--cacao);
+}
+.mapa-cabecera {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 18px;
+}
+.visita-mapa .mapa-cabecera h2 {
+  margin: 0;
+  font-size: clamp(36px, 4.6vw, 70px);
+  letter-spacing: -0.055em;
+  line-height: 1.07;
+}
+.mapa-cabecera p {
+  margin: 0.42rem 0 0;
+}
+.mapa-ruta,
+.pie-redes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.66em 1em;
+  border: 1px solid currentColor;
+  border-radius: 4em;
+  min-height: 44px;
+}
+.mapa-ruta:hover {
+  background: var(--cacao);
+  color: var(--blanco);
+}
+.visita-mapa iframe {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 33vw, 450px);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--papel);
+}
+#contacto {
+  color: var(--blanco);
+  background: var(--cereza);
+}
+#contacto .pie-contacto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 32px;
+  padding-block: clamp(24px, 3.5vw, 48px) 12px;
+}
+.pie-canales h2 {
+  margin: 0;
+  color: inherit;
+  font: 700 clamp(30px, 3.6vw, 56px)/1 var(--display);
+  letter-spacing: -0.045em;
+}
+.pie-directo,
+.pie-redes,
+.pie-navegacion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.pie-directo {
+  margin-top: 0.35rem;
+}
+.pie-redes {
+  gap: 8px;
+}
+#contacto a {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  color: inherit;
+  line-height: 1.25;
+}
+#contacto .icon {
+  display: block;
+  color: var(--amarillo);
+  flex-shrink: 0;
+}
+#contacto .pie-redes a:hover {
+  color: var(--cereza);
+  background: var(--blanco);
+  text-decoration: none;
+}
+#contacto :focus-visible {
+  outline: 3px solid var(--amarillo);
+  outline-offset: 3px;
+}
+.pie-navegacion {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff70;
+  padding-top: 6px;
+}
+#contacto [hidden],
+[data-canal][hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  #contacto .pie-contacto {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+@media (max-width: 480px) {
+  #contacto .pie-directo {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  #contacto .pie-navegacion {
+    gap: 0 10px;
+    font-size: 13px;
+  }
+}
