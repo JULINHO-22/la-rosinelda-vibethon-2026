@@ -435,7 +435,7 @@ function catalog() {
   view.innerHTML =
     heading("Catálogo", admin() ? act("product", "", "Nuevo producto", "solid") : "") +
     rows(
-      ["Producto", "Categoría", "Precio", "Porciones", "Visibilidad", ""],
+      ["Producto", "Categoría", "Precio base", "Porciones", "Visibilidad", ""],
       data.products.map(
         (p) =>
           `<tr><td><div class="mini">${img(p)}${e(p.title)}</div></td><td>${e(p.category)}</td><td>${money(p.price)}</td><td>${available(p)}</td><td>${p.active ? status(p.public ? "Público" : "Solo caja") : status("Inactivo", false)}</td><td>${admin() ? act("product", p.id, "Editar") : ""}</td></tr>`,
@@ -462,7 +462,7 @@ function editProduct(id) {
  ${field("title", "Nombre", p.title, "required maxlength=48")}
  <div class="pair">${field("category", "Categoría", p.category, "list=cats required maxlength=28")}
  <datalist id="cats">${[...new Set(data.products.map((p) => p.category))].map((c) => option(c, c)).join("")}</datalist>
- ${field("price", "Precio antes de IVA ($)", (p.price / 100).toFixed(2), "type=number min=.01 step=.01 required max=1000")}</div>
+ ${field("price", "Precio base sin IVA ($)", (p.price / 100).toFixed(2), "type=number min=.01 step=.01 required max=1000")}</div>
  ${field("description", "Descripción", p.description, "required maxlength=180")}
  <label>Foto del Drive<select name="image">${[...photos].map(([file, n]) => option(file, n, p.image)).join("")}</select></label>
  <div class="pair">${check("active", "Activo", p.active)}${check("public", "En el sitio público", p.public)}</div>

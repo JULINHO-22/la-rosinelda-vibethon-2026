@@ -1,0 +1,283 @@
+body[data-view="promociones"] main {
+  background: var(--papel);
+}
+body[data-view="promociones"] main::before,
+body[data-view="promociones"] main::after {
+  content: none;
+}
+.specials {
+  --paper: var(--papel);
+  --print-ink: var(--cacao);
+  width: min(92%, 1520px);
+  padding-block: clamp(25px, 3vw, 54px) clamp(42px, 5vw, 80px);
+}
+.promo-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px 30px;
+  margin-bottom: clamp(18px, 2.2vw, 34px);
+}
+.promo-heading h1 {
+  margin: 0;
+  width: auto;
+  color: var(--cereza);
+  font-size: clamp(46px, 6.8vw, 110px);
+  line-height: 0.92;
+  letter-spacing: -0.065em;
+}
+.promo-heading p {
+  color: var(--print-ink);
+  font-size: clamp(14px, 1.15vw, 19px);
+}
+.offer-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
+  gap: clamp(10px, 1.45vw, 24px);
+}
+.offer-print {
+  --ticket: var(--amarillo);
+  --accent: var(--cereza);
+  --gutter: clamp(20px, 2.4vw, 38px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  min-height: clamp(335px, 34vw, 520px);
+  padding: var(--gutter) var(--gutter) 0;
+  color: var(--print-ink);
+  background: var(--ticket);
+}
+.offer-print:only-child {
+  grid-column: 1 / -1;
+}
+.offer-copy {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  min-width: 0;
+  padding-block: 8px clamp(20px, 2.5vw, 38px);
+}
+.offer-copy h2 {
+  margin: 0;
+  max-width: 15ch;
+  color: inherit;
+  font-size: clamp(40px, 5.25vw, 82px);
+  line-height: 0.91;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.offer-copy p {
+  margin: clamp(15px, 1.6vw, 26px) 0 0;
+  max-width: 31ch;
+  font-size: clamp(16px, 1.32vw, 21px);
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.offer-art {
+  grid-area: 1 / 2;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin: 0 0 var(--gutter) min(1vw, 18px);
+  overflow: hidden;
+  border-radius: 100vw 100vw 16px 16px / 55% 55% 16px 16px;
+}
+.offer-art img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+}
+.offer-art.cut-paper {
+  margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.offer-art.cut-paper::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -15% -60% 6% 12%;
+  border-radius: 50%;
+  transform: rotate(-22deg);
+  background: color-mix(in srgb, var(--ticket) 55%, var(--blanco));
+  box-shadow:
+    0 0 0 4px var(--ticket),
+    0 0 0 6px color-mix(in srgb, var(--ticket) 40%, var(--blanco)),
+    0 0 0 18px var(--ticket),
+    0 0 0 20px color-mix(in srgb, var(--ticket) 50%, var(--blanco));
+}
+.offer-art.cut-paper img {
+  inset: 3% 2% 3% auto;
+  width: 100%;
+  height: 94%;
+  object-fit: contain;
+  transform: rotate(6deg);
+}
+.offer-angle {
+  opacity: 0;
+}
+.offer-open {
+  grid-area: 2 / 1 / 3 / -1;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding-block: 8px;
+  border-top: 1px dashed currentColor;
+  color: var(--print-ink);
+  background: var(--ticket);
+  font-size: clamp(16px, 1.25vw, 21px);
+  text-align: left;
+}
+.offer-open::before,
+.offer-open::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  top: -8px;
+}
+.offer-open::before {
+  left: calc(-1 * var(--gutter) - 8px);
+}
+.offer-open::after {
+  right: calc(-1 * var(--gutter) - 8px);
+}
+.offer-open span {
+  overflow-wrap: anywhere;
+}
+.offer-open .icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 50%;
+  color: var(--blanco);
+  background: var(--accent);
+  rotate: -36deg;
+}
+.offer-open:focus-visible {
+  outline-offset: -3px;
+}
+.offer-open:active {
+  transform: none;
+}
+.offer-print:nth-child(even) {
+  --ticket: color-mix(in srgb, var(--celeste) 61%, var(--blanco));
+  --accent: var(--cacao);
+  grid-template: minmax(150px, 1fr) auto auto / 1fr;
+}
+.offer-print:nth-child(even) .offer-art {
+  grid-area: 1 / 1;
+  margin: 0;
+  min-height: clamp(130px, 13vw, 216px);
+  border-radius: 120px 120px 0 0;
+}
+.offer-print:nth-child(even) .offer-copy {
+  grid-area: 2 / 1;
+  padding: clamp(18px, 1.8vw, 28px) 0;
+}
+.offer-print:nth-child(even) h2 {
+  font-size: clamp(36px, 3.6vw, 58px);
+}
+.offer-print:nth-child(even) .offer-copy p {
+  margin-top: 9px;
+}
+.offer-print:nth-child(even) .offer-open {
+  grid-area: 3 / 1;
+}
+.offers-empty {
+  border-top: 2px solid var(--cereza);
+  padding-block: 32px;
+}
+.offers-empty a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--cereza);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (hover: hover) {
+  .offer-print:hover .offer-angle {
+    opacity: 1;
+  }
+}
+.offer-print:focus-within .offer-angle {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .offer-art img,
+  .offer-angle,
+  .offer-open .icon {
+    transition:
+      opacity 0.32s ease-out,
+      transform 0.4s cubic-bezier(0.2, 0.65, 0.25, 1);
+  }
+  .offer-print:focus-within .cut-paper img {
+    transform: translateY(-4px) rotate(2deg);
+  }
+  @media (hover: hover) {
+    .offer-print:hover .cut-paper img {
+      transform: translateY(-4px) rotate(2deg);
+    }
+    .offer-open:hover .icon {
+      transform: translateX(3px);
+    }
+  }
+}
+@media (max-width: 850px) {
+  .offer-board {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  }
+  .offer-copy h2 {
+    font-size: clamp(35px, 5vw, 46px);
+  }
+  .offer-print {
+    --gutter: 18px;
+  }
+}
+@media (max-width: 640px) {
+  .promo-heading {
+    display: block;
+  }
+  .promo-heading p {
+    margin-top: 9px;
+  }
+  .offer-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .offer-print {
+    min-height: clamp(272px, 72vw, 340px);
+  }
+  .offer-copy h2 {
+    font-size: clamp(34px, 9.7vw, 58px);
+  }
+  .offer-copy p {
+    font-size: 15px;
+  }
+  .offer-print:nth-child(even) {
+    grid-template-rows: auto auto auto;
+  }
+  .offer-print:nth-child(even) .offer-art {
+    min-height: 0;
+    aspect-ratio: 2.3;
+  }
+  .offer-open {
+    min-height: 52px;
+  }
+}

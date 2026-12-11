@@ -1,0 +1,282 @@
+body[data-view="visitanos"] main::before,
+body[data-view="visitanos"] main::after {
+  content: none;
+}
+
+.visit.page {
+  width: 100%;
+  padding-block: 0 clamp(44px, 5vw, 78px);
+}
+.postal-fondo {
+  --papel-postal: color-mix(in srgb, var(--beige) 13%, var(--blanco));
+  background: color-mix(in srgb, var(--celeste) 70%, var(--blanco));
+  padding: clamp(25px, 3.8vw, 64px) max(5vw, calc((100vw - 1400px) / 2)) clamp(15px, 2vw, 32px);
+}
+.postal-local {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  grid-template-areas: "ciudad foto" "datos foto";
+  align-content: center;
+  align-items: center;
+  gap: clamp(24px, 2.2vw, 38px) 5%;
+  padding: clamp(30px, 4.2vw, 72px);
+  background: var(--papel-postal);
+  color: var(--cacao);
+  box-shadow: 0 6px 0 -2px color-mix(in srgb, var(--celeste) 65%, var(--caramelo));
+}
+.postal-local::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  background: repeating-linear-gradient(
+    125deg,
+    var(--cereza) 0 16px,
+    var(--papel-postal) 16px 36px,
+    var(--celeste) 36px 52px,
+    var(--papel-postal) 52px 72px
+  );
+}
+.postal-local .postal-ciudad {
+  grid-area: ciudad;
+  align-self: end;
+  width: auto;
+  margin: 0;
+  font: 700 clamp(22px, 2.4vw, 36px)/1.12 var(--display);
+  letter-spacing: -0.032em;
+  color: var(--cacao);
+}
+.postal-ciudad strong {
+  display: block;
+  font: inherit;
+  font-size: clamp(86px, 10.8vw, 176px);
+  line-height: 0.88;
+  letter-spacing: -0.074em;
+  color: var(--cereza);
+}
+.postal-foto {
+  grid-area: foto;
+  margin: 0;
+  position: relative;
+  padding-inline: 2.3%;
+}
+.postal-estampilla {
+  --borde-estampilla: 15px;
+  display: grid;
+  padding: var(--borde-estampilla);
+  background: var(--blanco);
+  transform: rotate(2.5deg);
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat,
+    radial-gradient(circle at 8px 0, transparent 4.3px, #000 4.9px) top left / 16px 8px repeat-x,
+    radial-gradient(circle at 8px 100%, transparent 4.3px, #000 4.9px) bottom left / 16px 8px repeat-x,
+    radial-gradient(circle at 0 8px, transparent 4.3px, #000 4.9px) top left / 8px 16px repeat-y,
+    radial-gradient(circle at 100% 8px, transparent 4.3px, #000 4.9px) top right / 8px 16px repeat-y;
+}
+.postal-estampilla img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1.43;
+  object-fit: cover;
+  object-position: 55% 58%;
+}
+.postal-sello {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  position: absolute;
+  right: -1.8%;
+  bottom: -4%;
+  width: clamp(70px, 7vw, 106px);
+  aspect-ratio: 1;
+  border: 5px double var(--cereza);
+  outline: 4px solid var(--papel-postal);
+  border-radius: 50%;
+  transform: rotate(-12deg);
+  background: var(--papel-postal);
+  color: var(--cereza);
+  font-size: clamp(13px, 1.1vw, 17px);
+  line-height: 1;
+}
+.postal-sello b {
+  font-size: 1.85em;
+  letter-spacing: -0.055em;
+}
+.postal-datos {
+  grid-area: datos;
+  align-self: start;
+}
+.postal-datos address {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.52em;
+  font: 700 clamp(19px, 1.75vw, 27px)/1.15 var(--display);
+  letter-spacing: -0.02em;
+}
+.postal-datos address .icon {
+  flex: none;
+  height: 1.08em;
+  margin-top: 0.1em;
+}
+.postal-datos small {
+  display: block;
+  margin-top: 0.55em;
+  font-size: 0.72em;
+  letter-spacing: 0;
+  color: var(--caramelo);
+}
+.postal-acciones {
+  display: flex;
+  gap: clamp(12px, 1.7vw, 28px);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: clamp(17px, 2vw, 32px);
+}
+.postal-acciones a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  gap: 0.48em;
+  line-height: 1.1;
+  font-size: clamp(15px, 1.25vw, 19px);
+}
+.postal-acciones .postal-mapa {
+  padding: 0.7em 1.16em;
+  border-radius: 30px;
+  background: var(--cereza);
+  color: var(--blanco);
+}
+.postal-mapa svg {
+  rotate: -45deg;
+}
+.postal-telefono {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.postal-telefono .icon {
+  width: 1em;
+}
+.postal-al-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: clamp(18px, 2vw, 32px);
+  color: var(--cacao);
+  font-size: clamp(15px, 1.15vw, 18px);
+}
+.postal-al-pie p {
+  max-width: 61ch;
+  line-height: 1.35;
+}
+.postal-enlaces {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 30px);
+}
+.postal-enlaces a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.visit .archivo-casa {
+  width: min(90vw, 1400px);
+  margin: clamp(38px, 4.5vw, 76px) auto 0;
+  padding: 0;
+  border: 0;
+}
+.visit .archivo-casa h3 {
+  color: var(--cacao);
+  font-size: clamp(34px, 4.6vw, 70px);
+  letter-spacing: -0.055em;
+}
+.visit .carteles span {
+  min-height: 44px;
+}
+@media (min-width: 740px) and (prefers-reduced-motion: no-preference) {
+  .postal-estampilla {
+    animation: recibir-postal 0.65s cubic-bezier(0.18, 0.69, 0.18, 1) both;
+  }
+  @keyframes recibir-postal {
+    from {
+      transform: translate(3%, 4%) rotate(4.5deg);
+    }
+    to {
+      transform: rotate(2.5deg);
+    }
+  }
+}
+@media (max-width: 739px) {
+  .postal-fondo {
+    padding: 18px 4.5% 10px;
+  }
+  .postal-local {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "ciudad" "foto" "datos";
+    padding: 24px clamp(16px, 4.7vw, 32px) 17px;
+    gap: 16px;
+  }
+  .postal-local .postal-ciudad {
+    font-size: 19px;
+  }
+  .postal-ciudad strong {
+    font-size: clamp(67px, 18vw, 109px);
+  }
+  .postal-foto {
+    padding: 0 7px 0 1px;
+  }
+  .postal-estampilla {
+    --borde-estampilla: 10px;
+    transform: rotate(1deg);
+  }
+  .postal-estampilla img {
+    aspect-ratio: 2.65;
+    object-position: 50% 59%;
+  }
+  .postal-sello {
+    width: 63px;
+    bottom: -4%;
+    right: 0;
+  }
+  .postal-datos address {
+    font-size: 18px;
+  }
+  .postal-datos small {
+    font-size: 14px;
+  }
+  .postal-acciones {
+    margin-top: 12px;
+    gap: 16px;
+  }
+  .postal-acciones a {
+    font-size: 15px;
+  }
+  .postal-al-pie {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-top: 16px;
+  }
+  .postal-enlaces a {
+    font-size: 14px;
+  }
+  .visit .archivo-casa {
+    width: 91%;
+    margin-top: 30px;
+  }
+}
+@media (max-width: 355px) {
+  .postal-acciones {
+    gap: 8px;
+  }
+  .postal-acciones a {
+    font-size: 14px;
+  }
+}

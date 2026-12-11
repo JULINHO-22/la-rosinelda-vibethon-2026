@@ -100,6 +100,27 @@
 #detail .close {
   z-index: 1;
 }
+.detail-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 16px;
+  margin: 14px 0;
+  padding-block: 10px;
+  border-block: 1px solid var(--borde);
+  font-size: 16px;
+  color: var(--cacao);
+}
+.detail-base {
+  color: var(--caramelo);
+}
+.detail-total {
+  font-size: 18px;
+}
+.open strong small {
+  font-size: 0.8em;
+}
 .detail-stage {
   background: var(--cacao);
   position: relative;

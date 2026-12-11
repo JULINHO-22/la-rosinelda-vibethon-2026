@@ -47,6 +47,7 @@ export function iniciarPortada(products, src) {
   let selected;
   let visible = !document.hidden;
   let enabled = !reduced.matches && !navigator.connection?.saveData;
+  let explicitFilm = false;
   let touch;
 
   const posterFile = (product) =>
@@ -74,6 +75,7 @@ export function iniciarPortada(products, src) {
     cutout.fetchPriority = "high";
     cutout.className = "scene-cutout";
     const known = copasConEscena.includes(product.id);
+    if (known) cutout.crossOrigin = "anonymous";
     if (!known) cutout.classList.add("rectangular");
     cutout.onerror = () => {
       cutout.onerror = null;
@@ -105,33 +107,30 @@ export function iniciarPortada(products, src) {
   }
 
   function motion() {
-    const moving = Boolean(
-      enabled && visible && !document.hidden && !document.querySelector("dialog[open]"),
-    );
+    const onScreen = visible && !document.hidden && !document.querySelector("dialog[open]");
+    const moving = enabled && onScreen;
     show.dataset.moving = String(moving);
     if (!moving) {
       $("h1", show).removeAttribute("data-entrada");
       centerCup();
     }
-    const action = enabled ? "Pausar movimiento" : "Reproducir movimiento";
+    const playing = enabled || explicitFilm;
+    const action = playing ? "Pausar movimiento" : "Reproducir movimiento";
     toggle.setAttribute("aria-label", action);
     toggle.title = action;
-    $("path", toggle).setAttribute("d", enabled ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M6 4v16l13-8z");
+    $("path", toggle).setAttribute("d", playing ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M6 4v16l13-8z");
     const scene = scenes.get(selected);
     if (!scene) return;
-    if (!moving) {
+    if (!playing || !onScreen) {
       scene.film?.pause();
       return;
     }
     const film = getFilm(selected, scene);
     if (!film?.paused) return;
     film.play().catch((error) => {
-      if (
-        error.name === "NotAllowedError" &&
-        scene === scenes.get(selected) &&
-        show.dataset.moving === "true"
-      ) {
+      if (error.name === "NotAllowedError" && scene === scenes.get(selected) && (enabled || explicitFilm)) {
         enabled = false;
+        explicitFilm = false;
         motion();
       }
     });
@@ -140,7 +139,15 @@ export function iniciarPortada(products, src) {
     const heading = $("h1", show);
     const flavor = document.createElement("span");
     flavor.className = "scene-flavor";
-    flavor.textContent = p.title.replace(/^Copa\s+/i, "") || p.title;
+    flavor.setAttribute("aria-hidden", "true");
+    const name = p.title.replace(/^Copa\s+/i, "") || p.title;
+    for (const [i, character] of [...name].entries()) {
+      const glyph = document.createElement("span");
+      glyph.className = "scene-glyph";
+      glyph.textContent = character === " " ? "\u00a0" : character;
+      glyph.style.setProperty("--letra", i);
+      flavor.append(glyph);
+    }
     heading.setAttribute("aria-label", p.title);
     heading.toggleAttribute("data-entrada", animateTitle && show.dataset.moving === "true");
     heading.replaceChildren(flavor);
@@ -166,7 +173,6 @@ export function iniciarPortada(products, src) {
     setCloseup(false);
     for (const [n, button] of [...choices.children].entries())
       button.setAttribute("aria-pressed", String(n === i));
-    motion();
     updateText(product, animateTitle);
     if (animateTitle && !reduced.matches && show.dataset.moving === "true") {
       scene.cutout.animate(
@@ -214,11 +220,13 @@ export function iniciarPortada(products, src) {
 
   function setCloseup(open) {
     glass.hidden = true;
+    explicitFilm = open && !enabled;
     show.dataset.closeup = String(open);
     loupe.setAttribute("aria-pressed", String(open));
     const label = open ? "Volver a la copa" : "Ver de cerca";
     $(".loupe-label", loupe).textContent = label;
     loupe.setAttribute("aria-label", label + ", " + selected.title);
+    motion();
   }
   loupe.onclick = () => setCloseup(show.dataset.closeup !== "true");
   show.addEventListener("keydown", (event) => {
@@ -232,18 +240,48 @@ export function iniciarPortada(products, src) {
     stage.style.removeProperty("--pointer-x");
     stage.style.removeProperty("--pointer-y");
   }
+  function sobreCristal(scene, x, y) {
+    if (scene.mask === undefined) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 94;
+      const ctx = canvas.getContext("2d");
+      try {
+        ctx.drawImage(scene.cutout, 0, 0, canvas.width, canvas.height);
+        scene.mask = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      } catch {
+        // Si el servidor de una foto alternativa restringe la lectura, la lupa sigue disponible.
+        scene.mask = null;
+      }
+    }
+    const mask = scene.mask;
+    if (!mask) return true;
+    const col = Math.min(mask.width - 1, Math.max(0, Math.floor(x * mask.width)));
+    const row = Math.min(mask.height - 1, Math.max(0, Math.floor(y * mask.height)));
+    return mask.data[4 * (row * mask.width + col) + 3] > (glass.hidden ? 80 : 32);
+  }
   stage.addEventListener("pointermove", (event) => {
-    const cup = scenes.get(selected)?.cutout;
-    if (event.pointerType === "mouse" && event.target === cup && !cup.classList.contains("rectangular")) {
+    const scene = scenes.get(selected);
+    const cup = scene?.cutout;
+    if (
+      event.pointerType === "mouse" &&
+      event.target === cup &&
+      cup.naturalWidth &&
+      !cup.classList.contains("rectangular")
+    ) {
       const bounds = cup.getBoundingClientRect();
       const x = (event.clientX - bounds.left) / bounds.width;
       const y = (event.clientY - bounds.top) / bounds.height;
+      if (!sobreCristal(scene, x, y)) {
+        glass.hidden = true;
+        return;
+      }
       const frame = stage.getBoundingClientRect();
       if (enlarged.src !== cup.currentSrc) enlarged.src = cup.currentSrc;
       glass.hidden = false;
       glass.style.left = event.clientX - frame.left + "px";
       glass.style.top = event.clientY - frame.top + "px";
-      enlarged.style.width = 2 * bounds.width + "px";
+      enlarged.style.width = 1.8 * bounds.width + "px";
       enlarged.style.transform = "translate(" + -100 * x + "%," + -100 * y + "%)";
       return;
     }
@@ -278,11 +316,13 @@ export function iniciarPortada(products, src) {
     }
   };
   toggle.onclick = () => {
-    enabled = !enabled;
+    enabled = !(enabled || explicitFilm);
+    explicitFilm = false;
     motion();
   };
   reduced.onchange = () => {
     enabled = !reduced.matches && !navigator.connection?.saveData;
+    explicitFilm = false;
     motion();
   };
   document.addEventListener("visibilitychange", motion);

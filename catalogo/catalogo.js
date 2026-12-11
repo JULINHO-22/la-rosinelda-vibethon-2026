@@ -1,7 +1,7 @@
 import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
-import { familiasDePortada, nombreVistaPrevia } from "./portadas-medios.js";
+import { copasConEscena, familiasDePortada, nombreVistaPrevia } from "./portadas-medios.js";
 import { iniciarCartel } from "./cartel.js";
 import { crearVistasPrevias } from "./vista-previa.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -29,7 +29,11 @@ function setMenu(open) {
   $(".menu").setAttribute("aria-expanded", open);
   $(".menu").setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
 }
-$(".menu").onclick = () => setMenu(!$("nav").classList.contains("visible"));
+$(".menu").onclick = (event) => {
+  const open = !$("nav").classList.contains("visible");
+  setMenu(open);
+  if (open && event.detail === 0) $("nav a").focus();
+};
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".menu")) setMenu(false);
 });
@@ -47,7 +51,7 @@ try {
   $("#loading button").onclick = () => location.reload();
 }
 if (data) {
-  const { products, promos, media } = data;
+  const { products, promos, media, vat } = data;
   const src = (name) => asset(media, name);
   $(".logo img").src = src("rosinelda_logo_Color.svg");
   $("#loading").hidden = true;
@@ -196,7 +200,11 @@ if (data) {
     button.dataset.id = product.id;
     button.onclick = () => toggle(product);
     syncSaves();
-    $("#family").textContent = product.category + " · " + money(product.price) + " antes de IVA · Demo";
+    $("#family").textContent = product.category + " · Precio de demostración";
+    $(".detail-base", detail).textContent =
+      money(product.price) + (vat ? " + IVA (" + vat + " %)" : " · IVA 0 %");
+    const unitTax = Math.round((product.price * vat) / 100);
+    $(".detail-total", detail).textContent = "Total por unidad " + money(product.price + unitTax);
     detail.showModal();
     detail.scrollTop = 0;
   }
@@ -292,6 +300,11 @@ if (data) {
     if (path === "/catalogo") {
       const amount = document.createElement("strong");
       amount.textContent = money(product.price);
+      if (vat) {
+        const taxLabel = document.createElement("small");
+        taxLabel.textContent = " + IVA";
+        amount.append(taxLabel);
+      }
       $(".open", item).append(amount);
     }
     return item;
@@ -441,7 +454,7 @@ if (data) {
         if (item.hidden && activeFilm && item.contains(activeFilm.slot)) stopFilm();
       });
       const tally = count + (count === 1 ? " producto" : " productos");
-      priceNote.textContent = tally + " · Precios de demostración antes de IVA.";
+      priceNote.textContent = tally + " · Precios de demostración.";
       $(".no-results").hidden = !!count;
       $(".catalog .sr-only[role='status']").textContent = tally;
       for (const b of all("button", buttons)) b.setAttribute("aria-pressed", b.textContent === current);
@@ -475,20 +488,48 @@ if (data) {
     }
   }
   function startPromos() {
-    const posters = $(".posters");
+    const board = $(".offer-board");
     for (const offer of promos) {
       const product = products.find((p) => p.id === offer.product);
       if (!product) continue;
       const article = document.createElement("article");
-      article.innerHTML =
-        '<img alt=""><div><h3></h3><p></p><button class="pill primary">Ver producto</button></div>';
-      $("img", article).src = src(product.image);
-      $("h3", article).textContent = offer.title;
-      $("p", article).textContent = offer.description;
-      $("button", article).onclick = () => openProduct(product);
-      posters.append(article);
+      article.className = "offer-print";
+      article.innerHTML = `
+        <div class="offer-art" aria-hidden="true"><img alt="" decoding="async"></div>
+        <div class="offer-copy"><h2></h2><p></p></div>
+        <button type="button" class="offer-open" aria-haspopup="dialog">
+          <span></span><svg class="icon" aria-hidden="true"><use href="#arrow"></use></svg>
+        </button>`;
+      const art = $(".offer-art", article);
+      const picture = $("img", art);
+      const hasCutout = copasConEscena.includes(product.id);
+      art.classList.toggle("cut-paper", hasCutout);
+      picture.loading = board.children.length < 2 ? "eager" : "lazy";
+      if (hasCutout) {
+        picture.onerror = () => {
+          picture.onerror = null;
+          art.classList.remove("cut-paper");
+          picture.src = src(product.image);
+        };
+      }
+      picture.src = src(hasCutout ? "recorte-" + product.id + ".webp" : product.image);
+      if (!hasCutout && product.photos?.length && !navigator.connection?.saveData) {
+        const alternate = new Image();
+        alternate.alt = "";
+        alternate.className = "offer-angle";
+        alternate.decoding = "async";
+        alternate.loading = "lazy";
+        alternate.src = src(product.photos[0]);
+        alternate.onerror = () => alternate.remove();
+        art.append(alternate);
+      }
+      $("h2", article).textContent = offer.title;
+      $(".offer-copy p", article).textContent = offer.description;
+      $(".offer-open span", article).textContent = "Ver " + product.title;
+      $(".offer-open", article).onclick = () => openProduct(product);
+      board.append(article);
     }
-    if (!posters.children.length) posters.textContent = "Por ahora no hay promociones.";
+    $(".offers-empty").hidden = Boolean(board.childElementCount);
   }
   if (path === "/") iniciarPortada(products, src);
   if (path === "/catalogo") startCatalog();
