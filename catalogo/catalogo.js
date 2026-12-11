@@ -3,6 +3,7 @@ import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
 import { familiasDePortada } from "./portadas-medios.js";
 import { iniciarCartel } from "./cartel.js";
+import { crearVistasPrevias } from "./vista-previa.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const requested = new URLSearchParams(location.search);
 const cleanPath = location.pathname.replace(/\/+$/, "") || "/";
@@ -88,7 +89,9 @@ if (data) {
     }
   }
   let activeFilm;
+  const previews = crearVistasPrevias(reduced, () => !activeFilm && !saved.open && !detail.open);
   function stopFilm() {
+    previews.detener();
     if (!activeFilm) return;
     const { video, slot, reset } = activeFilm;
     activeFilm = null;
@@ -134,7 +137,10 @@ if (data) {
     });
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) activeFilm?.video.pause();
+    if (document.hidden) {
+      previews.detener();
+      activeFilm?.video.pause();
+    }
   });
   window.addEventListener("pagehide", stopFilm);
 
@@ -263,6 +269,7 @@ if (data) {
     const filmButton = $(".card-movie", item);
     const filmSlot = $(".film-slot", item);
     if (product.clip) {
+      if (inCatalog) previews.asociar(photoButton, src(product.clip));
       filmButton.hidden = false;
       const setPlaying = (on) => {
         const label = on ? "Volver a la foto de " : "Ver video de ";
@@ -418,6 +425,7 @@ if (data) {
       showCategoryPhoto();
     });
     const filter = () => {
+      previews.detener();
       showCategoryPhoto();
       let count = 0;
       all(".products li").forEach((item, i) => {

@@ -39,6 +39,22 @@
 .products .film-slot video {
   object-fit: contain;
 }
+.products .photo-open {
+  position: relative;
+}
+.products .card-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.products .card-preview.ready {
+  opacity: 1;
+}
 .products .open {
   display: block;
   padding: 0 13px 14px;
