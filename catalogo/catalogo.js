@@ -2,6 +2,7 @@ import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
 import { familiasDePortada } from "./portadas-medios.js";
+import { iniciarCartel } from "./cartel.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const requested = new URLSearchParams(location.search);
 const cleanPath = location.pathname.replace(/\/+$/, "") || "/";
@@ -137,26 +138,27 @@ if (data) {
   });
   window.addEventListener("pagehide", stopFilm);
 
-  function openProduct(product) {
+  function openProduct(product, index = 0) {
     stopFilm();
     const photo = $(".detail-photo", detail);
     const slot = $(".film-slot", detail);
     const angles = $(".angles", detail);
-    photo.src = src(product.image);
-    photo.alt = product.title;
+    const photos = [product.image, ...(product.photos || [])];
+    photo.src = src(photos[index]);
+    photo.alt = index ? "Foto " + (index + 1) + " de " + product.title : product.title;
     angles.replaceChildren();
     angles.hidden = !product.photos?.length && !product.clip;
     function markSelected(button) {
       for (const item of angles.children) item.setAttribute("aria-pressed", String(item === button));
     }
     if (!angles.hidden) {
-      for (const [i, file] of [product.image, ...(product.photos || [])].entries()) {
+      for (const [i, file] of photos.entries()) {
         const button = document.createElement("button");
         const image = new Image();
         image.src = src(file);
         image.alt = "Foto " + (i + 1) + " de " + product.title;
         button.append(image);
-        button.setAttribute("aria-pressed", String(i === 0));
+        button.setAttribute("aria-pressed", String(i === index));
         button.onclick = () => {
           stopFilm();
           photo.src = image.src;
@@ -192,7 +194,7 @@ if (data) {
     detail.showModal();
     detail.scrollTop = 0;
   }
-  function makeItem(product) {
+  function makeItem(product, inCatalog = false) {
     const item = $("#item").content.firstElementChild.cloneNode(true);
     item.dataset.product = product.id;
     item.dataset.category = product.category;
@@ -200,7 +202,64 @@ if (data) {
     $("img", item).src = src(product.image);
     const photoButton = $(".photo-open", item);
     photoButton.setAttribute("aria-label", "Ver ficha de " + product.title);
-    photoButton.onclick = $(".open", item).onclick = () => openProduct(product);
+    let photoIndex = 0;
+    photoButton.onclick = $(".open", item).onclick = () => openProduct(product, photoIndex);
+    if (inCatalog && product.photos?.length) {
+      const photos = [product.image, ...product.photos];
+      const picture = $(".photo", item);
+      const turn = document.createElement("button");
+      turn.type = "button";
+      turn.className = "card-turn";
+      turn.innerHTML =
+        '<span></span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>';
+      const updateLabel = () => {
+        $("span", turn).textContent = "Foto " + (photoIndex + 1) + "/" + photos.length;
+        turn.setAttribute(
+          "aria-label",
+          product.title +
+            ", foto " +
+            (photoIndex + 1) +
+            " de " +
+            photos.length +
+            ". Mostrar la siguiente foto",
+        );
+      };
+      updateLabel();
+      let requestedPhoto = 0;
+      let generation = 0;
+      turn.onclick = async () => {
+        const ticket = ++generation;
+        requestedPhoto = (requestedPhoto + 1) % photos.length;
+        if (requestedPhoto === photoIndex) return;
+        const next = new Image();
+        next.alt = "";
+        next.src = src(photos[requestedPhoto]);
+        try {
+          await next.decode();
+        } catch {
+          if (ticket === generation) {
+            requestedPhoto = photoIndex;
+            $(".catalog [role='status']").textContent =
+              "No se pudo cargar la otra foto de " + product.title + ".";
+          }
+          return;
+        }
+        if (ticket !== generation) return;
+        photoIndex = requestedPhoto;
+        const before = picture.lastElementChild;
+        picture.replaceChildren(next);
+        if (!reduced.matches) {
+          picture.prepend(before);
+          const reveal = next.animate([{ clipPath: "inset(0 0 0 97%)" }, { clipPath: "inset(0 0 0 0)" }], {
+            duration: 280,
+            easing: "cubic-bezier(.23,1,.32,1)",
+          });
+          reveal.onfinish = () => before.remove();
+        }
+        updateLabel();
+      };
+      $(".card-art", item).append(turn);
+    }
     const filmButton = $(".card-movie", item);
     const filmSlot = $(".film-slot", item);
     if (product.clip) {
@@ -231,10 +290,10 @@ if (data) {
     return item;
   }
   function paintSaved() {
-    $("ul", saved).replaceChildren(...products.filter((p) => favorites.has(p.id)).map(makeItem));
+    $("ul", saved).replaceChildren(...products.filter((p) => favorites.has(p.id)).map((p) => makeItem(p)));
     syncSaves();
   }
-  if (path === "/catalogo") $(".products").append(...products.map(makeItem));
+  if (path === "/catalogo") $(".products").append(...products.map((p) => makeItem(p, true)));
   syncSaves();
   $(".favorites").onclick = () => {
     stopFilm();
@@ -271,10 +330,37 @@ if (data) {
     const input = $(".search input");
     const buttons = $(".filters");
     const heading = $(".catalog .page-heading");
+    const headingTitle = $("h2", heading);
+    const allTitle = headingTitle.textContent;
     const backdrop = document.createElement("div");
     backdrop.className = "catalog-scene";
     backdrop.setAttribute("aria-hidden", "true");
     heading.prepend(backdrop);
+    const motionButton = document.createElement("button");
+    motionButton.type = "button";
+    motionButton.className = "catalog-motion";
+    motionButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg>';
+    heading.append(motionButton);
+    const still = () => reduced.matches || navigator.connection?.saveData;
+    let paused = false;
+    let inView = true;
+    function syncHeaderMotion() {
+      heading.toggleAttribute("data-motion-paused", paused || still() || !inView || document.hidden);
+      motionButton.hidden = Boolean(still());
+      motionButton.title = (paused ? "Reanudar" : "Pausar") + " el movimiento de la cabecera";
+      motionButton.setAttribute("aria-label", motionButton.title);
+      $("path", motionButton).setAttribute("d", paused ? "M7 4v16l13-8z" : "M6 4h4v16H6zM14 4h4v16h-4z");
+    }
+    motionButton.onclick = () => {
+      paused = !paused;
+      syncHeaderMotion();
+    };
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncHeaderMotion();
+    }).observe(heading);
+    document.addEventListener("visibilitychange", syncHeaderMotion);
+    syncHeaderMotion();
     const categories = new Set(products.map((product) => product.category));
     const linkedProduct = products.find((product) => product.id === requested.get("producto"));
     const category = [...categories].find((name) => norm(name) === norm(requested.get("categoria") || ""));
@@ -283,23 +369,54 @@ if (data) {
     function showCategoryPhoto() {
       if (previousCategory === current) return;
       previousCategory = current;
+      const categoryTitle = current === "Todos" ? allTitle : current + " de Rosinelda";
+      if (headingTitle.textContent !== categoryTitle) {
+        headingTitle.textContent = categoryTitle;
+        if (!reduced.matches && !paused)
+          headingTitle.animate(
+            [
+              { opacity: 0.55, transform: "translateY(.12em)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" },
+          );
+      }
       const family = familiasDePortada.find((f) => f.category === current);
-      const preferredId = family?.productId ?? (current === "Todos" ? "copa-tropical" : undefined);
-      const featured = products.find((p) => p.id === preferredId);
+      const preferredId =
+        family?.productId ?? (["Todos", "Copas"].includes(current) ? "copa-tropical" : undefined);
+      const featured = products.find(
+        (p) => p.id === preferredId && (current === "Todos" || p.category === current),
+      );
       const matched = products.find((p) => current === "Todos" || p.category === current);
-      const filename = featured ? (family?.image ?? "escena-copa-tropical.webp") : matched?.image;
-      if (!filename) return;
+      const subject = featured || matched;
+      if (!subject) return;
+      const filename = featured ? (family?.image ?? "escena-copa-tropical.webp") : subject.image;
       const photo = new Image();
       photo.alt = "";
       photo.decoding = "async";
-      photo.src = src(filename);
       const selection = current;
       photo.onload = () => {
         if (current !== selection) return;
         backdrop.replaceChildren(photo);
         heading.dataset.category = selection;
+        const alternate = subject.photos?.[0] || subject.image;
+        if (still() || alternate === filename) return;
+        const second = new Image();
+        second.alt = "";
+        second.decoding = "async";
+        second.className = "catalog-second";
+        second.onload = () => {
+          if (photo.parentNode === backdrop && current === selection && !still()) backdrop.append(second);
+        };
+        second.src = src(alternate);
       };
+      photo.src = src(filename);
     }
+    reduced.addEventListener("change", () => {
+      syncHeaderMotion();
+      previousCategory = undefined;
+      showCategoryPhoto();
+    });
     const filter = () => {
       showCategoryPhoto();
       let count = 0;
@@ -362,7 +479,10 @@ if (data) {
   if (path === "/") iniciarPortada(products, src);
   if (path === "/catalogo") startCatalog();
   if (path === "/promociones") startPromos();
-  if (path === "/visitanos") for (const img of all("[data-file]")) img.src = src(img.dataset.file);
+  if (path === "/visitanos") {
+    for (const img of all("[data-file]", page)) img.src = src(img.dataset.file);
+    iniciarCartel(products, reduced);
+  }
   // Las actualizaciones de gestión también se reflejan en pestañas públicas abiertas.
   const channel = "BroadcastChannel" in window ? new BroadcastChannel("rosinelda") : null;
   if (channel)

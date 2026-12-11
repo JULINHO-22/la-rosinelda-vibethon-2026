@@ -37,6 +37,10 @@ export function iniciarPortada(products, src) {
   const choices = $(".cover-choices", show);
   const toggle = $(".scene-toggle", show);
   const images = $(".scene-images", show);
+  const garnish = $(".scoop-garnish", show);
+  garnish.onerror = () => {
+    garnish.hidden = true;
+  };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const scenes = new Map();
   let selected;
@@ -137,13 +141,18 @@ export function iniciarPortada(products, src) {
       const letter = document.createElement("span");
       letter.className = "scene-letter";
       letter.textContent = character;
-      letter.style.setProperty("--delay", Math.min(order++, 10) * 32 + "ms");
+      letter.style.setProperty("--letter-order", order++);
       flavor.append(letter);
     }
     heading.setAttribute("aria-label", p.title);
     heading.toggleAttribute("data-entrada", animateTitle && show.dataset.moving === "true");
     heading.replaceChildren(...parts, flavor);
     show.dataset.flavor = p.id;
+    garnish.hidden = !copasConEscena.includes(p.id);
+    if (!garnish.hidden) {
+      const fruit = p.id === "copa-tropical" ? "cereza" : "frutilla";
+      garnish.src = src("escena-fruta-" + fruit + ".webp");
+    }
     $(".cover-description", show).textContent = p.description;
     const link = $(".cover-link", show);
     link.href = "/catalogo?" + new URLSearchParams({ producto: p.id });

@@ -465,11 +465,6 @@ footer a:hover,
   rotate: -7deg;
   border: 7px solid var(--milk);
 }
-.archive {
-  margin: 72px auto 0;
-  width: min(100%, 1080px);
-  border-radius: 28px;
-}
 @media (max-width: 1120px) {
   .film-nav {
     display: flex;
@@ -568,10 +563,6 @@ footer a:hover,
   }
   .visit-photos {
     padding: 40px 3% 22% 8%;
-  }
-  .archive {
-    margin-top: 38px;
-    border-radius: 15px;
   }
   .visit-actions {
     gap: 14px;

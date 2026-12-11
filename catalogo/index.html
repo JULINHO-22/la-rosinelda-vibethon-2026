@@ -74,6 +74,24 @@
           </svg>
           <div class="scene-content wrap">
             <div class="scene-copy">
+              <svg class="scoop-print" aria-hidden="true" focusable="false" viewBox="0 0 680 250">
+                <g class="scoop-print-drift">
+                  <path
+                    class="scoop-body"
+                    d="M-63 167C24 211 111 202 221 157C307 122 389 70 489 54C561 42 628 44 701 9C669 54 608 79 534 90C430 106 358 153 257 197C150 244 34 254-55 210Z"
+                  />
+                  <path
+                    class="scoop-ridge"
+                    d="M-59 182C44 231 142 194 237 154S413 71 509 60C586 51 627 44 670 26M-44 208C63 247 164 211 261 167S429 88 520 76C584 68 622 59 651 45"
+                  />
+                  <path
+                    class="scoop-glint"
+                    pathLength="100"
+                    d="M-49 194C46 233 146 204 248 159S417 81 511 68C581 59 620 53 663 33"
+                  />
+                </g>
+              </svg>
+              <img class="scoop-garnish" alt="" hidden />
               <p class="scene-origin">Heladería en Ibarra · Desde 1988</p>
               <h1></h1>
               <p class="cover-description"></p>
@@ -175,6 +193,42 @@
         </div>
         <section class="archivo-casa" aria-labelledby="archivo-titulo">
           <h3 id="archivo-titulo">Carteles de la casa</h3>
+          <figure id="el-placer-de-saborear" class="archivo-portada">
+            <div class="cartel-escena">
+              <img class="cartel-halo" data-file="placer.webp" loading="lazy" alt="" aria-hidden="true" />
+              <div class="cartel-plano">
+                <img
+                  class="cartel-arte"
+                  data-file="placer.webp"
+                  width="1600"
+                  height="608"
+                  loading="lazy"
+                  alt="El placer de saborear. Portada original de Rosinelda con seis especialidades, desde affogato hasta granizado de sabores."
+                />
+                <div
+                  class="cartel-productos"
+                  role="group"
+                  aria-label="Ver los productos del cartel en la carta"
+                ></div>
+              </div>
+            </div>
+            <figcaption class="cartel-pie">
+              <span class="cartel-indicacion">Elige un producto del cartel para verlo en la carta.</span>
+              <div class="cartel-controles">
+                <button class="cartel-pausa" type="button" aria-label="Pausar movimiento del cartel" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m9-14v14" /></svg>
+                </button>
+                <a
+                  href="/assets/archivo-placer-completa.webp"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Ampliar la portada El placer de saborear en otra pestaña"
+                >
+                  Ampliar portada <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+                </a>
+              </div>
+            </figcaption>
+          </figure>
           <div class="carteles">
             <a href="/catalogo?producto=desayuno">
               <img
@@ -213,17 +267,6 @@
               ></span>
             </a>
           </div>
-          <details class="archivo-portada">
-            <summary>Ver la portada «El placer de saborear»</summary>
-            <img
-              class="archive"
-              data-file="placer.webp"
-              width="1600"
-              height="608"
-              loading="lazy"
-              alt="El placer de saborear, portada de Rosinelda con sus postres, helados y bebidas"
-            />
-          </details>
         </section>
       </section>
     </main>

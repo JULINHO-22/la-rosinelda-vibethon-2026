@@ -274,13 +274,6 @@ body[data-view="catalogo"] main::after {
   width: 55%;
   border: clamp(4px, 0.55vw, 8px) solid var(--porcelana);
 }
-.visit .archive {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 36px auto 0;
-  border-radius: 15px;
-}
 .archivo-casa {
   margin-block: clamp(36px, 6vw, 88px) 10px;
   padding-top: clamp(22px, 3vw, 42px);
@@ -318,15 +311,222 @@ body[data-view="catalogo"] main::after {
   width: 16px;
 }
 .archivo-portada {
-  margin-top: 22px;
+  margin: 0 0 clamp(32px, 4vw, 66px);
+  scroll-margin-top: 16px;
 }
-.archivo-portada summary {
-  width: fit-content;
-  padding-block: 12px;
-  cursor: pointer;
+.cartel-escena {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(12px, 2.3vw, 38px) clamp(7px, 1.8vw, 30px);
 }
-.archivo-portada .archive {
-  margin-top: 10px;
+.cartel-halo {
+  position: absolute;
+  z-index: -1;
+  inset: -3% -3% 0;
+  width: 106%;
+  height: 106%;
+  object-fit: fill;
+  opacity: 0.53;
+  filter: blur(clamp(14px, 2.3vw, 36px));
+  mask-image: radial-gradient(ellipse at 50% 50%, black 36%, transparent 75%);
+  pointer-events: none;
+}
+.cartel-plano {
+  position: relative;
+}
+.cartel-arte {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image:
+    linear-gradient(90deg, transparent, black 2.5%, black 97.5%, transparent),
+    linear-gradient(180deg, transparent, black 1.8%, black 96.5%, transparent);
+  mask-composite: intersect;
+}
+.cartel-pie,
+.cartel-controles,
+.cartel-controles a,
+.cartel-productos a {
+  display: flex;
+  align-items: center;
+}
+.cartel-pie {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--cacao);
+}
+.cartel-controles {
+  gap: 12px;
+}
+.cartel-controles a {
+  min-height: 44px;
+  gap: 5px;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.cartel-controles .icon {
+  rotate: -45deg;
+  width: 1em;
+}
+.cartel-pausa {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ribete);
+  border-radius: 50%;
+  color: var(--cacao);
+  background: var(--porcelana);
+}
+.cartel-pausa svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+.cartel-productos {
+  position: absolute;
+  inset: 0;
+}
+.cartel-productos a {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+  width: 14%;
+  aspect-ratio: 1;
+  justify-content: center;
+  border-radius: 50%;
+}
+.cartel-productos a:is(:hover, :focus-visible) {
+  box-shadow:
+    0 0 0 3px var(--porcelana),
+    0 0 0 5px var(--cacao);
+}
+.cartel-flecha {
+  position: absolute;
+  top: 3%;
+  right: 4%;
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 2.2vw, 34px);
+  aspect-ratio: 1;
+  border: 2px solid var(--porcelana);
+  border-radius: 50%;
+  background: var(--cacao);
+  color: var(--blanco);
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+.cartel-nombre {
+  opacity: 0;
+  padding: 0.25em 0.55em;
+  color: var(--blanco);
+  background: var(--cacao);
+  border-radius: 0.3em;
+  text-align: center;
+}
+.cartel-productos a:is(:hover, :focus-visible) .cartel-nombre {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartel-halo {
+    animation: respirar-tinta 6s ease-in-out infinite alternate;
+  }
+  .cartel-plano {
+    animation: mecer-lamina 7s ease-in-out -0.8s infinite alternate;
+  }
+  .archivo-portada:not([data-animado="true"]) :is(.cartel-halo, .cartel-plano),
+  body:has(dialog[open]) :is(.cartel-halo, .cartel-plano),
+  .cartel-plano:focus-within {
+    animation-play-state: paused;
+  }
+  @keyframes respirar-tinta {
+    from {
+      transform: translate(-1.8%, -2.8%) scale(1.01);
+      opacity: 0.4;
+    }
+    to {
+      transform: translate(1.8%, 3.5%) scale(1.05);
+      opacity: 0.72;
+    }
+  }
+  @keyframes mecer-lamina {
+    from {
+      transform: translateY(-3px) rotate(-0.32deg);
+    }
+    to {
+      transform: translateY(4px) rotate(0.32deg);
+    }
+  }
+}
+@media (hover: hover) {
+  .cartel-plano:has(.cartel-productos a:hover) {
+    animation-play-state: paused;
+  }
+}
+@media (max-width: 700px) {
+  .cartel-escena {
+    padding: 12px 0 0;
+  }
+  .cartel-halo {
+    height: auto;
+    aspect-ratio: 3417 / 1300;
+    top: 6px;
+  }
+  .cartel-plano {
+    animation: none;
+  }
+  .cartel-arte {
+    position: relative;
+  }
+  .cartel-productos {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+    margin: 14px 0 6px;
+  }
+  .cartel-productos a {
+    position: static;
+    width: auto;
+    min-height: 44px;
+    translate: none;
+    aspect-ratio: auto;
+    gap: 4px;
+    border-radius: 3px;
+    color: var(--cacao);
+  }
+  .cartel-nombre {
+    padding: 0;
+    border-radius: 0;
+    opacity: 1;
+    color: inherit;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .cartel-flecha {
+    position: static;
+    width: auto;
+    border: 0;
+    font-size: 0.9em;
+    color: inherit;
+    background: none;
+  }
+  .cartel-indicacion {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cartel-arte {
+      animation: mecer-lamina 7s ease-in-out -0.8s infinite alternate;
+    }
+    .archivo-portada:not([data-animado="true"]) .cartel-arte,
+    body:has(dialog[open]) .cartel-arte {
+      animation-play-state: paused;
+    }
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

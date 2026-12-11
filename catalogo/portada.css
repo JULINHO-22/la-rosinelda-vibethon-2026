@@ -121,6 +121,53 @@ body[data-view="home"] nav a[aria-current]::after {
 .scene-copy {
   grid-area: copy;
   align-self: end;
+  position: relative;
+  isolation: isolate;
+}
+.scoop-print {
+  position: absolute;
+  z-index: -1;
+  top: 43%;
+  left: -19%;
+  width: 128%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.scoop-print-drift {
+  transform-origin: 52% 55%;
+}
+.scoop-body {
+  fill: color-mix(in srgb, var(--sabor) 27%, var(--crema));
+}
+.scoop-ridge,
+.scoop-glint {
+  fill: none;
+  stroke-linecap: round;
+}
+.scoop-ridge {
+  stroke: color-mix(in srgb, var(--sabor) 44%, var(--crema));
+  stroke-width: 2.5;
+}
+.scoop-glint {
+  stroke: color-mix(in srgb, var(--blanco) 86%, var(--sabor));
+  stroke-width: 5;
+  stroke-dasharray: 20 80;
+}
+.scoop-garnish {
+  position: absolute;
+  z-index: -1;
+  top: -5%;
+  right: 8%;
+  width: clamp(44px, 5.2vw, 88px);
+  height: clamp(62px, 6.8vw, 108px);
+  object-fit: contain;
+  pointer-events: none;
+  rotate: 13deg;
+}
+.scene-show[data-flavor="copa-tropical"] .scoop-garnish {
+  rotate: 22deg;
 }
 .scene-origin,
 .scene-nav p {
@@ -169,6 +216,11 @@ body[data-view="home"] nav a[aria-current]::after {
 }
 .scene-copy h1 .scene-letter {
   display: inline-block;
+  transform-origin: 50% 86%;
+  text-shadow:
+    0.009em 0.012em 0 var(--crema),
+    0.025em 0.033em 0 color-mix(in srgb, var(--sabor) 80%, var(--caramelo)),
+    0.04em 0.05em 0 color-mix(in srgb, var(--sabor) 64%, var(--crema));
 }
 .cover-description {
   font-size: clamp(17px, 1.34vw, 22px);
@@ -319,6 +371,58 @@ body[data-view="home"] nav a[aria-current]::after {
   box-shadow: 0 0 0 4px var(--blanco);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .scene-copy .scene-letter {
+    animation: ola-del-nombre 3.6s ease-in-out calc(-3.4s + var(--letter-order, 0) * 105ms) infinite;
+  }
+  .scoop-print-drift {
+    animation: deslizar-cucharada 5s ease-in-out -2.2s infinite alternate;
+  }
+  .scoop-garnish {
+    animation: fruta-suspendida 3.6s ease-in-out -1.2s infinite alternate;
+  }
+  .scoop-glint {
+    animation: brillo-cucharada 4.6s linear -1.4s infinite;
+  }
+  @keyframes ola-del-nombre {
+    0%,
+    48%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    21% {
+      translate: 0 -0.075em;
+      rotate: -2deg;
+    }
+    36% {
+      translate: 0 0.016em;
+      rotate: 0.6deg;
+    }
+  }
+  @keyframes deslizar-cucharada {
+    from {
+      transform: translate(-2.4%, 4.5%) rotate(-2deg);
+    }
+    to {
+      transform: translate(2%, -4%) rotate(2.5deg);
+    }
+  }
+  @keyframes fruta-suspendida {
+    from {
+      transform: translate(-5%, 5%) rotate(-8deg);
+    }
+    to {
+      transform: translate(7%, -8%) rotate(7deg);
+    }
+  }
+  @keyframes brillo-cucharada {
+    from {
+      stroke-dashoffset: 0;
+    }
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
   .cream-fold-back {
     animation: verter-capa 8s ease-in-out -2s infinite alternate;
   }
@@ -341,11 +445,19 @@ body[data-view="home"] nav a[aria-current]::after {
       transform: translate(-8%, -4%) rotate(-5deg);
     }
   }
-  .scene-show[data-moving="false"] :is(.cream-fold-back, .cream-fold-front) {
-    animation-play-state: paused;
+  h1[data-entrada] :is(.scene-prefix, .scene-flavor) {
+    animation: servir-nombre 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
-  h1[data-entrada] :is(.scene-prefix, .scene-letter) {
-    animation: servir-nombre 0.5s cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+  .scene-show[data-moving="false"]
+    :is(
+      .cream-fold-back,
+      .cream-fold-front,
+      .scoop-print-drift,
+      .scoop-glint,
+      .scoop-garnish,
+      .scene-letter
+    ) {
+    animation-play-state: paused;
   }
   @keyframes servir-nombre {
     from {
@@ -475,7 +587,21 @@ body[data-view="home"] nav a[aria-current]::after {
     bottom: 8px;
   }
   .scene-copy {
+    width: 100%;
     margin-top: 21px;
+  }
+  .scoop-print {
+    left: -10%;
+    width: 119%;
+    max-height: 128px;
+    top: 49%;
+  }
+  .scoop-garnish {
+    width: clamp(29px, 9vw, 43px);
+    height: clamp(37px, 11vw, 58px);
+    top: auto;
+    bottom: calc(100% - 16px);
+    right: -1%;
   }
   .scene-origin {
     font-size: 13px;
