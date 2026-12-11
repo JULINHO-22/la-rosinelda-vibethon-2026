@@ -1,0 +1,11 @@
+.data/
+.env*
+.playwright-cli/
+catalogo/assets/*.mp4
+catalogo/assets/*.webp
+catalogo/assets/*.svg
+dist/
+node_modules/
+output/
+*.db*
+*.log

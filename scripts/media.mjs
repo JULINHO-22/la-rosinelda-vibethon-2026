@@ -1,24 +1,54 @@
-import { put } from "@vercel/blob";
+import { list, put } from "@vercel/blob";
 import { readFile } from "node:fs/promises";
-import { cloud, useDb } from "../lib/db.mjs";
+import { batch, close, cloud, useDb } from "../lib/db.mjs";
 import { createHash } from "node:crypto";
 import { archivosDeMarcaYCarta } from "./recursos.mjs";
-if (!cloud || !process.env.BLOB_READ_WRITE_TOKEN)
+const soloBlob = process.argv.includes("--solo-blob");
+if ((!soloBlob && !cloud) || !process.env.BLOB_READ_WRITE_TOKEN)
   throw Error("Configura Turso Cloud y el token de Blob para migrar los medios.");
-for (const filename of await useDb(archivosDeMarcaYCarta)) {
+if (soloBlob && !cloud) {
+  // Leer el catálogo de la semilla de forma aislada, incluso si la caja local está abierta.
+  process.env.ROSINELDA_DB = ":memory:";
+  const { seed } = await import("./seed.mjs");
+  await seed();
+}
+const existentes = new Map();
+let cursor;
+do {
+  const pagina = await list({ prefix: "rosinelda/", cursor });
+  for (const archivo of pagina.blobs) existentes.set(archivo.pathname, archivo.url);
+  cursor = pagina.cursor;
+} while (cursor);
+
+async function subir(filename) {
   const bytes = await readFile("catalogo/assets/" + filename);
   const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
   const path = "rosinelda/" + digest + "/" + filename;
-  const previous = await useDb((db) => db.get("SELECT url FROM media WHERE filename=?", filename));
-  if (previous?.url.endsWith("/" + path)) continue;
-  const file = await put(path, bytes, {
-    access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
-  await useDb(
-    (db) => db.run("INSERT OR REPLACE INTO media(filename,url) VALUES (?,?)", filename, file.url),
-    true,
+  if (existentes.has(path)) return existentes.get(path);
+  const file = await put(path, bytes, { access: "public", addRandomSuffix: false, allowOverwrite: true });
+  return file.url;
+}
+
+try {
+  const archivos = [...(await useDb(archivosDeMarcaYCarta))];
+  const registros = [];
+  for (let i = 0; i < archivos.length; i += 4) {
+    const grupo = archivos.slice(i, i + 4);
+    const urls = await Promise.all(grupo.map(subir));
+    for (const [n, nombre] of grupo.entries()) {
+      registros.push({
+        sql: "INSERT OR REPLACE INTO media(filename,url) VALUES (?,?)",
+        args: [nombre, urls[n]],
+      });
+    }
+  }
+  if (!soloBlob) await batch(registros);
+  console.log(
+    archivos.length +
+      (soloBlob
+        ? " archivos disponibles en Vercel Blob."
+        : " archivos de Vercel Blob registrados en Turso Cloud."),
   );
-  console.log(filename);
+} finally {
+  await close();
 }
