@@ -338,11 +338,18 @@ if (data) {
     const buttons = $(".filters");
     const heading = $(".catalog .page-heading");
     const headingTitle = $("h2", heading);
-    const allTitle = headingTitle.textContent;
-    const backdrop = document.createElement("div");
-    backdrop.className = "catalog-scene";
-    backdrop.setAttribute("aria-hidden", "true");
-    heading.prepend(backdrop);
+    const priceNote = $("p", heading);
+    headingTitle.parentElement.classList.add("catalog-heading-text");
+    const gallery = document.createElement("div");
+    gallery.className = "catalog-samples";
+    gallery.setAttribute("role", "group");
+    gallery.setAttribute("aria-label", "Productos de la categoría");
+    heading.append(gallery);
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "catalog-tools";
+    buttons.before(toolbar);
+    toolbar.append(input.closest(".search"), buttons);
     const motionButton = document.createElement("button");
     motionButton.type = "button";
     motionButton.className = "catalog-motion";
@@ -373,60 +380,57 @@ if (data) {
     const category = [...categories].find((name) => norm(name) === norm(requested.get("categoria") || ""));
     let current = category ? linkedProduct?.category || category : "Todos";
     let previousCategory;
-    function showCategoryPhoto() {
+    function updateCategoryGallery() {
       if (previousCategory === current) return;
       previousCategory = current;
-      const categoryTitle = current === "Todos" ? allTitle : current + " de Rosinelda";
-      if (headingTitle.textContent !== categoryTitle) {
-        headingTitle.textContent = categoryTitle;
-        if (!reduced.matches && !paused)
-          headingTitle.animate(
-            [
-              { opacity: 0.55, transform: "translateY(.12em)" },
-              { opacity: 1, transform: "none" },
-            ],
-            { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" },
-          );
-      }
+      headingTitle.textContent = current === "Todos" ? "La carta" : current;
+      heading.dataset.category = current;
+      const matching = products.filter((p) => current === "Todos" || p.category === current);
       const family = familiasDePortada.find((f) => f.category === current);
-      const preferredId =
-        family?.productId ?? (["Todos", "Copas"].includes(current) ? "copa-tropical" : undefined);
-      const featured = products.find(
-        (p) => p.id === preferredId && (current === "Todos" || p.category === current),
+      const preferred =
+        current === "Todos" ? ["copa-tropical", "ensalada", "mocaccino"] : [family?.productId];
+      const samples = [
+        ...new Set([...preferred.map((id) => matching.find((p) => p.id === id)), ...matching]),
+      ]
+        .filter(Boolean)
+        .slice(0, 3);
+      gallery.replaceChildren(
+        ...samples.map((product) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "catalog-sample";
+          button.setAttribute("aria-haspopup", "dialog");
+          button.setAttribute("aria-label", "Ver ficha de " + product.title);
+          const image = new Image();
+          image.alt = "";
+          image.decoding = "async";
+          const familyScene = familiasDePortada.find((f) => f.productId === product.id);
+          const photo =
+            familyScene?.image ||
+            (product.id === "copa-tropical" ? "escena-copa-tropical.webp" : product.image);
+          image.src = src(photo);
+          const caption = document.createElement("span");
+          caption.textContent = product.title;
+          button.append(image, caption);
+          button.onclick = () => openProduct(product);
+          return button;
+        }),
       );
-      const matched = products.find((p) => current === "Todos" || p.category === current);
-      const subject = featured || matched;
-      if (!subject) return;
-      const filename = featured ? (family?.image ?? "escena-copa-tropical.webp") : subject.image;
-      const photo = new Image();
-      photo.alt = "";
-      photo.decoding = "async";
-      const selection = current;
-      photo.onload = () => {
-        if (current !== selection) return;
-        backdrop.replaceChildren(photo);
-        heading.dataset.category = selection;
-        const alternate = subject.photos?.[0] || subject.image;
-        if (still() || alternate === filename) return;
-        const second = new Image();
-        second.alt = "";
-        second.decoding = "async";
-        second.className = "catalog-second";
-        second.onload = () => {
-          if (photo.parentNode === backdrop && current === selection && !still()) backdrop.append(second);
-        };
-        second.src = src(alternate);
-      };
-      photo.src = src(filename);
+      if (!reduced.matches && !paused) {
+        headingTitle.animate(
+          [
+            { opacity: 0.6, transform: "translateY(.07em)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 210, easing: "ease-out" },
+        );
+      }
     }
-    reduced.addEventListener("change", () => {
-      syncHeaderMotion();
-      previousCategory = undefined;
-      showCategoryPhoto();
-    });
+    reduced.addEventListener("change", syncHeaderMotion);
+    navigator.connection?.addEventListener("change", syncHeaderMotion);
     const filter = () => {
       previews.detener();
-      showCategoryPhoto();
+      updateCategoryGallery();
       let count = 0;
       all(".products li").forEach((item, i) => {
         const p = products[i];
@@ -436,8 +440,10 @@ if (data) {
         count += Number(!item.hidden);
         if (item.hidden && activeFilm && item.contains(activeFilm.slot)) stopFilm();
       });
+      const tally = count + (count === 1 ? " producto" : " productos");
+      priceNote.textContent = tally + " · Precios de demostración antes de IVA.";
       $(".no-results").hidden = !!count;
-      $(".catalog .sr-only[role='status']").textContent = count + " productos";
+      $(".catalog .sr-only[role='status']").textContent = tally;
       for (const b of all("button", buttons)) b.setAttribute("aria-pressed", b.textContent === current);
     };
     for (const name of new Set(["Todos", ...categories])) {

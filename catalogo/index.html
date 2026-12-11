@@ -53,51 +53,41 @@
       <div id="loading" role="status">Preparando la carta…</div>
       <section class="cover" hidden data-page="/" aria-label="Rosinelda en Ibarra">
         <div class="scene-show">
-          <svg
-            class="cream-folds"
-            aria-hidden="true"
-            focusable="false"
-            viewBox="0 0 1440 760"
-            preserveAspectRatio="none"
-          >
-            <g class="cream-fold-back">
-              <path d="M-180 446C95 648 210 520 415 390S755 192 957 308 1274 472 1590 192L1600 798H-180Z" />
-              <path
-                d="M-160 780C134 815 316 751 482 573S749 333 963 379 1298 551 1580 376L1580 800H-160Z"
-              />
-            </g>
-            <g class="cream-fold-front">
-              <path
-                d="M-200 657C64 403 245 643 476 604S813 332 1025 405 1323 564 1602 355C1349 649 1185 602 995 539S703 629 499 723 113 627-200 820Z"
-              />
-            </g>
-          </svg>
-          <div class="scene-content wrap">
-            <div class="scene-copy">
-              <svg class="scoop-print" aria-hidden="true" focusable="false" viewBox="0 0 680 250">
-                <g class="scoop-print-drift">
-                  <path
-                    class="scoop-body"
-                    d="M-63 167C24 211 111 202 221 157C307 122 389 70 489 54C561 42 628 44 701 9C669 54 608 79 534 90C430 106 358 153 257 197C150 244 34 254-55 210Z"
-                  />
-                  <path
-                    class="scoop-ridge"
-                    d="M-59 182C44 231 142 194 237 154S413 71 509 60C586 51 627 44 670 26M-44 208C63 247 164 211 261 167S429 88 520 76C584 68 622 59 651 45"
-                  />
-                  <path
-                    class="scoop-glint"
-                    pathLength="100"
-                    d="M-49 194C46 233 146 204 248 159S417 81 511 68C581 59 620 53 663 33"
-                  />
-                </g>
-              </svg>
-              <img class="scoop-garnish" alt="" hidden />
-              <p class="scene-origin">Heladería en Ibarra · Desde 1988</p>
-              <h1></h1>
-              <p class="cover-description"></p>
+          <div class="scene-content">
+            <div class="scene-edition">
+              <span>Las copas de la casa</span>
+              <span
+                ><b>Ibarra<span class="place-country">, Ecuador</span></b
+                ><i aria-hidden="true"></i><b>Desde 1988</b></span
+              >
             </div>
             <div class="scene-stage">
-              <div class="scene-images" aria-hidden="true"></div>
+              <div class="scene-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
+              <h1></h1>
+              <div class="scene-cups" aria-hidden="true"></div>
+              <div class="glass-detail" aria-hidden="true" hidden><img alt="" /></div>
+              <div class="scene-note">
+                <p class="cover-description"></p>
+                <a class="cover-link" href="/catalogo"
+                  >Ver esta copa <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
+                ></a>
+              </div>
+              <button class="scene-loupe" type="button" aria-pressed="false">
+                <span class="scene-images" aria-hidden="true"></span>
+                <span class="loupe-label">Ver de cerca</span>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" />
+                </svg>
+              </button>
+            </div>
+            <div class="scene-nav">
+              <div class="choice-block">
+                <p id="elegir-copa">Elige tu copa</p>
+                <div class="cover-choices" role="group" aria-labelledby="elegir-copa"></div>
+              </div>
+              <a class="catalog-link" href="/catalogo"
+                >Explorar la carta <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
               <button
                 class="scene-toggle"
                 type="button"
@@ -107,20 +97,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
               </button>
             </div>
-            <div class="scene-nav">
-              <p id="elegir-copa">Elige tu copa</p>
-              <div class="cover-choices" role="group" aria-labelledby="elegir-copa"></div>
-              <div class="scene-actions">
-                <a class="cover-link pill primary" href="/catalogo"
-                  >Ver esta copa <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
-                ></a>
-                <a class="catalog-link" href="/catalogo">Explorar la carta</a>
-              </div>
-            </div>
           </div>
         </div>
         <div class="family-index wrap" hidden>
-          <h2>Explora por categoría</h2>
+          <h2>Más de la carta</h2>
           <div class="family-links"></div>
         </div>
       </section>

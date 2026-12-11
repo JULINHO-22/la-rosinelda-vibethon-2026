@@ -37,10 +37,11 @@ export function iniciarPortada(products, src) {
   const choices = $(".cover-choices", show);
   const toggle = $(".scene-toggle", show);
   const images = $(".scene-images", show);
-  const garnish = $(".scoop-garnish", show);
-  garnish.onerror = () => {
-    garnish.hidden = true;
-  };
+  const stage = $(".scene-stage", show);
+  const cupsLayer = $(".scene-cups", show);
+  const loupe = $(".scene-loupe", show);
+  const glass = $(".glass-detail", show);
+  const enlarged = $("img", glass);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const scenes = new Map();
   let selected;
@@ -67,7 +68,21 @@ export function iniciarPortada(products, src) {
     };
     el.append(poster);
     images.append(el);
-    const scene = { el, film: null };
+    const cutout = new Image();
+    cutout.alt = "";
+    cutout.decoding = "async";
+    cutout.fetchPriority = "high";
+    cutout.className = "scene-cutout";
+    const known = copasConEscena.includes(product.id);
+    if (!known) cutout.classList.add("rectangular");
+    cutout.onerror = () => {
+      cutout.onerror = null;
+      cutout.classList.add("rectangular");
+      cutout.src = src(product.image);
+    };
+    cutout.src = src(known ? "recorte-" + product.id + ".webp" : product.image);
+    cupsLayer.append(cutout);
+    const scene = { el, cutout, film: null };
     scenes.set(product, scene);
     return scene;
   }
@@ -94,7 +109,10 @@ export function iniciarPortada(products, src) {
       enabled && visible && !document.hidden && !document.querySelector("dialog[open]"),
     );
     show.dataset.moving = String(moving);
-    if (!moving) $("h1", show).removeAttribute("data-entrada");
+    if (!moving) {
+      $("h1", show).removeAttribute("data-entrada");
+      centerCup();
+    }
     const action = enabled ? "Pausar movimiento" : "Reproducir movimiento";
     toggle.setAttribute("aria-label", action);
     toggle.title = action;
@@ -119,40 +137,14 @@ export function iniciarPortada(products, src) {
     });
   }
   function updateText(p, animateTitle) {
-    const words = p.title.trim().split(/\s+/);
     const heading = $("h1", show);
-    const parts = [];
-    if (words.length > 1) {
-      const prefix = document.createElement("span");
-      prefix.className = "scene-prefix";
-      prefix.setAttribute("aria-hidden", "true");
-      prefix.textContent = words.shift();
-      parts.push(prefix, " ");
-    }
     const flavor = document.createElement("span");
     flavor.className = "scene-flavor";
-    flavor.setAttribute("aria-hidden", "true");
-    let order = 0;
-    for (const character of words.join(" ").normalize("NFC")) {
-      if (character === " ") {
-        flavor.append(" ");
-        continue;
-      }
-      const letter = document.createElement("span");
-      letter.className = "scene-letter";
-      letter.textContent = character;
-      letter.style.setProperty("--letter-order", order++);
-      flavor.append(letter);
-    }
+    flavor.textContent = p.title.replace(/^Copa\s+/i, "") || p.title;
     heading.setAttribute("aria-label", p.title);
     heading.toggleAttribute("data-entrada", animateTitle && show.dataset.moving === "true");
-    heading.replaceChildren(...parts, flavor);
+    heading.replaceChildren(flavor);
     show.dataset.flavor = p.id;
-    garnish.hidden = !copasConEscena.includes(p.id);
-    if (!garnish.hidden) {
-      const fruit = p.id === "copa-tropical" ? "cereza" : "frutilla";
-      garnish.src = src("escena-fruta-" + fruit + ".webp");
-    }
     $(".cover-description", show).textContent = p.description;
     const link = $(".cover-link", show);
     link.href = "/catalogo?" + new URLSearchParams({ producto: p.id });
@@ -164,15 +156,27 @@ export function iniciarPortada(products, src) {
     if (selected) {
       const previous = scenes.get(selected);
       previous.el.hidden = true;
+      previous.cutout.hidden = true;
       previous.film?.pause();
     }
     selected = product;
     const scene = getScene(product);
     scene.el.hidden = false;
+    scene.cutout.hidden = false;
+    setCloseup(false);
     for (const [n, button] of [...choices.children].entries())
       button.setAttribute("aria-pressed", String(n === i));
     motion();
     updateText(product, animateTitle);
+    if (animateTitle && !reduced.matches && show.dataset.moving === "true") {
+      scene.cutout.animate(
+        [
+          { opacity: 0.55, translate: "0 10px", scale: "0.96" },
+          { opacity: 1, translate: "0 0", scale: "1" },
+        ],
+        { duration: 300, easing: "cubic-bezier(.22,.75,.23,1)" },
+      );
+    }
   }
 
   cups.forEach((p, i) => {
@@ -181,7 +185,7 @@ export function iniciarPortada(products, src) {
     button.setAttribute("aria-label", "Mostrar " + p.title);
     const photo = new Image();
     photo.alt = "";
-    photo.src = src(posterFile(p));
+    photo.src = src(copasConEscena.includes(p.id) ? "recorte-" + p.id + ".webp" : posterFile(p));
     photo.onerror = () => {
       photo.onerror = null;
       photo.src = src(p.image);
@@ -208,7 +212,55 @@ export function iniciarPortada(products, src) {
     select(next, false);
   };
 
-  const stage = $(".scene-stage", show);
+  function setCloseup(open) {
+    glass.hidden = true;
+    show.dataset.closeup = String(open);
+    loupe.setAttribute("aria-pressed", String(open));
+    const label = open ? "Volver a la copa" : "Ver de cerca";
+    $(".loupe-label", loupe).textContent = label;
+    loupe.setAttribute("aria-label", label + ", " + selected.title);
+  }
+  loupe.onclick = () => setCloseup(show.dataset.closeup !== "true");
+  show.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && show.dataset.closeup === "true") {
+      setCloseup(false);
+      loupe.focus();
+    }
+  });
+  function centerCup() {
+    glass.hidden = true;
+    stage.style.removeProperty("--pointer-x");
+    stage.style.removeProperty("--pointer-y");
+  }
+  stage.addEventListener("pointermove", (event) => {
+    const cup = scenes.get(selected)?.cutout;
+    if (event.pointerType === "mouse" && event.target === cup && !cup.classList.contains("rectangular")) {
+      const bounds = cup.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width;
+      const y = (event.clientY - bounds.top) / bounds.height;
+      const frame = stage.getBoundingClientRect();
+      if (enlarged.src !== cup.currentSrc) enlarged.src = cup.currentSrc;
+      glass.hidden = false;
+      glass.style.left = event.clientX - frame.left + "px";
+      glass.style.top = event.clientY - frame.top + "px";
+      enlarged.style.width = 2 * bounds.width + "px";
+      enlarged.style.transform = "translate(" + -100 * x + "%," + -100 * y + "%)";
+      return;
+    }
+    glass.hidden = true;
+    if (event.pointerType !== "mouse" || !enabled || reduced.matches || show.dataset.closeup === "true")
+      return;
+    const box = stage.getBoundingClientRect();
+    stage.style.setProperty(
+      "--pointer-x",
+      (18 * ((event.clientX - box.left) / box.width - 0.5)).toFixed(1) + "px",
+    );
+    stage.style.setProperty(
+      "--pointer-y",
+      (12 * ((event.clientY - box.top) / box.height - 0.5)).toFixed(1) + "px",
+    );
+  });
+  stage.addEventListener("pointerleave", centerCup);
   stage.onpointerdown = (event) => {
     if (event.pointerType === "touch" && event.isPrimary && !event.target.closest("button"))
       touch = { x: event.clientX, y: event.clientY, id: event.pointerId };
