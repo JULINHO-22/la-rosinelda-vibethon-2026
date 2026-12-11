@@ -708,6 +708,19 @@ body[data-view="home"] nav a[aria-current]::after {
 }
 
 @media (max-width: 360px) {
+  .cover-choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .cover-choices button {
+    font-size: 13px;
+    padding-inline: 2px;
+    gap: 2px;
+  }
+  .cover-choices img {
+    width: 19px;
+  }
   .scene-edition .place-country {
     display: none;
   }
