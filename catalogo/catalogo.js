@@ -1,6 +1,7 @@
 import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
+import { familiasDePortada } from "./portadas-medios.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const requested = new URLSearchParams(location.search);
 if (
@@ -265,11 +266,38 @@ if (data) {
   function startCatalog() {
     const input = $(".search input");
     const buttons = $(".filters");
+    const heading = $(".catalog .page-heading");
+    const backdrop = document.createElement("div");
+    backdrop.className = "catalog-scene";
+    backdrop.setAttribute("aria-hidden", "true");
+    heading.prepend(backdrop);
     const categories = new Set(products.map((product) => product.category));
     const linkedProduct = products.find((product) => product.id === requested.get("producto"));
     const category = [...categories].find((name) => norm(name) === norm(requested.get("categoria") || ""));
     let current = category ? linkedProduct?.category || category : "Todos";
+    let previousCategory;
+    function showCategoryPhoto() {
+      if (previousCategory === current) return;
+      previousCategory = current;
+      const family = familiasDePortada.find((f) => f.category === current);
+      const preferredId = family?.productId ?? (current === "Todos" ? "copa-tropical" : undefined);
+      const featured = products.find((p) => p.id === preferredId);
+      const matched = products.find((p) => current === "Todos" || p.category === current);
+      const filename = featured ? (family?.image ?? "escena-copa-tropical.webp") : matched?.image;
+      if (!filename) return;
+      const photo = new Image();
+      photo.alt = "";
+      photo.decoding = "async";
+      photo.src = src(filename);
+      const selection = current;
+      photo.onload = () => {
+        if (current !== selection) return;
+        backdrop.replaceChildren(photo);
+        heading.dataset.category = selection;
+      };
+    }
     const filter = () => {
+      showCategoryPhoto();
       let count = 0;
       all(".products li").forEach((item, i) => {
         const p = products[i];
@@ -333,7 +361,10 @@ if (data) {
   if (path === "/visitanos") for (const img of all("[data-file]")) img.src = src(img.dataset.file);
   // Las actualizaciones de gestión también se reflejan en pestañas públicas abiertas.
   const channel = "BroadcastChannel" in window ? new BroadcastChannel("rosinelda") : null;
-  if (channel) channel.onmessage = () => location.reload();
+  if (channel)
+    channel.onmessage = (event) => {
+      if (event.data === "actualizar") location.reload();
+    };
   addEventListener("pageshow", (e) => {
     if (e.persisted) location.reload();
   });

@@ -73,6 +73,87 @@ body[data-view="visitanos"] main::after {
   background: var(--porcelana);
   border-color: var(--ribete);
 }
+.catalog .page-heading {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  align-content: center;
+  justify-content: start;
+  overflow: hidden;
+  min-height: clamp(235px, 20vw, 340px);
+  padding: clamp(23px, 3.1vw, 52px);
+  border-radius: clamp(14px, 1.6vw, 26px);
+  background: color-mix(in srgb, var(--cacao) 58%, #17110c);
+  color: var(--blanco);
+  gap: 17px;
+}
+.catalog .page-heading h2 {
+  font-size: clamp(38px, 4.5vw, 78px);
+  line-height: 0.99;
+  color: inherit;
+}
+.catalog .page-heading p {
+  color: var(--beige);
+  margin-top: 9px;
+}
+.catalog .page-heading .search {
+  width: min(33ch, 100%);
+  color: var(--cacao);
+  border: 0;
+}
+.catalog .page-heading input {
+  width: 100%;
+  height: 45px;
+}
+.catalog-scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 35%;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 39%);
+}
+.catalog-scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 44%;
+}
+.catalog .page-heading[data-category="Todos"] .catalog-scene img {
+  object-position: 50% 40%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-scene img {
+    animation: carta-enfocar 4.5s cubic-bezier(.16,.7,.3,1) both;
+  }
+  @keyframes carta-enfocar {
+    0% { opacity: .45; transform: scale(1.1) translateX(1.6%); }
+    13% { opacity: 1; }
+    100% { transform: none; }
+  }
+}
+body[data-view="catalogo"] main::after {
+  content: none;
+}
+@media (max-width: 700px) {
+  .catalog .page-heading {
+    min-height: 235px;
+    align-content: end;
+    justify-content: stretch;
+    padding: 20px;
+    gap: 13px;
+  }
+  .catalog .page-heading h2 {
+    max-width: 9ch;
+  }
+  .catalog .page-heading .search {
+    width: 100%;
+  }
+  .catalog-scene {
+    inset: 0 0 0 20%;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 78%);
+  }
+}
 .catalog .products {
   row-gap: clamp(24px, 2.8vw, 42px);
 }

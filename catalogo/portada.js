@@ -38,49 +38,83 @@ export function iniciarPortada(products, src) {
   const toggle = $(".scene-toggle", show);
   const images = $(".scene-images", show);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const pictures = [];
-  let index = -1;
-  let generation = 0;
+  const scenes = new Map();
+  let selected;
+  let visible = !document.hidden;
   let enabled = !reduced.matches && !navigator.connection?.saveData;
-  let visible = true;
+  let touch;
+
+  const posterFile = (product) =>
+    copasConEscena.includes(product.id) ? "escena-" + product.id + "-movil.webp" : product.image;
+
+  function getScene(product) {
+    if (scenes.has(product)) return scenes.get(product);
+    const el = document.createElement("div");
+    el.className = "scene-media";
+    const poster = new Image();
+    poster.alt = "";
+    poster.className = "scene-poster";
+    poster.decoding = "async";
+    poster.fetchPriority = "high";
+    poster.src = src(posterFile(product));
+    poster.onerror = () => {
+      poster.onerror = null;
+      poster.src = src(product.image);
+    };
+    el.append(poster);
+    images.append(el);
+    const scene = { el, film: null };
+    scenes.set(product, scene);
+    return scene;
+  }
+
+  function getFilm(product, scene) {
+    if (scene.film || !product.clip) return scene.film;
+    const film = document.createElement("video");
+    film.muted = true;
+    film.defaultMuted = true;
+    film.playsInline = true;
+    film.loop = true;
+    film.disablePictureInPicture = true;
+    film.setAttribute("aria-hidden", "true");
+    film.onplaying = () => film.classList.add("ready");
+    film.onerror = () => film.classList.remove("ready");
+    film.src = src(copasConEscena.includes(product.id) ? "cine-" + product.id + ".mp4" : product.clip);
+    scene.el.append(film);
+    scene.film = film;
+    return film;
+  }
 
   function motion() {
-    show.dataset.moving = String(
+    const moving = Boolean(
       enabled && visible && !document.hidden && !document.querySelector("dialog[open]"),
     );
-    if (show.dataset.moving === "false") $("h1", show).removeAttribute("data-entrada");
-    const action = enabled ? "Pausar recorrido" : "Iniciar recorrido";
+    show.dataset.moving = String(moving);
+    if (!moving) $("h1", show).removeAttribute("data-entrada");
+    const action = enabled ? "Pausar movimiento" : "Reproducir movimiento";
     toggle.setAttribute("aria-label", action);
     toggle.title = action;
     $("path", toggle).setAttribute("d", enabled ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M6 4v16l13-8z");
+    const scene = scenes.get(selected);
+    if (!scene) return;
+    if (!moving) {
+      scene.film?.pause();
+      return;
+    }
+    const film = getFilm(selected, scene);
+    if (!film?.paused) return;
+    film.play().catch((error) => {
+      if (
+        error.name === "NotAllowedError" &&
+        scene === scenes.get(selected) &&
+        show.dataset.moving === "true"
+      ) {
+        enabled = false;
+        motion();
+      }
+    });
   }
-  function picture(i) {
-    if (pictures[i]) return pictures[i];
-    const product = cups[i];
-    const frame = document.createElement("picture");
-    const img = new Image();
-    img.alt = "";
-    img.decoding = "async";
-    if (i === 0) img.fetchPriority = "high";
-    if (copasConEscena.includes(product.id)) {
-      const mobile = document.createElement("source");
-      mobile.media = "(max-width: 700px)";
-      mobile.srcset = src("escena-" + product.id + "-movil.webp");
-      frame.append(mobile);
-      img.src = src("escena-" + product.id + ".webp");
-    } else img.src = src(product.image);
-    img.onerror = () => {
-      img.onerror = null;
-      frame.querySelector("source")?.remove();
-      img.src = src(product.image);
-    };
-    frame.append(img);
-    images.append(frame);
-    pictures[i] = frame;
-    return frame;
-  }
-  function updateText(i, animateTitle) {
-    const p = cups[i];
+  function updateText(p, animateTitle) {
     const words = p.title.trim().split(/\s+/);
     const heading = $("h1", show);
     const parts = [];
@@ -115,54 +149,72 @@ export function iniciarPortada(products, src) {
     link.href = "/catalogo?" + new URLSearchParams({ producto: p.id });
     link.setAttribute("aria-label", "Ver " + p.title + " en la carta");
   }
-  async function select(i, animateTitle = true) {
-    const ticket = ++generation;
-    if (i === index) {
-      const clock = $(".scene-track i", choices.children[i]);
-      for (const animation of clock.getAnimations()) animation.currentTime = 0;
-      return;
+  function select(i, animateTitle = true) {
+    const product = cups[i];
+    if (product === selected) return;
+    if (selected) {
+      const previous = scenes.get(selected);
+      previous.el.hidden = true;
+      previous.film?.pause();
     }
-    const first = index === -1;
-    if (first) updateText(i, animateTitle);
-    const frame = picture(i);
-    if (index === -1) frame.classList.add("opening");
-    try {
-      await frame.querySelector("img").decode();
-    } catch {
-      /* La imagen de respaldo puede seguir cargando. */
-    }
-    if (ticket !== generation) return;
-    index = i;
-    pictures.forEach((pic, n) => pic.classList.toggle("current", n === i));
-    for (const pic of pictures) {
-      if (pic && pic !== frame) pic.classList.remove("opening");
-    }
-    if (!first) updateText(i, animateTitle);
-    [...choices.children].forEach((button, n) => button.setAttribute("aria-pressed", String(n === i)));
-    if (enabled && cups.length > 1 && !document.hidden) picture((i + 1) % cups.length);
+    selected = product;
+    const scene = getScene(product);
+    scene.el.hidden = false;
+    for (const [n, button] of [...choices.children].entries())
+      button.setAttribute("aria-pressed", String(n === i));
+    motion();
+    updateText(product, animateTitle);
   }
+
   cups.forEach((p, i) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = p.title;
     button.setAttribute("aria-label", "Mostrar " + p.title);
-    const track = document.createElement("span");
-    track.className = "scene-track";
-    const clock = document.createElement("i");
-    track.append(clock);
-    button.append(track);
-    button.onclick = (event) => select(i, event.detail !== 0);
-    clock.onanimationend = () => {
-      if (index === i && cups.length > 1) select((i + 1) % cups.length);
+    const photo = new Image();
+    photo.alt = "";
+    photo.src = src(posterFile(p));
+    photo.onerror = () => {
+      photo.onerror = null;
+      photo.src = src(p.image);
     };
+    const label = document.createElement("span");
+    label.textContent = p.title.replace(/^Copa\s+/i, "") || p.title;
+    button.append(photo, label);
+    button.onclick = (event) => select(i, event.detail !== 0);
     choices.append(button);
   });
+
   choices.onkeydown = (event) => {
-    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const index = cups.indexOf(selected);
+    const keys = {
+      ArrowLeft: (index + cups.length - 1) % cups.length,
+      ArrowRight: (index + 1) % cups.length,
+      Home: 0,
+      End: cups.length - 1,
+    };
+    if (!Object.hasOwn(keys, event.key)) return;
     event.preventDefault();
-    const next = (index + (event.key === "ArrowRight" ? 1 : -1) + cups.length) % cups.length;
+    const next = keys[event.key];
     choices.children[next].focus();
     select(next, false);
+  };
+
+  const stage = $(".scene-stage", show);
+  stage.onpointerdown = (event) => {
+    if (event.pointerType === "touch" && event.isPrimary && !event.target.closest("button"))
+      touch = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  };
+  stage.onpointercancel = () => {
+    touch = null;
+  };
+  stage.onpointerup = (event) => {
+    if (touch?.id !== event.pointerId) return;
+    const dx = event.clientX - touch.x;
+    const dy = event.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      select((cups.indexOf(selected) + (dx < 0 ? 1 : -1) + cups.length) % cups.length);
+    }
   };
   toggle.onclick = () => {
     enabled = !enabled;
@@ -180,6 +232,5 @@ export function iniciarPortada(products, src) {
     visible = entry.isIntersecting;
     motion();
   }).observe(show);
-  motion();
   select(0);
 }

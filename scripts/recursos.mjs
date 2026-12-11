@@ -13,6 +13,7 @@ export const mediaFijos = [
   "escena-fruta-kiwi.webp",
   "escena-fruta-frutilla.webp",
   ...copasConEscena.flatMap((id) => ["escena-" + id + ".webp", "escena-" + id + "-movil.webp"]),
+  ...copasConEscena.map((id) => "cine-" + id + ".mp4"),
   ...familiasDePortada.map((familia) => familia.image),
 ];
 
