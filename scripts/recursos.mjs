@@ -1,4 +1,4 @@
-import { copasConEscena, familiasDePortada } from "../catalogo/portadas-medios.js";
+import { copasConEscena, familiasDePortada, nombreVistaPrevia } from "../catalogo/portadas-medios.js";
 
 // Recursos que se usan también antes de iniciar sesión o fuera de una ficha.
 export const mediaFijos = [
@@ -26,5 +26,10 @@ export async function archivosDeMarcaYCarta(db) {
     UNION SELECT clip FROM products WHERE clip IS NOT NULL
     UNION SELECT filename FROM gallery
   `);
-  return new Set([...mediaFijos, ...rows.map((row) => row.filename)]);
+  const archivos = new Set(mediaFijos);
+  for (const { filename } of rows) {
+    archivos.add(filename);
+    archivos.add(nombreVistaPrevia(filename));
+  }
+  return archivos;
 }

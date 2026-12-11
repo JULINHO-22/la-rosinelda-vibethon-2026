@@ -1,7 +1,7 @@
 import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
-import { familiasDePortada } from "./portadas-medios.js";
+import { familiasDePortada, nombreVistaPrevia } from "./portadas-medios.js";
 import { iniciarCartel } from "./cartel.js";
 import { crearVistasPrevias } from "./vista-previa.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -269,7 +269,7 @@ if (data) {
     const filmButton = $(".card-movie", item);
     const filmSlot = $(".film-slot", item);
     if (product.clip) {
-      if (inCatalog) previews.asociar(photoButton, src(product.clip));
+      if (inCatalog) previews.asociar(photoButton, src(nombreVistaPrevia(product.clip)));
       filmButton.hidden = false;
       const setPlaying = (on) => {
         const label = on ? "Volver a la foto de " : "Ver video de ";
