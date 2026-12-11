@@ -22,6 +22,21 @@ title?.setAttribute("aria-current", "page");
 document.body.dataset.view = path.slice(1) || "home";
 document.title = (title?.textContent || "Inicio") + " · Rosinelda";
 const page = $('[data-page="' + path + '"]');
+function setMenu(open) {
+  $("nav").classList.toggle("visible", open);
+  $(".menu").setAttribute("aria-expanded", open);
+  $(".menu").setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+}
+$(".menu").onclick = () => setMenu(!$("nav").classList.contains("visible"));
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".menu")) setMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && $("nav").classList.contains("visible")) {
+    setMenu(false);
+    $(".menu").focus();
+  }
+});
 let data;
 try {
   data = await api("catalog");
@@ -35,22 +50,6 @@ if (data) {
   $(".logo img").src = src("rosinelda_logo_Color.svg");
   $("#loading").hidden = true;
   page.hidden = false;
-  function setMenu(open) {
-    $("nav").classList.toggle("visible", open);
-    $(".menu").setAttribute("aria-expanded", open);
-    $(".menu").setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-  }
-  $(".menu").onclick = () => setMenu(!$("nav").classList.contains("visible"));
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".menu")) setMenu(false);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && $("nav").classList.contains("visible")) {
-      setMenu(false);
-      $(".menu").focus();
-    }
-  });
-
   const saved = $("#saved");
   const detail = $("#detail");
   const key = "rosinelda.favoritos";
@@ -242,6 +241,7 @@ if (data) {
     paintSaved();
     saved.showModal();
   };
+  $(".favorites").disabled = false;
   $(".empty a").onclick = () => saved.close();
   for (const dialog of [saved, detail]) {
     $(".close", dialog).onclick = () => dialog.close();
