@@ -1,360 +1,477 @@
-"use strict";
-
-const $ = (selector, root = document) => root.querySelector(selector);
-const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+import { $, all, api, money, asset, norm } from "./shared.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const products = [
-  {
-    id: "copa-rosinelda",
-    title: "Copa Rosinelda",
-    group: "copas",
-    text: "Tres bolas de helado sobre fruta fresca, con una frutilla en la cima.",
-  },
-  {
-    id: "copa-tropical",
-    title: "Copa Tropical",
-    group: "copas",
-    text: "Fruta, helado y crema con dos barquillos y una cereza para terminar.",
-  },
-  {
-    id: "banana-split",
-    title: "Banana Split",
-    group: "helados",
-    text: "Tres bolas de helado sobre banana, con salsa y frutillas a los lados.",
-  },
-  {
-    id: "copa-amor",
-    title: "Copa Amor",
-    group: "copas",
-    text: "Frutillas picadas, helado y salsa de chocolate entre dos barquillos.",
-  },
-  {
-    id: "granizado",
-    title: "Granizados de sabores",
-    group: "bebidas",
-    text: "Hielo granizado con un toque de fruta y una frutilla al borde del vaso.",
-  },
-  {
-    id: "frozen",
-    title: "Frozen de sabores",
-    group: "bebidas",
-    text: "Bebida helada con crema batida y un remolino de chocolate.",
-  },
-  {
-    id: "paletas",
-    title: "Helados de palo",
-    group: "helados",
-    text: "Helados de distintos sabores en su propio vasito, para llevar.",
-  },
-  {
-    id: "affogato",
-    title: "Affogato",
-    group: "bebidas",
-    text: "Una bola de helado bañada en café, servida en vaso de cristal.",
-  },
-];
-const cups = products.filter((p) => p.group === "copas");
-const hero = $(".hero");
-const feature = $(".featured");
-const dots = all(".dots button");
-let index = 0;
-let change = 0;
-const photos = cups.map(({ id }, i) => {
-  const img = i === 0 ? $("img", feature) : new Image();
-  img.src = "assets/" + id.replace("copa-", "portada-") + ".webp";
-  img.alt = "";
-  img.draggable = false;
-  return img;
-});
-
-async function selectCup(next) {
-  const ticket = ++change;
-  index = (next + cups.length) % cups.length;
-  const cup = cups[index];
-  const img = photos[index];
-  try {
-    await img.decode();
-  } catch {
-    return;
-  }
-  if (ticket !== change) return;
-  hero.dataset.slide = index;
-  $("h1 span").textContent = cup.title.slice(5);
-  $(".description p").textContent = cup.text;
-  feature.setAttribute("aria-label", "Ver ficha de " + cup.title);
-  feature.replaceChildren(img);
-  dots.forEach((dot, i) => dot.setAttribute("aria-pressed", i === index));
-  if (!reduced.matches && ticket > 1) {
-    img.animate(
-      [
-        { opacity: 0, transform: "translateY(10px) rotate(3deg)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 330, easing: "cubic-bezier(.2,.74,.24,1)" },
-    );
-    $("h1 span").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-  }
-}
-selectCup(0);
-$(".prev").onclick = () => selectCup(index - 1);
-$(".next").onclick = () => selectCup(index + 1);
-dots.forEach((dot, i) => (dot.onclick = () => selectCup(i)));
-$(".switcher").onkeydown = (event) => {
-  if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-  selectCup(index + (event.key === "ArrowRight" ? 1 : -1));
-  dots[index].focus();
-};
-let origin;
-let swiped = false;
-feature.onpointerdown = (event) => {
-  origin = event.clientX;
-  swiped = false;
-  feature.setPointerCapture(event.pointerId);
-};
-feature.onpointerup = (event) => {
-  const distance = event.clientX - origin;
-  if (Math.abs(distance) > 40) {
-    swiped = true;
-    selectCup(index + (distance > 0 ? -1 : 1));
-  }
-};
-feature.onclick = (event) => {
-  if (!swiped || !event.detail) openProduct(cups[index]);
-};
-
-function setMenu(open) {
-  $("nav").classList.toggle("visible", open);
-  $(".menu").setAttribute("aria-expanded", open);
-  $(".menu").setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-}
-$(".menu").onclick = () => setMenu(!$("nav").classList.contains("visible"));
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".menu")) setMenu(false);
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && $("nav").classList.contains("visible")) {
-    setMenu(false);
-    $(".menu").focus();
-  }
-});
-
-const saved = $("#saved");
-const detail = $("#detail");
-const key = "rosinelda.favoritos";
-const favorites = new Set();
+if (location.pathname === "/" && ["#carta", "#video"].includes(location.hash))
+  history.replaceState({}, "", location.hash === "#carta" ? "/catalogo" : "/videos");
+const path = location.pathname;
+const title = $('nav a[href="' + path + '"]');
+title?.setAttribute("aria-current", "page");
+document.body.dataset.view = path.slice(1) || "home";
+document.title = (title?.textContent || "Inicio") + " · Rosinelda";
+const page = $('[data-page="' + path + '"]');
+let data;
 try {
-  const previous = JSON.parse(localStorage.getItem(key));
-  for (const p of products) if (previous?.includes(p.id)) favorites.add(p.id);
+  data = await api("catalog");
 } catch {
-  /* En modo privado los favoritos pueden durar solo esta sesión. */
+  $("#loading").innerHTML = 'No se pudo cargar la carta. <button class="pill primary">Reintentar</button>';
+  $("#loading button").onclick = () => location.reload();
 }
+if (data) {
+  const { products, promos, media } = data;
+  const src = (name) => asset(media, name);
+  $(".logo img").src = src("rosinelda_logo_Color.svg");
+  $("#loading").hidden = true;
+  page.hidden = false;
+  function setMenu(open) {
+    $("nav").classList.toggle("visible", open);
+    $(".menu").setAttribute("aria-expanded", open);
+    $(".menu").setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+  }
+  $(".menu").onclick = () => setMenu(!$("nav").classList.contains("visible"));
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".menu")) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && $("nav").classList.contains("visible")) {
+      setMenu(false);
+      $(".menu").focus();
+    }
+  });
 
-function syncSaves() {
-  $("#total").hidden = !favorites.size;
-  $("#total").textContent = favorites.size;
-  for (const button of all(".save[data-id]")) {
-    const active = favorites.has(button.dataset.id);
-    button.setAttribute("aria-pressed", active);
-    if (button.closest("#detail")) {
-      $("span", button).textContent = active ? "Quitar de favoritos" : "Guardar en favoritos";
+  const saved = $("#saved");
+  const detail = $("#detail");
+  const key = "rosinelda.favoritos";
+  const favorites = new Set();
+  try {
+    const previous = JSON.parse(localStorage.getItem(key));
+    for (const p of products) if (previous?.includes(p.id)) favorites.add(p.id);
+  } catch {
+    /* En modo privado los favoritos pueden durar solo esta sesión. */
+  }
+
+  function syncSaves() {
+    $("#total").hidden = !favorites.size;
+    $("#total").textContent = favorites.size;
+    for (const button of all(".save[data-id]")) {
+      const active = favorites.has(button.dataset.id);
+      button.setAttribute("aria-pressed", active);
+      if (button.closest("#detail")) {
+        $("span", button).textContent = active ? "Quitar de favoritos" : "Guardar en favoritos";
+      }
+    }
+    $(".empty", saved).hidden = favorites.size > 0;
+  }
+  function toggle(product) {
+    const id = product.id;
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    try {
+      localStorage.setItem(key, JSON.stringify([...favorites]));
+    } catch {}
+    syncSaves();
+    if (saved.open && !detail.open) {
+      paintSaved();
+      ($(".save", saved) || $(".close", saved)).focus();
     }
   }
-  $(".empty", saved).hidden = favorites.size > 0;
-}
-function toggle(product) {
-  const id = product.id;
-  if (favorites.has(id)) favorites.delete(id);
-  else favorites.add(id);
-  try {
-    localStorage.setItem(key, JSON.stringify([...favorites]));
-  } catch {}
-  syncSaves();
-  if (saved.open && !detail.open) {
-    paintSaved();
-    ($(".save", saved) || $(".close", saved)).focus();
+  function openProduct(product) {
+    $("img", detail).src = src(product.image);
+    const angles = $(".angles", detail);
+    angles.replaceChildren();
+    angles.hidden = !product.photos?.length;
+    if (!angles.hidden) {
+      for (const [i, file] of [product.image, ...product.photos].entries()) {
+        const button = document.createElement("button");
+        const image = new Image();
+        image.src = src(file);
+        image.alt = "Foto " + (i + 1) + " de " + product.title;
+        button.append(image);
+        button.setAttribute("aria-pressed", String(i === 0));
+        button.onclick = () => {
+          $("img", detail).src = image.src;
+          for (const b of angles.children) b.setAttribute("aria-pressed", String(button === b));
+        };
+        angles.append(button);
+      }
+    }
+    $("h2", detail).textContent = product.title;
+    $("p", detail).textContent = product.description;
+    const button = $(".save", detail);
+    button.dataset.id = product.id;
+    button.onclick = () => toggle(product);
+    syncSaves();
+    $("#family").textContent = product.category + " · " + money(product.price) + " antes de IVA · Demo";
+    const watch = $("#watch");
+    watch.hidden = !product.clip || path === "/videos";
+    watch.href = "/videos?producto=" + encodeURIComponent(product.id);
+    detail.showModal();
+    detail.scrollTop = 0;
   }
-}
-function openProduct(product) {
-  $("img", detail).src = "assets/" + product.id + ".webp";
-  $("h2", detail).textContent = product.title;
-  $("p", detail).textContent = product.text;
-  const button = $(".save", detail);
-  button.dataset.id = product.id;
-  button.onclick = () => toggle(product);
-  syncSaves();
-  detail.showModal();
-  detail.scrollTop = 0;
-}
-function makeItem(product) {
-  const item = $("#item").content.firstElementChild.cloneNode(true);
-  item.dataset.category = product.group;
-  $(".label span", item).textContent = product.title;
-  $("img", item).src = "assets/" + product.id + ".webp";
-  $(".open", item).onclick = () => openProduct(product);
-  const button = $(".save", item);
-  button.dataset.id = product.id;
-  button.setAttribute("aria-label", product.title + " en favoritos");
-  button.onclick = () => toggle(product);
-  return item;
-}
-function paintSaved() {
-  $("ul", saved).replaceChildren(...products.filter((p) => favorites.has(p.id)).map(makeItem));
-  syncSaves();
-}
-$(".products").append(...products.map(makeItem));
-syncSaves();
-$(".favorites").onclick = () => {
-  paintSaved();
-  saved.showModal();
-};
-$(".empty a").onclick = () => saved.close();
-for (const dialog of [saved, detail]) {
-  $(".close", dialog).onclick = () => dialog.close();
-  dialog.onclick = (event) => {
-    if (event.target !== dialog) return;
-    const b = dialog.getBoundingClientRect();
-    if (
-      event.clientX < b.left ||
-      event.clientX > b.right ||
-      event.clientY < b.top ||
-      event.clientY > b.bottom
-    )
-      dialog.close();
-  };
-}
-detail.onclose = () => {
-  if (saved.open) {
-    const id = $(".save", detail).dataset.id;
-    paintSaved();
-    const button = all(".save", saved).find((b) => b.dataset.id === id);
-    (button?.previousElementSibling || $(".close", saved)).focus();
+  function makeItem(product) {
+    const item = $("#item").content.firstElementChild.cloneNode(true);
+    item.dataset.category = product.category;
+    $(".label span", item).textContent = product.title;
+    $("img", item).src = src(product.image);
+    $(".open", item).onclick = () => openProduct(product);
+    const button = $(".save", item);
+    button.dataset.id = product.id;
+    button.setAttribute("aria-label", product.title + " en favoritos");
+    button.onclick = () => toggle(product);
+    if (path === "/catalogo") {
+      const amount = document.createElement("strong");
+      amount.textContent = money(product.price);
+      $(".open", item).append(amount);
+    }
+    return item;
   }
-};
-const filters = all("[data-filter]");
-for (const filter of filters) {
-  filter.onclick = () => {
-    const category = filter.dataset.filter;
-    filters.forEach((b) => b.setAttribute("aria-pressed", b === filter));
-    const items = all(".products li");
-    for (const item of items) item.hidden = category !== "todos" && category !== item.dataset.category;
-    $(".sr-only").textContent = items.filter((item) => !item.hidden).length + " productos";
-    scheduleScroll();
+  function paintSaved() {
+    $("ul", saved).replaceChildren(...products.filter((p) => favorites.has(p.id)).map(makeItem));
+    syncSaves();
+  }
+  if (path === "/catalogo") $(".products").append(...products.map(makeItem));
+  syncSaves();
+  $(".favorites").onclick = () => {
+    paintSaved();
+    saved.showModal();
   };
-}
+  $(".empty a").onclick = () => saved.close();
+  for (const dialog of [saved, detail]) {
+    $(".close", dialog).onclick = () => dialog.close();
+    dialog.onclick = (event) => {
+      if (event.target !== dialog) return;
+      const b = dialog.getBoundingClientRect();
+      if (
+        event.clientX < b.left ||
+        event.clientX > b.right ||
+        event.clientY < b.top ||
+        event.clientY > b.bottom
+      )
+        dialog.close();
+    };
+  }
+  detail.onclose = () => {
+    if (saved.open) {
+      const id = $(".save", detail).dataset.id;
+      paintSaved();
+      const button = all(".save", saved).find((b) => b.dataset.id === id);
+      (button?.previousElementSibling || $(".close", saved)).focus();
+    }
+  };
 
-// El clip es una sola toma. Cada actualización usa la última posición solicitada,
-// incluso cuando el navegador sigue decodificando un fotograma anterior.
-const track = $("#video");
-const stage = $(".stage");
-const video = $("video");
-const slider = $(".controls input");
-const play = $(".play");
-const clamp = (value) => Math.max(0, Math.min(1, value));
-let target = 0;
-let frame = 0;
-let lastProgress = -1;
-let manual = false;
-let failed = false;
-function progressUI(value) {
-  slider.value = Math.round(value * 1000);
-  slider.style.setProperty("--fill", value * 100 + "%");
-  slider.setAttribute("aria-valuetext", Math.round(value * 100) + "%");
-}
-function seek() {
-  if (video.seeking || !video.paused || !Number.isFinite(video.duration)) return;
-  const time = target * Math.max(0, video.duration - 1 / 30);
-  if (Math.abs(time - video.currentTime) > 0.012) video.currentTime = time;
-}
-function showFrame(value) {
-  video.pause();
-  target = clamp(value);
-  progressUI(target);
-  seek();
-}
-function updateScroll() {
-  frame = 0;
-  if (!track.classList.contains("scrub")) return;
-  const distance =
-    track.offsetHeight - stage.offsetHeight - parseFloat(getComputedStyle(track).paddingBottom);
-  const progress = clamp(-track.getBoundingClientRect().top / Math.max(distance, 1));
-  if (progress === lastProgress) return;
-  lastProgress = progress;
-  manual = false;
-  showFrame(progress);
-}
-function scheduleScroll() {
-  if (!frame) frame = requestAnimationFrame(updateScroll);
-}
-function loadVideo() {
-  if (!video.hasAttribute("src") && !failed) {
-    video.preload = "auto";
-    video.src = "assets/banana-giro.mp4";
+  function startHome() {
+    const cups = products.filter((p) => p.hero);
+    const hero = $(".hero");
+    const feature = $(".featured");
+    if (!cups.length) {
+      hero.innerHTML = '<p class="no-results">Conoce nuestra <a href="/catalogo">carta</a>.</p>';
+      return;
+    }
+    for (const c of cups) {
+      const dot = document.createElement("button");
+      dot.setAttribute("aria-label", "Mostrar " + c.title);
+      $(".dots").append(dot);
+    }
+    if (cups.length === 1) $(".switcher").hidden = true;
+    const dots = all(".dots button");
+    let index = 0;
+    let change = 0;
+    const photos = cups.map(({ hero }, i) => {
+      const img = i === 0 ? $("img", feature) : new Image();
+      img.src = src(hero);
+      img.alt = "";
+      img.draggable = false;
+      return img;
+    });
+
+    async function selectCup(next) {
+      const ticket = ++change;
+      index = (next + cups.length) % cups.length;
+      const cup = cups[index];
+      const img = photos[index];
+      try {
+        await img.decode();
+      } catch {
+        img.src = src(cup.image);
+      }
+      if (ticket !== change) return;
+      hero.dataset.slide = cup.position;
+      document.body.dataset.slide = cup.position;
+      const words = cup.title.split(" "),
+        last = document.createElement("span");
+      last.textContent = words.length > 1 ? words.slice(1).join(" ") : cup.title;
+      $("h1").replaceChildren(words.length > 1 ? words[0] + " " : "", last);
+      $("h1").classList.toggle("long", cup.title.length > 14);
+      $(".description p").textContent = cup.description;
+      feature.setAttribute("aria-label", "Ver ficha de " + cup.title);
+      feature.replaceChildren(img);
+      dots.forEach((dot, i) => dot.setAttribute("aria-pressed", i === index));
+      if (!reduced.matches && ticket > 1) {
+        img.animate(
+          [
+            { opacity: 0, transform: "translateY(10px) rotate(3deg)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 330, easing: "cubic-bezier(.2,.74,.24,1)" },
+        );
+        $("h1 span").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      }
+    }
+    selectCup(0);
+    $(".prev", hero).onclick = () => selectCup(index - 1);
+    $(".next", hero).onclick = () => selectCup(index + 1);
+    dots.forEach((dot, i) => (dot.onclick = () => selectCup(i)));
+    $(".switcher").onkeydown = (event) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      selectCup(index + (event.key === "ArrowRight" ? 1 : -1));
+      dots[index].focus();
+    };
+    let origin;
+    let swiped = false;
+    feature.onpointerdown = (event) => {
+      origin = event.clientX;
+      swiped = false;
+      feature.setPointerCapture(event.pointerId);
+    };
+    feature.onpointerup = (event) => {
+      const distance = event.clientX - origin;
+      if (Math.abs(distance) > 40) {
+        swiped = true;
+        selectCup(index + (distance > 0 ? -1 : 1));
+      }
+    };
+    feature.onclick = (event) => {
+      if (!swiped || !event.detail) openProduct(cups[index]);
+    };
   }
-}
-function mode() {
-  if (failed) return;
-  const scrub = !reduced.matches && stage.offsetHeight <= innerHeight;
-  track.classList.toggle("scrub", scrub);
-  $("#hint").textContent = scrub
-    ? "Baja para avanzar y sube para retroceder."
-    : "Toca el botón para ver el video.";
-  if (scrub) loadVideo();
-  else video.pause();
-  lastProgress = -1;
-  scheduleScroll();
-}
-function updatePlay() {
-  const paused = video.paused;
-  play.setAttribute("aria-label", paused ? "Reproducir video" : "Pausar video");
-  $("path", play).setAttribute("d", paused ? "M6 3v18l15-9z" : "M5 4h5v16H5zM14 4h5v16h-5z");
-}
-play.onclick = async () => {
-  if (!video.paused) {
-    video.pause();
-    return;
+  function startCatalog() {
+    const input = $(".search input");
+    const buttons = $(".filters");
+    let current = "Todos";
+    const filter = () => {
+      let count = 0;
+      all(".products li").forEach((item, i) => {
+        const p = products[i];
+        item.hidden =
+          (current !== "Todos" && p.category !== current) ||
+          !norm(p.title + " " + p.description).includes(norm(input.value));
+        count += Number(!item.hidden);
+      });
+      $(".no-results").hidden = !!count;
+      $(".sr-only").textContent = count + " productos";
+      for (const b of all("button", buttons)) b.setAttribute("aria-pressed", b.textContent === current);
+    };
+    for (const name of new Set(["Todos", ...products.map((p) => p.category)])) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = () => {
+        current = name;
+        filter();
+      };
+      buttons.append(b);
+    }
+    input.oninput = filter;
+    filter();
   }
-  loadVideo();
-  manual = true;
-  if (video.currentTime >= video.duration - 0.06) video.currentTime = 0;
-  video.playbackRate = 0.8;
-  try {
-    await video.play();
-  } catch {
-    updatePlay();
+  function startPromos() {
+    const posters = $(".posters");
+    for (const offer of promos) {
+      const product = products.find((p) => p.id === offer.product);
+      if (!product) continue;
+      const article = document.createElement("article");
+      article.innerHTML =
+        '<img alt=""><div><h3></h3><p></p><button class="pill primary">Ver producto</button></div>';
+      $("img", article).src = src(product.hero || product.image);
+      $("img", article).classList.toggle("cutout", !!product.hero);
+      $("h3", article).textContent = offer.title;
+      $("p", article).textContent = offer.description;
+      $("button", article).onclick = () => openProduct(product);
+      posters.append(article);
+    }
+    if (!posters.children.length) posters.textContent = "Por ahora no hay promociones.";
   }
-};
-slider.oninput = () => {
-  loadVideo();
-  manual = true;
-  showFrame(slider.valueAsNumber / 1000);
-};
-function playingProgress() {
-  if (!manual || video.paused) return;
-  progressUI(video.currentTime / video.duration || 0);
-  requestAnimationFrame(playingProgress);
+  function startGallery() {
+    const clips = products.filter((p) => p.clip);
+    if (!clips.length) {
+      page.textContent = "Por ahora no hay videos disponibles.";
+      return;
+    }
+    const player = $(".player"),
+      v = $("video"),
+      bar = $(".controls input"),
+      play = $(".play"),
+      big = $(".big-play"),
+      strip = $(".strip");
+    let index = 0,
+      pending = null;
+    const progress = (value) => {
+      bar.value = Math.round(value * 1000);
+      bar.style.setProperty("--fill", value * 100 + "%");
+      bar.setAttribute("aria-valuetext", Math.round(value * 100) + "%");
+    };
+    const state = () => {
+      const paused = v.paused;
+      big.hidden = !paused || (v.currentTime > 0.05 && !v.ended);
+      play.setAttribute("aria-label", paused ? "Reproducir video" : "Pausar video");
+      $("path", play).setAttribute("d", paused ? "M6 3v18l15-9z" : "M5 4h5v16H5zM14 4h5v16h-5z");
+    };
+    const toggle = async () => {
+      if (!v.paused) {
+        v.pause();
+        return;
+      }
+      pending = null;
+      if (v.ended || v.duration - v.currentTime < 0.06) v.currentTime = 0;
+      try {
+        await v.play();
+      } catch {
+        state();
+      }
+    };
+    const seek = () => {
+      if (pending === null || v.seeking || !Number.isFinite(v.duration)) return;
+      const t = pending;
+      pending = null;
+      v.currentTime = t * Math.max(0, v.duration - 0.045);
+    };
+    const scrub = (value) => {
+      v.pause();
+      pending = Math.min(1, Math.max(0, value));
+      progress(pending);
+      seek();
+    };
+    bar.oninput = () => scrub(bar.valueAsNumber / 1000);
+    const tip = $(".scrub-tip");
+    const touch = matchMedia("(pointer: coarse)");
+    function hint() {
+      tip.textContent = reduced.matches
+        ? "Mueve la barra para elegir un momento."
+        : touch.matches
+          ? "Desliza hacia arriba o abajo sobre el video para recorrerlo."
+          : "Sobre el video, usa la rueda para avanzar o retroceder.";
+    }
+    hint();
+    reduced.addEventListener("change", hint);
+    touch.addEventListener("change", hint);
+    let gesture;
+    let dragged = false;
+    player.addEventListener("pointerdown", (event) => {
+      dragged = false;
+      if (
+        event.pointerType !== "touch" ||
+        !event.isPrimary ||
+        event.target.closest(".controls") ||
+        reduced.matches ||
+        !v.duration
+      )
+        return;
+      gesture = { id: event.pointerId, start: event.clientY, value: bar.valueAsNumber / 1000 };
+    });
+    player.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== gesture?.id) return;
+      const delta = gesture.start - event.clientY;
+      if (!dragged && Math.abs(delta) < 8) return;
+      dragged = true;
+      player.setPointerCapture(event.pointerId);
+      scrub(gesture.value + delta / Math.min(210, player.clientHeight * 0.8));
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+      player.addEventListener(type, (event) => {
+        if (event.pointerId === gesture?.id) gesture = null;
+      });
+    player.addEventListener(
+      "click",
+      (event) => {
+        if (dragged && event.detail) {
+          event.preventDefault();
+          event.stopPropagation();
+          dragged = false;
+        }
+      },
+      true,
+    );
+    v.onseeked = () => {
+      seek();
+      state();
+    };
+    v.onloadedmetadata = seek;
+    v.ontimeupdate = () => {
+      if (pending === null && v.duration && !v.seeking) progress(v.currentTime / v.duration);
+    };
+    v.onpause = v.onplay = v.onended = state;
+    play.onclick = big.onclick = v.onclick = toggle;
+    player.addEventListener(
+      "wheel",
+      (e) => {
+        if (reduced.matches || e.ctrlKey || Math.abs(e.deltaY) < 2 || !v.duration) return;
+        const at = bar.valueAsNumber / 1000;
+        if ((at < 0.005 && e.deltaY < 0) || (at > 0.98 && e.deltaY > 0)) return;
+        e.preventDefault();
+        scrub(at + (e.deltaY * (e.deltaMode ? 16 : 1)) / 315);
+      },
+      { passive: false },
+    );
+    v.onerror = () => {
+      big.hidden = true;
+      $(".controls").hidden = true;
+      $(".film-info p").textContent = "Video no disponible. Puedes abrir la ficha o elegir otro producto.";
+    };
+    function select(n, autoplay) {
+      index = (n + clips.length) % clips.length;
+      const p = clips[index];
+      history.replaceState(null, "", "/videos?producto=" + encodeURIComponent(p.id));
+      v.pause();
+      pending = null;
+      progress(0);
+      v.poster = src(p.image);
+      v.src = src(p.clip);
+      v.setAttribute("aria-label", p.title);
+      $(".controls").hidden = false;
+      $(".film-info h2").textContent = p.title;
+      $(".film-info p").textContent = p.description;
+      $(".see").onclick = () => {
+        v.pause();
+        openProduct(p);
+      };
+      $("#position").textContent =
+        String(index + 1).padStart(2, "0") + " / " + clips.length + " · " + p.category;
+      all("button", strip).forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+      const active = strip.children[index];
+      strip.scrollTo({
+        left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2,
+        behavior: reduced.matches ? "instant" : "smooth",
+      });
+      state();
+      if (autoplay && !reduced.matches) toggle();
+    }
+    for (const [i, p] of clips.entries()) {
+      const b = document.createElement("button");
+      const img = new Image();
+      img.loading = "lazy";
+      img.alt = "";
+      img.src = src(p.image);
+      b.append(img, document.createTextNode(p.title));
+      b.onclick = () => select(i, true);
+      strip.append(b);
+    }
+    $(".film-nav .prev").onclick = () => select(index - 1, true);
+    $(".film-nav .next").onclick = () => select(index + 1, true);
+    const requested = new URLSearchParams(location.search).get("producto");
+    select(
+      Math.max(
+        0,
+        clips.findIndex((p) => p.id === requested),
+      ),
+      !!requested,
+    );
+  }
+  if (path === "/") startHome();
+  if (path === "/catalogo") startCatalog();
+  if (path === "/promociones") startPromos();
+  if (path === "/visitanos") for (const img of all("[data-file]")) img.src = src(img.dataset.file);
+  if (path === "/videos") startGallery();
+  // Las actualizaciones de gestión también se reflejan en pestañas públicas abiertas.
+  const channel = "BroadcastChannel" in window ? new BroadcastChannel("rosinelda") : null;
+  if (channel) channel.onmessage = () => location.reload();
+  addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
 }
-video.onplay = () => {
-  updatePlay();
-  playingProgress();
-};
-video.onpause = updatePlay;
-video.onended = () => {
-  if (manual) progressUI(1);
-};
-video.onloadedmetadata = seek;
-video.onseeked = seek;
-video.onerror = () => {
-  failed = true;
-  track.classList.remove("scrub");
-  $(".controls").hidden = true;
-  video.hidden = true;
-  const image = new Image();
-  image.alt = "Banana Split visto desde arriba";
-  image.src = video.poster;
-  $(".player").append(image);
-  $("#hint").textContent = products.find((p) => p.id === "banana-split").text;
-};
-addEventListener("scroll", scheduleScroll, { passive: true });
-addEventListener("resize", mode);
-reduced.addEventListener("change", mode);
-mode();

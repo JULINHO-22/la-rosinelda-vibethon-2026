@@ -23,13 +23,11 @@ export default async function handler(req, res) {
   try {
     const { searchParams } = new URL(req.url, "http://localhost");
     const op = searchParams.get("op") || "catalog";
-    const readOnly = ["catalog", "panel", "invoice"].includes(op);
+    const readOnly = ["catalog", "panel", "invoice", "session"].includes(op);
     check(req.method === (readOnly ? "GET" : "POST"), "Método no permitido.", 405);
     const input = readOnly ? {} : await read(req);
     check(input && typeof input === "object" && !Array.isArray(input), "Datos no válidos.");
-    const sid = hash(
-      req.headers.cookie?.match(/(?:^|;\s*)ros_session=([a-f0-9]{64})(?:;|$)/)?.[1] || "",
-    );
+    const sid = hash(req.headers.cookie?.match(/(?:^|;\s*)ros_session=([a-f0-9]{64})(?:;|$)/)?.[1] || "");
     const cookie = (token, age) =>
       res.setHeader(
         "Set-Cookie",
@@ -53,12 +51,7 @@ export default async function handler(req, res) {
         );
         const token = randomBytes(32).toString("hex");
         await db.run("DELETE FROM sessions WHERE expires<=? OR token=?", Date.now(), sid);
-        await db.run(
-          "INSERT INTO sessions VALUES(?,?,?)",
-          hash(token),
-          u.username,
-          Date.now() + 28800000,
-        );
+        await db.run("INSERT INTO sessions VALUES(?,?,?)", hash(token), u.username, Date.now() + 28800000);
         cookie(token, 28800);
         return { role: u.role };
       }
@@ -72,6 +65,7 @@ export default async function handler(req, res) {
         sid,
         Date.now(),
       );
+      if (op === "session") return { loggedIn: Boolean(user) };
       check(user, "Inicia sesión para continuar.", 401);
       if (op === "panel") return panel(db, user);
       if (op === "invoice") return invoice(db, Number(searchParams.get("number")));

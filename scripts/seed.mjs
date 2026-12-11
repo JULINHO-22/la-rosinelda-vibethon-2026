@@ -100,7 +100,7 @@ const products = [
     "Granizado de sabores",
     "Bebidas",
     275,
-    "Hielo granizado en jarra con una frutilla al borde.",
+    "Una copa de hielo granizado con jarabe de sabor.",
     { hielo: 200, fresa: 30, fruta: 70 },
   ],
   [
@@ -127,14 +127,7 @@ const products = [
     "Café con leche fría servido en vaso alto.",
     { cafe: 1, leche: 170, hielo: 50 },
   ],
-  [
-    "affogato",
-    "Affogato",
-    "Cafetería",
-    300,
-    "Una bola de helado bañada en café.",
-    { cafe: 1, helado: 1 },
-  ],
+  ["affogato", "Affogato", "Cafetería", 300, "Una bola de helado bañada en café.", { cafe: 1, helado: 1 }],
   [
     "mocaccino",
     "Mocaccino",
@@ -245,12 +238,19 @@ export async function seed() {
       cat,
       text,
       price,
-      (extra || id) + ".webp",
+      (extra || id) + (["granizado", "natural"].includes(id) ? "-video" : "") + ".webp",
       extra || id === "affogato" ? null : "clip-" + id + ".mp4",
       hero ? "portada-" + hero + ".webp" : null,
       i,
       extra ? 0 : 1,
     );
+    if (!extra) {
+      put("INSERT OR IGNORE INTO gallery VALUES(?,?)", id, id + ".webp");
+      if (["copa-tropical", "banana-split", "paletas", "sanduches"].includes(id))
+        put("INSERT OR IGNORE INTO gallery VALUES(?,?)", id, id + "-dos.webp");
+      if (["granizado", "natural"].includes(id))
+        put("INSERT OR IGNORE INTO gallery VALUES(?,?)", id, id + "-video.webp");
+    }
     for (const [supply, qty] of Object.entries(recipe)) {
       put(
         "INSERT OR IGNORE INTO recipes SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE id=1)",

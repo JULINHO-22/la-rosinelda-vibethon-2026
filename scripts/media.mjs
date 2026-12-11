@@ -1,11 +1,11 @@
 import { put } from "@vercel/blob";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { cloud, useDb } from "../lib/db.mjs";
 import { createHash } from "node:crypto";
+import { archivosDeMarcaYCarta } from "./recursos.mjs";
 if (!cloud || !process.env.BLOB_READ_WRITE_TOKEN)
   throw Error("Configura Turso Cloud y el token de Blob para migrar los medios.");
-for (const filename of await readdir("catalogo/assets")) {
-  if (!/\.(webp|png|mp4)$/.test(filename)) continue;
+for (const filename of await useDb(archivosDeMarcaYCarta)) {
   const bytes = await readFile("catalogo/assets/" + filename);
   const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
   const path = "rosinelda/" + digest + "/" + filename;

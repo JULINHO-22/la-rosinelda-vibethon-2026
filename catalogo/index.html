@@ -3,16 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffc4d6" />
+    <meta name="theme-color" content="#FFFFFF" />
     <meta
       name="description"
-      content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Guarda tus favoritos y mira el Banana Split en movimiento."
+      content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Guarda tus favoritos y explora sus videos de producto."
     />
     <title>Rosinelda · Heladería en Ibarra</title>
-    <link rel="icon" href="assets/icono.svg" type="image/svg+xml" />
-    <link rel="preload" href="assets/fredoka-700.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="catalogo.css" />
-    <script defer src="catalogo.js"></script>
+    <link rel="icon" href="/assets/rosinelda_logo_Color.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/marca.css" />
+    <link rel="stylesheet" href="/catalogo.css" />
+    <link rel="stylesheet" href="/sitio.css" />
+    <script type="module" src="/catalogo.js"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -25,42 +26,43 @@
       <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
       <symbol id="rays" viewBox="0 0 48 60"><path d="M7 30h22M15 7l18 10m-18 36 18-10" /></symbol>
     </svg>
+    <div id="top">
+      <header class="wrap">
+        <a class="logo" href="/" aria-label="Rosinelda, inicio"
+          ><img src="/assets/rosinelda_logo_Color.svg" width="90" height="94" alt="Rosinelda desde 1988"
+        /></a>
+        <nav id="nav" aria-label="Principal">
+          <a href="/">Inicio</a><a href="/catalogo">Catálogo</a><a href="/videos">Videos</a
+          ><a href="/promociones">Promociones</a><a href="/visitanos">Visítanos</a>
+        </nav>
+        <button class="pill favorites" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true"><use href="#heart" /></svg> Favoritos<span
+            id="total"
+            hidden
+          ></span>
+        </button>
+        <button class="menu circle" aria-label="Abrir menú" aria-controls="nav" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+      </header>
+    </div>
     <main>
-      <section class="hero" id="inicio" aria-label="Copas destacadas" aria-roledescription="carrusel">
-        <header class="wrap">
-          <a class="brand" href="#inicio"
-            >Rosinelda<svg aria-hidden="true" viewBox="0 0 160 22">
-              <path d="M5 1C19 41 108 -10 154 12Q161 16 155 20C129 4 23 48 5 1" /></svg
-          ></a>
-          <nav id="nav" aria-label="Principal">
-            <a href="#inicio" aria-current="location">Inicio</a>
-            <a href="#carta">Catálogo</a>
-            <a href="#video">En video</a>
-          </nav>
-          <button class="pill favorites" aria-haspopup="dialog">
-            <svg class="icon" aria-hidden="true"><use href="#heart" /></svg> Favoritos<span
-              id="total"
-              hidden
-            ></span>
-          </button>
-          <button class="menu circle" aria-label="Abrir menú" aria-controls="nav" aria-expanded="false">
-            <svg class="icon" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-          </button>
-        </header>
+      <div id="loading" role="status">Preparando la carta…</div>
+      <section
+        hidden
+        class="hero"
+        data-page="/"
+        aria-label="Copas destacadas"
+        aria-roledescription="carrusel"
+      >
         <div class="showcase wrap">
           <div class="description" aria-live="polite" aria-atomic="true">
-            <h1>Copa <span>Rosinelda</span></h1>
-            <p>Tres bolas de helado sobre fruta fresca, con una frutilla en la cima.</p>
+            <h1></h1>
+            <p></p>
           </div>
           <div class="art">
-            <button class="featured" aria-label="Ver ficha de Copa Rosinelda" aria-haspopup="dialog">
-              <img
-                src="assets/portada-rosinelda.webp"
-                alt=""
-                fetchpriority="high"
-                width="1254"
-                height="1254"
-              />
+            <button class="featured" aria-label="Ver ficha" aria-haspopup="dialog">
+              <img alt="" fetchpriority="high" />
             </button>
             <svg class="doodles" aria-hidden="true" viewBox="0 0 600 600">
               <path
@@ -69,18 +71,14 @@
             </svg>
           </div>
           <div class="actions">
-            <a class="pill primary" href="#carta"
-              >Ver catálogo <svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg
+            <a class="pill primary" href="/catalogo"
+              >Ver catálogo <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
             ></a>
             <div class="switcher">
               <button class="circle prev" aria-label="Copa anterior">
                 <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg>
               </button>
-              <div class="dots">
-                <button aria-label="Mostrar Copa Rosinelda" aria-pressed="true"></button>
-                <button aria-label="Mostrar Copa Tropical" aria-pressed="false"></button>
-                <button aria-label="Mostrar Copa Amor" aria-pressed="false"></button>
-              </div>
+              <div class="dots"></div>
               <button class="circle next" aria-label="Siguiente copa">
                 <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg>
               </button>
@@ -88,71 +86,128 @@
           </div>
         </div>
         <svg class="wave" aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none">
-          <path
-            d="M0 50 C110 2 169 86 321 58 S543 -11 699 14 S941 100 1120 58 S1310 -1 1440 47 V80H0Z"
-          />
+          <path d="M0 50 C110 2 169 86 321 58 S543 -11 699 14 S941 100 1120 58 S1310 -1 1440 47 V80H0Z" />
         </svg>
       </section>
-
-      <section class="catalog wrap" id="carta" aria-labelledby="catalog-title">
-        <h2 id="catalog-title">
-          <svg aria-hidden="true"><use href="#rays" /></svg>Nuestro catálogo<svg aria-hidden="true">
-            <use href="#rays" />
-          </svg>
-        </h2>
-        <div class="filters" role="group" aria-label="Categorías">
-          <button data-filter="todos" aria-pressed="true">Todos</button>
-          <button data-filter="copas" aria-pressed="false">Copas</button>
-          <button data-filter="helados" aria-pressed="false">Helados</button>
-          <button data-filter="bebidas" aria-pressed="false">Bebidas</button>
+      <section hidden class="catalog wrap page" data-page="/catalogo">
+        <div class="page-heading">
+          <div>
+            <h2>Nuestro catálogo</h2>
+            <p>Precios de demostración antes de IVA.</p>
+          </div>
+          <label class="search"
+            ><svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m16 16 5 5" /></svg
+            ><input type="search" placeholder="Buscar en la carta" aria-label="Buscar en la carta"
+          /></label>
         </div>
+        <div class="filters" role="group" aria-label="Categorías"></div>
         <ul class="products"></ul>
+        <p class="no-results" hidden>Sin resultados. Prueba con otra categoría o cambia la búsqueda.</p>
         <p class="sr-only" role="status"></p>
       </section>
 
-      <section class="cinema" aria-labelledby="film-title">
-        <svg class="wave" aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none">
-          <path d="M0 29 Q83 -2 202 35 T422 40 T697 23 T1011 50 T1270 25 Q1343 8 1440 38 V0H0Z" />
-        </svg>
-        <div id="video">
-          <div class="stage wrap">
-            <div class="film-text">
-              <h2 id="film-title">Banana <span>Split</span></h2>
-              <p id="hint">Baja para avanzar y sube para retroceder.</p>
-              <svg viewBox="0 0 176 70" aria-hidden="true">
-                <path d="M4 19c30 36 100 36 86-5C79-15 39 33 81 50c24 12 58 2 84-13m-21-5 23 4-9 22" />
-              </svg>
-            </div>
-            <div class="player">
-              <video
-                muted
-                playsinline
-                preload="none"
-                poster="assets/banana-inicio.webp"
-                aria-label="Vista desde arriba del Banana Split mientras gira la bandeja"
-                aria-describedby="hint"
-              ></video>
-              <div class="controls">
-                <button class="play" aria-label="Reproducir video">
-                  <svg class="icon" aria-hidden="true"><path d="M6 3v18l15-9z" /></svg>
-                </button>
-                <input aria-label="Posición del video" type="range" min="0" max="1000" value="0" />
-              </div>
+      <section hidden class="wrap page reel" data-page="/videos">
+        <div class="screen">
+          <div class="player">
+            <video muted playsinline preload="metadata" aria-label="Video de producto"></video>
+            <button class="big-play" aria-label="Reproducir desde el inicio">
+              <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>
+            </button>
+            <div class="controls">
+              <button class="play" aria-label="Reproducir video">
+                <svg class="icon" aria-hidden="true"><path d="M6 3v18l15-9z" /></svg>
+              </button>
+              <input aria-label="Posición del video" type="range" min="0" max="1000" value="0" />
             </div>
           </div>
+          <div class="film-info">
+            <span id="position"></span>
+            <h2></h2>
+            <p></p>
+            <button class="pill primary see">Ver producto</button>
+            <div class="film-nav">
+              <button class="circle prev" aria-label="Video anterior">
+                <svg class="icon"><use href="#arrow" /></svg></button
+              ><button class="circle next" aria-label="Siguiente video">
+                <svg class="icon"><use href="#arrow" /></svg>
+              </button>
+            </div>
+            <small class="scrub-tip">Sobre el video, usa la rueda para avanzar o retroceder.</small>
+          </div>
         </div>
+        <div class="strip-title">
+          <h3>Más en video</h3>
+          <span>Elige una toma para verla</span>
+        </div>
+        <div class="strip" aria-label="Galería de productos"></div>
+      </section>
+
+      <section hidden class="wrap page specials" data-page="/promociones">
+        <div class="page-heading">
+          <div>
+            <h2>Promociones</h2>
+            <p>Selección de demostración · No son ofertas vigentes del local.</p>
+          </div>
+        </div>
+        <div class="posters"></div>
+      </section>
+
+      <section hidden class="wrap page visit" data-page="/visitanos">
+        <div class="visit-grid">
+          <div>
+            <h2>En Ibarra<br />desde 1988</h2>
+            <p>
+              Rosinelda reúne heladería, frutería y cafetería en un mismo local. A las copas de helado y la
+              fruta fresca se suman las humitas, los quimbolitos y los tamales lojanos que acompañan al
+              café.
+            </p>
+            <address>Bartolomé García 345 y Av. Teodoro Gómez<br />Ibarra, Imbabura · Ecuador</address>
+            <div class="visit-actions">
+              <a
+                class="pill primary"
+                href="https://www.google.com/maps/search/?api=1&amp;query=Rosinelda+Heladeria+Bartolome+Garcia+345+Ibarra+Ecuador"
+                target="_blank"
+                rel="noopener"
+                >Cómo llegar <svg class="icon"><use href="#arrow" /></svg
+              ></a>
+              <a class="phone" href="tel:+59362640108">06 264 0108</a>
+            </div>
+            <div class="links">
+              <a href="https://www.facebook.com/rosineldaec" target="_blank" rel="noopener">Facebook</a
+              ><a href="https://visitibarra.ec/servicios_detalle.php?id=148" target="_blank" rel="noopener"
+                >Ficha de Visit Ibarra</a
+              >
+            </div>
+          </div>
+          <div class="visit-photos">
+            <img data-file="desayuno.webp" alt="Desayuno de Rosinelda con café" /><img
+              data-file="crepes.webp"
+              alt="Crepe con frutillas y helado"
+            />
+          </div>
+        </div>
+        <img
+          class="archive"
+          data-file="placer.webp"
+          alt="El placer de saborear, cartel de Rosinelda con sus postres y bebidas"
+        />
       </section>
     </main>
     <footer>
       <div class="wrap">
-        <a class="brand" href="#inicio">Rosinelda</a>
-        <p>Ibarra, Ecuador · Desde 1988</p>
-        <a href="#inicio" class="circle" aria-label="Volver al inicio"
-          ><svg class="icon up" aria-hidden="true"><use href="#arrow" /></svg
+        <a href="/visitanos" class="location"
+          ><svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+            <circle cx="12" cy="10" r="2.5" /></svg
+          >Ibarra, Ecuador · Desde 1988</a
+        >
+        <a href="/gestion"
+          >Acceso del equipo <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
         ></a>
       </div>
     </footer>
-
     <dialog id="saved" aria-labelledby="saved-title">
       <button class="close circle" aria-label="Cerrar favoritos" autofocus>
         <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
@@ -161,7 +216,7 @@
       <ul></ul>
       <div class="empty">
         <p>Guarda tus antojos con el corazón de cada foto.</p>
-        <a class="pill primary" href="#carta">Ver catálogo</a>
+        <a class="pill primary" href="/catalogo">Ver catálogo</a>
       </div>
     </dialog>
     <dialog id="detail" aria-labelledby="name">
@@ -169,12 +224,14 @@
         <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
       </button>
       <img alt="" />
+      <div class="angles"></div>
       <div class="info">
+        <small id="family"></small>
         <h2 id="name"></h2>
         <p></p>
         <button class="pill primary save">
-          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg><span></span>
-        </button>
+          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg><span></span></button
+        ><a id="watch">Ver video</a>
       </div>
     </dialog>
     <template id="item"

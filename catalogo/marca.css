@@ -1,0 +1,27 @@
+@font-face {
+  font-family: "Myriad Pro";
+  src: local("Myriad Pro Bold"), local("MyriadPro-Bold");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url("/assets/open-sans-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --cacao: #61340e;
+  --caramelo: #875c38;
+  --beige: #d9c090;
+  --cereza: #bb1f34;
+  --amarillo: #fbd356;
+  --celeste: #7dcbe3;
+  --blanco: #ffffff;
+  --papel: color-mix(in srgb, var(--beige) 13%, var(--blanco));
+  --borde: color-mix(in srgb, var(--beige) 62%, var(--blanco));
+  --display: "Myriad Pro", "Open Sans", sans-serif;
+  font-synthesis: none;
+}

@@ -2,11 +2,13 @@
 
 ## Estado y siguiente paso
 
-**Segunda versión del prototipo visual.** El usuario descartó la estética de periódico y el montaje de varios planos ligado al desplazamiento. El [catálogo](catalogo/index.html) ahora abre con un carrusel de tres copas. Usa rosa, rojo cereza, tipografía redondeada y transiciones breves. Las composiciones de portada son adaptaciones con IA de las fotos del Drive. Las ocho fichas muestran las fotos originales optimizadas. Las descripciones son provisionales y se evitaron precios sin confirmar. Los favoritos se guardan en el navegador, sin cuenta. Desde la raíz, ejecutar `node catalogo/servir.mjs 4174` y abrir [la vista local](http://127.0.0.1:4174/).
+**11 de diciembre de 2026.** El prototipo local integra el [sitio de Rosinelda](http://127.0.0.1:4174/) y la [gestión](http://127.0.0.1:4174/gestion) con la misma API y Turso embebido. El inicio conserva las tres copas. Catálogo, videos, promociones y visita tienen URL propia. Hay 21 productos públicos, 20 clips individuales del Drive y 24 productos de caja. Las fichas con fotografías adicionales permiten cambiar de toma. Las tres composiciones de portada son adaptaciones con IA de las fotos del negocio. Precios, promociones, recetas, existencias y cuentas son de demostración.
 
-**Video y pruebas.** El [Banana Split del Drive](https://drive.google.com/file/d/1d7P7ny531YmKyqtbXHODvRWlM5Ka9G-9/view) se muestra después del catálogo, con enlace directo «En video». Es una toma cenital continua del segundo 2,12 al 4,08, sin sonido. Bajar o subir cambia el fotograma. El botón y la barra dan control manual. Con movimiento reducido solo se carga el video bajo petición. Playwright en Chrome comprobó escritorio de 1586 × 992 y Pixel 7 emulado de 412 × 839. Se verificaron el avance, el retroceso, la pausa, los controles, la navegación, el cambio de copa, los filtros, la persistencia de favoritos, las fichas y la devolución del foco. Se comprobó el ancho de 320 a 1920 px y la imagen de respaldo al bloquear el MP4. Falta validar en dispositivos físicos y en producción.
+**Decisión de marca.** Se aplicaron el SVG de Rosinelda y los siete HEX de la guía entregada al escaparate y al panel. El nombre curvo pertenece al SVG. Los nombres de las copas se componen con Myriad Pro Bold. La vista previa usa el OTF recibido y la versión distribuible tiene Open Sans como respaldo. El paquete entregado contiene el SVG, el PDF y el OTF. La guía de dos páginas deja sin especificar la microinteracción del Vibe Pack y cuáles serían los tres HEX mencionados por separado en las bases.
 
-**Siguiente paso.** Confirmar el cierre, el formulario y el Vibe Pack. Llevar el catálogo de demostración a Turso y los medios a Vercel Blob al integrar la aplicación final. La primera prueba de operación sigue siendo verificar que una venta aprobada quede completa en Turso y que los intentos rechazados queden registrados.
+**Verificado.** Las ocho pruebas del backend pasaron en Turso local. Playwright recorrió las cinco rutas públicas y los dos roles de gestión en Chrome de escritorio (1440 × 900) y con Pixel 7 emulado (412 × 839). Se comprobaron filtros, favoritos, foto alternativa, adelanto y retroceso de video con rueda y con gesto táctil, movimiento reducido y la fuente que Chrome dibuja. En una base de prueba separada se comprobó el rechazo de tarjeta, venta en efectivo con vuelto, comprobante, anulación y edición de precio como administrador. También se verificaron 53 recursos por HTTP y las seis rutas en anchos de 320, 390, 768, 1024 y 1440 px sin desbordamiento horizontal. El build local terminó correctamente. El README incluye un recorrido reproducible y el esquema.
+
+**Punto de reanudación.** Con autorización para publicar y acceso a las cuentas del proyecto, configurar Turso Cloud y Vercel Blob, cargar semilla y medios y desplegar en Vercel. Hacer la venta del README desde esa URL, cotejar factura y stock y probar el sitio también en un teléfono físico. En paralelo queda confirmar con el comité la interacción exacta del Vibe Pack, el cierre y el formulario. Después grabar en producción y entregar los tres enlaces. [Arranque y recorrido](README.md)
 
 ## Qué exige el reto
 
@@ -44,10 +46,11 @@ El filtro de admisión exige los tres enlaces accesibles, duración válida, los
 
 ## Material de marca y producto
 
-- El manual describe una heladería, cafetería y frutería tradicional de Ibarra que abrió en 1988. Da referencias de marca, tipografía, colores y aplicaciones gráficas. Sus cinco colores corresponden al manual y el Vibe Pack se revela por separado. [Manual de marca](https://drive.google.com/file/d/1HRKvy0CevjEA2ZHj44ihW7dHMqspgb3-/view)
+- La guía entregada el 11 de diciembre especifica marrón `#61340E`, marrón claro `#875C38`, beige `#D9C090`, rojo `#BB1F34`, amarillo `#FBD356`, celeste `#7DCBE3` y blanco `#FFFFFF`. Indica Myriad Pro en todo el texto, con Open Sans como respaldo. Solo se entregó el peso Bold. El ZIP trae copias idénticas del PDF y el OTF y el original vectorial de la marca. [Guía, páginas 1 y 2](<C:/Users/Usuario/Downloads/Guía visual · La Rosinelda.pdf>) · [ZIP entregado](<C:/Users/Usuario/Downloads/rosinelda_logo_Color.zip>) · [SVG incorporado](catalogo/assets/rosinelda_logo_Color.svg) · [Estilos compartidos](catalogo/marca.css)
+- El manual anterior sirve de referencia histórica. Para esta versión se sigue la guía recién entregada. Visit Ibarra corrobora el año de apertura y aporta la dirección y el contacto usados en la sección Visítanos. [Manual anterior](https://drive.google.com/file/d/1HRKvy0CevjEA2ZHj44ihW7dHMqspgb3-/view) · [Ficha municipal de Rosinelda](https://visitibarra.ec/servicios_detalle.php?id=148)
 - El Drive contiene artes de perfil y portada, una fuente Myriad Pro Bold, tres PNG de apoyo, fotos organizadas en 20 carpetas de producto, 21 artes fotográficos y videos individuales, horizontal y vertical. Hay material para Copa Rosinelda, Copa Tropical, Banana Split, granizados y otros productos. Usar el material para investigar el catálogo visual y verificar precios, recetas, promociones y contacto antes de presentarlos como reales. Para la operación se pueden usar datos de prueba. [Carpeta Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
-## Investigación priorizada
+## Investigación y criterios de prueba
 
 El 11 de diciembre se revisaron skills locales y externas, plataformas de caja y referentes de heladerías. La recomendación visual es una carta de heladería contemporánea con fotografías reales de Rosinelda y una caja táctil con disponibilidad antes del cobro. Las candidatas de instalación, referencias y pruebas técnicas están en [INVESTIGACION.md](INVESTIGACION.md).
 
@@ -61,13 +64,10 @@ El 11 de diciembre se revisaron skills locales y externas, plataformas de caja y
 
 Referencias técnicas para arrancar. [SDK TypeScript de Turso](https://docs.turso.tech/sdk/ts/reference) · [Transacciones de SQLite](https://www.sqlite.org/lang_transaction.html) · [Vercel Blob](https://vercel.com/docs/vercel-blob)
 
-Propuesta de orden para la implementación durante el reto. Desplegar pronto un flujo de venta con datos demo, completar los otros módulos, probar el filtro de admisión y después considerar extras. El anexo propone constructor de helado, caja táctil, esqueletos de carga y errores claros, helado del día, QR de demostración, pantalla de cocina, reposición, puntos y gráficos. Los estados de carga y error también aparecen en la rúbrica.
-
 ## Margen para diferenciar la propuesta
 
 Las bases fijan los ocho módulos, el comportamiento mínimo de cada uno, Turso, Vercel, Vercel Blob y el Vibe Pack. Dejan libres el diseño, la organización de la aplicación, el framework, el esquema de datos, los flujos de interacción y los extras.
 
-Con el tiempo disponible, la propuesta de trabajo es hacer que el flujo de caja sea rápido y claro en móvil y que el inventario ayude a decidir qué se puede vender. Ejemplo para explorar: mostrar cuántas porciones se pueden preparar con los insumos actuales y señalar qué insumo limita esa cantidad. El dato saldría de las recetas y existencias que ya exige el reto. Probar su valor y coste después de completar los módulos y verificar el filtro de admisión.
+Con el tiempo disponible, la propuesta de trabajo es hacer que el flujo de caja sea rápido y claro en móvil y que el inventario ayude a decidir qué se puede vender. La caja ya muestra cuántas porciones se pueden preparar con las recetas y existencias actuales. Identificar el insumo limitante por nombre queda como mejora opcional.
 
 **Fuentes de las reglas.** [Bases oficiales, págs. 1–5](<C:/Users/Usuario/Downloads/VibeThon 2026 - Bases Oficiales .pdf>) y capturas del anuncio de Instagram de @ecu.cs.week.2026 compartidas por el usuario. Las prioridades de investigación son una propuesta de trabajo.
-

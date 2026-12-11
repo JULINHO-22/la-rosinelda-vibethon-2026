@@ -2,7 +2,7 @@
 
 11 de diciembre de 2026. Investigación de referentes y herramientas para el VibeThon. Las reglas, la rúbrica y el estado oficial se mantienen en [PROYECTO.md](PROYECTO.md).
 
-## Recomendación
+## Investigación inicial
 
 Diseñar el sitio como un escaparate de La Rosinelda y la caja como una mesa de trabajo táctil. Unificar ambas superficies con el SVG, los tres colores y la interacción del Vibe Pack. Usar las fotografías del negocio para que el sitio tenga una identidad reconocible. En caja, dar prioridad a cantidades, disponibilidad y total.
 
@@ -85,9 +85,8 @@ Una escena posible para la demo. La caja detecta que quedan dos porciones de Cop
 
 **Vercel y Blob.** Vincular GitHub a Vercel y probar temprano las variables de entorno de producción, la conexión a Turso y la carga autenticada de una foto de prueba. En Turso basta guardar la URL y los datos de la imagen. La documentación de Blob marca 4,5 MB para el cuerpo de una solicitud que pasa por una Vercel Function; optimizar fotos antes de subir permite empezar con una ruta de servidor pequeña. Mantener claves exclusivamente en el servidor y validar el rol en cada operación de escritura. [Integración Turso–Vercel](https://docs.turso.tech/integrations/vercel) · [Entornos de Vercel](https://vercel.com/docs/environment-variables) · [Carga de imágenes en Blob](https://vercel.com/docs/vercel-blob/server-upload) · [Seguridad de datos en Next.js](https://nextjs.org/docs/app/guides/data-security)
 
-## Orden de ejecución propuesto
+## Fuentes aplicadas al prototipo
 
-1. Conseguir los archivos y la interacción oficial del Vibe Pack. Seleccionar la foto principal y unas pocas fotos de categorías del Drive.
-2. Probar la venta mínima en Turso remoto con los casos de aprobación, rechazo y reversión. Verificar la conectividad desde Vercel.
-3. Bocetar **portada móvil, portada de escritorio y caja móvil** con la misma identidad. Revisar que el producto sea reconocible y que el total y «Cobrar» se vean en una pantalla pequeña. Hacer una crítica del concepto antes de reproducirlo en todas las secciones.
-4. Completar los ocho módulos, el README y las pruebas de admisión. Tras verificar el flujo base, estimar el costo del detalle de porciones y priorizarlo si mejora la demostración. El reporte registra propuestas y fuentes. Todavía queda verificar el comportamiento contra la base del proyecto y el despliegue real.
+La ficha de turismo del municipio ubica a Rosinelda en Bartolomé García 345 y Av. Teodoro Gómez y registra su apertura en 1988, su teléfono y platos de cafetería. Se incorporaron los datos a Visítanos. Los precios y promociones de la app proceden de la semilla de demostración. [Rosinelda en Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
+
+La guía visual entregada el 11 de diciembre especifica siete colores y Myriad Pro Bold para el texto. Las letras curvas están dentro del SVG. La referencia de color, la distinción respecto al Vibe Pack del concurso y el punto de reanudación figuran en [PROYECTO.md](PROYECTO.md).

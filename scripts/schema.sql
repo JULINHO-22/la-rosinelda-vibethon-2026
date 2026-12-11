@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS movements (
  UNIQUE(sale,supply,kind)
 );
 CREATE TABLE IF NOT EXISTS media (filename TEXT PRIMARY KEY,url TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS gallery (product TEXT NOT NULL REFERENCES products(id),filename TEXT NOT NULL,PRIMARY KEY(product,filename));
 CREATE INDEX IF NOT EXISTS idx_sales_day ON sales(day);
 CREATE INDEX IF NOT EXISTS idx_movements_supply ON movements(supply,id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires);

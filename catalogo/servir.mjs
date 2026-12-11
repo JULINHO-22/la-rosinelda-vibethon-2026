@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +7,11 @@ import handler from "../api/tienda.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number(process.argv[2] ?? 4173);
+const prototypeFont = resolve(root, "../.data/MyriadPro-Bold.otf");
+const hasPrototypeFont = await stat(prototypeFont).then(
+  (s) => s.isFile(),
+  () => false,
+);
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -24,6 +29,29 @@ const server = createServer(async (request, response) => {
     if (pathname === "/api/tienda") return await handler(request, response);
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
+      return;
+    }
+    // Esta copia de la fuente entregada solo se sirve en la vista previa de loopback.
+    if (hasPrototypeFont && pathname === "/fuente-local.otf") {
+      response.writeHead(200, { "Content-Type": "font/otf" });
+      if (request.method === "HEAD") response.end();
+      else
+        createReadStream(prototypeFont)
+          .on("error", () => response.destroy())
+          .pipe(response);
+      return;
+    }
+    if (hasPrototypeFont && pathname === "/marca.css") {
+      const css = await readFile(resolve(root, "marca.css"), "utf8");
+      response.writeHead(200, { "Content-Type": types[".css"] });
+      response.end(
+        request.method === "HEAD"
+          ? undefined
+          : css.replace(
+              'local("MyriadPro-Bold")',
+              'local("MyriadPro-Bold"), url("/fuente-local.otf") format("opentype")',
+            ),
+      );
       return;
     }
 
@@ -68,6 +96,4 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () =>
-  console.log(`Catálogo de Rosinelda en http://127.0.0.1:${port}/`),
-);
+server.listen(port, "127.0.0.1", () => console.log(`Catálogo de Rosinelda en http://127.0.0.1:${port}/`));
