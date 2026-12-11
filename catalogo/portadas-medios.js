@@ -1,2 +1,6 @@
-// Montajes de portada derivados de los videos originales de estas tres copas.
-export const copasConMontaje = ["copa-rosinelda", "copa-tropical", "copa-amor"];
+export const copasConEscena = ["copa-rosinelda", "copa-tropical", "copa-amor"];
+export const familiasDePortada = [
+  { category: "Helados", productId: "banana-split", image: "escena-menu-helados.webp" },
+  { category: "Frutería", productId: "ensalada", image: "escena-menu-fruteria.webp" },
+  { category: "Cafetería", productId: "mocaccino", image: "escena-menu-cafeteria.webp" },
+];

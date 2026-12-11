@@ -1,4 +1,4 @@
-import { copasConMontaje } from "../catalogo/portadas-medios.js";
+import { copasConEscena, familiasDePortada } from "../catalogo/portadas-medios.js";
 
 // Recursos que se usan también antes de iniciar sesión o fuera de una ficha.
 export const mediaFijos = [
@@ -7,7 +7,13 @@ export const mediaFijos = [
   "placer.webp",
   "crepes.webp",
   "desayuno.webp",
-  ...copasConMontaje.flatMap((id) => ["inicio-" + id + ".mp4", "inicio-" + id + ".webp"]),
+  "archivo-desayunos.webp",
+  "archivo-copa-rosinelda.webp",
+  "archivo-duraznos.webp",
+  "escena-fruta-kiwi.webp",
+  "escena-fruta-frutilla.webp",
+  ...copasConEscena.flatMap((id) => ["escena-" + id + ".webp", "escena-" + id + "-movil.webp"]),
+  ...familiasDePortada.map((familia) => familia.image),
 ];
 
 export async function archivosDeMarcaYCarta(db) {

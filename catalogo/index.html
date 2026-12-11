@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#BB1F34" />
+    <meta name="theme-color" content="#61340E" />
     <meta
       name="description"
       content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Guarda tus favoritos y explora sus videos de producto."
@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/sitio.css" />
     <link rel="stylesheet" href="/carta.css" />
     <link rel="stylesheet" href="/portada.css" />
+    <link rel="stylesheet" href="/interiores.css" />
     <script type="module" src="/catalogo.js"></script>
   </head>
   <body>
@@ -50,39 +51,38 @@
     </div>
     <main>
       <div id="loading" role="status">Preparando la carta…</div>
-      <section class="cover" hidden data-page="/" aria-label="Las copas de la casa">
-        <div class="cover-layout wrap">
-          <div class="cover-title">
-            <p>Las copas de la casa</p>
-            <h1></h1>
-          </div>
-          <div class="cover-stage">
-            <video muted loop playsinline preload="none" aria-label="Video de la copa destacada"></video>
-            <div class="cover-controls">
-              <button class="cover-toggle" type="button" aria-label="Reproducir video">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
-                <span>Reproducir</span>
+      <section class="cover" hidden data-page="/" aria-label="Rosinelda en Ibarra">
+        <div class="scene-show">
+          <div class="scene-images" aria-hidden="true"></div>
+          <div class="scene-content wrap">
+            <div class="scene-copy">
+              <p class="scene-origin">Heladería en Ibarra · Desde 1988</p>
+              <h1></h1>
+              <p class="cover-description"></p>
+              <div class="scene-actions">
+                <a class="pill primary" href="/catalogo"
+                  >Explorar la carta
+                  <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+                </a>
+                <a class="cover-link" href="/catalogo">Ver esta copa</a>
+              </div>
+            </div>
+            <div class="scene-nav">
+              <div class="cover-choices" role="group" aria-label="Copas destacadas"></div>
+              <button
+                class="scene-toggle"
+                type="button"
+                aria-label="Pausar recorrido"
+                title="Pausar recorrido"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
               </button>
-              <input
-                class="cover-progress"
-                type="range"
-                min="0"
-                max="1000"
-                value="0"
-                aria-label="Posición del video de portada"
-              />
             </div>
           </div>
-          <div class="cover-details">
-            <p class="cover-description"></p>
-            <div class="cover-actions">
-              <a class="pill primary" href="/catalogo"
-                >Explorar la carta <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
-              ></a>
-              <a class="cover-link" href="/catalogo">Ver esta copa</a>
-            </div>
-          </div>
-          <div class="cover-choices" role="group" aria-label="Elige una copa"></div>
+        </div>
+        <div class="family-index wrap" hidden>
+          <h2>Explora por categoría</h2>
+          <div class="family-links"></div>
         </div>
       </section>
       <section hidden class="catalog wrap page" data-page="/catalogo">
@@ -109,6 +109,10 @@
           <div>
             <h2>Promociones</h2>
             <p>Selección de demostración · No son ofertas vigentes del local.</p>
+          </div>
+          <div aria-hidden="true" class="fruta-de-la-casa">
+            <img loading="lazy" src="/assets/escena-fruta-kiwi.webp" alt="" width="245" height="250" />
+            <img loading="lazy" src="/assets/escena-fruta-frutilla.webp" alt="" width="206" height="280" />
           </div>
         </div>
         <div class="posters"></div>
@@ -148,11 +152,58 @@
             />
           </div>
         </div>
-        <img
-          class="archive"
-          data-file="placer.webp"
-          alt="El placer de saborear, cartel de Rosinelda con sus postres y bebidas"
-        />
+        <section class="archivo-casa" aria-labelledby="archivo-titulo">
+          <h3 id="archivo-titulo">Carteles de la casa</h3>
+          <div class="carteles">
+            <a href="/catalogo?producto=desayuno">
+              <img
+                data-file="archivo-desayunos.webp"
+                loading="lazy"
+                width="640"
+                height="800"
+                alt="Cartel original Desayunos, con café, jugo, huevos y pan"
+              />
+              <span
+                >Ver desayuno en la carta <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+              ></span>
+            </a>
+            <a href="/catalogo?producto=copa-rosinelda">
+              <img
+                data-file="archivo-copa-rosinelda.webp"
+                loading="lazy"
+                width="640"
+                height="800"
+                alt="Cartel original de la Copa Rosinelda coronada con una frutilla"
+              />
+              <span
+                >Ver Copa Rosinelda <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+              ></span>
+            </a>
+            <a href="/catalogo?producto=duraznos">
+              <img
+                data-file="archivo-duraznos.webp"
+                loading="lazy"
+                width="640"
+                height="800"
+                alt="Cartel original Duraznos con crema, una copa de fruta con crema y frutillas"
+              />
+              <span
+                >Ver duraznos con crema <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+              ></span>
+            </a>
+          </div>
+          <details class="archivo-portada">
+            <summary>Ver la portada «El placer de saborear»</summary>
+            <img
+              class="archive"
+              data-file="placer.webp"
+              width="1600"
+              height="608"
+              loading="lazy"
+              alt="El placer de saborear, portada de Rosinelda con sus postres, helados y bebidas"
+            />
+          </details>
+        </section>
       </section>
     </main>
     <footer>

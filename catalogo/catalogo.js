@@ -2,13 +2,14 @@ import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const requested = new URLSearchParams(location.search);
 if (
   location.pathname === "/videos" ||
-  (location.pathname === "/" && ["#carta", "#video"].includes(location.hash))
+  (location.pathname === "/" && (requested.has("producto") || ["#carta", "#video"].includes(location.hash)))
 ) {
-  const params = new URLSearchParams(location.search);
-  if (params.has("producto") && location.pathname === "/videos") params.set("medio", "video");
-  history.replaceState(null, "", "/catalogo" + (params.size ? "?" + params : ""));
+  if (requested.has("producto") && (location.pathname === "/videos" || location.hash === "#video"))
+    requested.set("medio", "video");
+  history.replaceState(null, "", "/catalogo" + (requested.size ? "?" + requested : ""));
 }
 const path = location.pathname;
 const title = $('nav a[href="' + path + '"]');
@@ -94,7 +95,7 @@ if (data) {
     slot.hidden = true;
     reset();
   }
-  function showFilm(product, slot, reset, play = true) {
+  function showFilm(product, slot, reset) {
     stopFilm();
     const video = document.createElement("video");
     video.controls = true;
@@ -123,17 +124,16 @@ if (data) {
     slot.hidden = false;
     slot.replaceChildren(video);
     video.src = src(product.clip);
-    if (play)
-      video.play().catch(() => {
-        /* Los controles nativos permiten iniciar la reproducción. */
-      });
+    video.play().catch(() => {
+      /* Los controles nativos permiten iniciar la reproducción. */
+    });
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) activeFilm?.video.pause();
   });
   window.addEventListener("pagehide", stopFilm);
 
-  function openProduct(product, showVideo = false) {
+  function openProduct(product) {
     stopFilm();
     const photo = $(".detail-photo", detail);
     const slot = $(".film-slot", detail);
@@ -142,7 +142,6 @@ if (data) {
     photo.alt = product.title;
     angles.replaceChildren();
     angles.hidden = !product.photos?.length && !product.clip;
-    let selectVideo;
     function markSelected(button) {
       for (const item of angles.children) item.setAttribute("aria-pressed", String(item === button));
     }
@@ -169,19 +168,13 @@ if (data) {
           '<svg class="clip-icon" aria-hidden="true" viewBox="0 0 18 18"><path d="M5 3 15 9 5 15Z"/></svg>Video';
         button.setAttribute("aria-label", "Ver video de " + product.title);
         button.setAttribute("aria-pressed", "false");
-        selectVideo = (play) => {
-          showFilm(
-            product,
-            slot,
-            () => {
-              photo.hidden = false;
-            },
-            play,
-          );
+        button.onclick = () => {
+          showFilm(product, slot, () => {
+            photo.hidden = false;
+          });
           photo.hidden = true;
           markSelected(button);
         };
-        button.onclick = () => selectVideo(true);
         angles.append(button);
       }
     }
@@ -194,10 +187,10 @@ if (data) {
     $("#family").textContent = product.category + " · " + money(product.price) + " antes de IVA · Demo";
     detail.showModal();
     detail.scrollTop = 0;
-    if (showVideo) selectVideo?.(!reduced.matches);
   }
   function makeItem(product) {
     const item = $("#item").content.firstElementChild.cloneNode(true);
+    item.dataset.product = product.id;
     item.dataset.category = product.category;
     $(".label span", item).textContent = product.title;
     $("img", item).src = src(product.image);
@@ -272,7 +265,10 @@ if (data) {
   function startCatalog() {
     const input = $(".search input");
     const buttons = $(".filters");
-    let current = "Todos";
+    const categories = new Set(products.map((product) => product.category));
+    const linkedProduct = products.find((product) => product.id === requested.get("producto"));
+    const category = [...categories].find((name) => norm(name) === norm(requested.get("categoria") || ""));
+    let current = category ? linkedProduct?.category || category : "Todos";
     const filter = () => {
       let count = 0;
       all(".products li").forEach((item, i) => {
@@ -287,20 +283,33 @@ if (data) {
       $(".catalog .sr-only[role='status']").textContent = count + " productos";
       for (const b of all("button", buttons)) b.setAttribute("aria-pressed", b.textContent === current);
     };
-    for (const name of new Set(["Todos", ...products.map((p) => p.category)])) {
+    for (const name of new Set(["Todos", ...categories])) {
       const b = document.createElement("button");
       b.textContent = name;
       b.onclick = () => {
         current = name;
         filter();
+        const url = new URL(location.href);
+        url.searchParams.delete("producto");
+        url.searchParams.delete("medio");
+        if (name === "Todos") url.searchParams.delete("categoria");
+        else url.searchParams.set("categoria", name);
+        history.replaceState(null, "", url);
       };
       buttons.append(b);
     }
     input.oninput = filter;
     filter();
-    const requested = new URLSearchParams(location.search);
-    const selected = products.find((p) => p.id === requested.get("producto"));
-    if (selected) openProduct(selected, requested.get("medio") === "video");
+    if (linkedProduct) {
+      const linkedCard = all(".products li").find((card) => card.dataset.product === linkedProduct.id);
+      const clipButton = $(".card-movie", linkedCard);
+      const target =
+        requested.get("medio") === "video" && !clipButton.hidden ? clipButton : $(".open", linkedCard);
+      linkedCard.classList.add("linked-product");
+      target.addEventListener("blur", () => linkedCard.classList.remove("linked-product"), { once: true });
+      target.focus({ preventScroll: true });
+      linkedCard.scrollIntoView({ behavior: "instant", block: "nearest" });
+    }
   }
   function startPromos() {
     const posters = $(".posters");
@@ -310,8 +319,7 @@ if (data) {
       const article = document.createElement("article");
       article.innerHTML =
         '<img alt=""><div><h3></h3><p></p><button class="pill primary">Ver producto</button></div>';
-      $("img", article).src = src(product.hero || product.image);
-      $("img", article).classList.toggle("cutout", !!product.hero);
+      $("img", article).src = src(product.image);
       $("h3", article).textContent = offer.title;
       $("p", article).textContent = offer.description;
       $("button", article).onclick = () => openProduct(product);

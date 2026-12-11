@@ -12,7 +12,7 @@ npm run seed
 npm start
 ```
 
-Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). La portada abre con un clip silencioso y un control de pausa. Cambiar de copa cambia el plano y el color. Con movimiento reducido se muestra la foto hasta solicitar la reproducción. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
+Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). La portada recorre fotografías originales de las copas con control de pausa y selección manual. Con movimiento reducido el visitante elige cada imagen. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
 
 | Cuenta de demostración | Contraseña | Acceso |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ erDiagram
 
 El logotipo se conserva en el SVG entregado por el participante. La paleta, los controles y las dos interfaces siguen la guía visual recibida el 11 de diciembre. El prototipo de esta máquina sirve Myriad Pro Bold desde `.data/MyriadPro-Bold.otf`. Para reproducirlo con el archivo entregado, copiarlo a esa ruta y arrancar el servidor. La publicación usa Myriad Pro Bold cuando está instalada en el dispositivo y Open Sans Bold como respaldo incluido. El OTF queda fuera del repositorio y del build mientras se confirma el permiso de distribución web. [SVG original](catalogo/assets/rosinelda_logo_Color.svg) · [Estilos de marca](catalogo/marca.css) · [Licencia de Open Sans](catalogo/assets/open-sans-LICENSE.txt)
 
-Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos compartidos para el reto. Los tres videos de portada son recortes y bucles de los MP4 originales de Copa Rosinelda, Tropical y Amor. Las imágenes recortadas que identifican las tres copas en el selector y en promociones son composiciones adaptadas con ImageGen a partir de las fotos del Drive. Codex se usó para implementar la interfaz y el backend, organizar los medios y preparar las pruebas. Los guiones de venta verifican totales y movimientos en la base. [Material de Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
+Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos compartidos para el reto. Las fotografías de portada proceden de originales de 6000 px y tienen encuadres propios para móvil y escritorio. Los 20 clips se exportaron a 1920 × 1080 desde el video de origen. Las fotografías de categoría, las frutas de Promociones y los carteles de Visítanos también son del Drive. La composición de la copa en el acceso de gestión fue adaptada con ImageGen a partir de una foto original. Codex se usó para implementar la interfaz y el backend, organizar los medios y preparar las pruebas. Los guiones de venta verifican totales y movimientos en la base. [Material de Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
 ## Publicación y comprobación
 
