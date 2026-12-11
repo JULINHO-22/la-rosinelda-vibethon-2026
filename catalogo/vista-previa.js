@@ -56,6 +56,10 @@ export function crearVistasPrevias(reduced, puedeReproducir) {
     });
   }
 
-  for (const preferencia of [puntero, reduced, conexion]) preferencia?.addEventListener("change", detener);
+  function revisarPreferencias() {
+    if (actual && !permitida()) detener();
+  }
+  for (const preferencia of [puntero, reduced, conexion])
+    preferencia?.addEventListener("change", revisarPreferencias);
   return { asociar, detener };
 }
