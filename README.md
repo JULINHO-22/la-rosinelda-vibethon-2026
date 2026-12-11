@@ -6,6 +6,10 @@ Aplicación de demostración para la heladería, frutería y cafetería de Ibarr
 
 [![Portada con las miniaturas de las copas Rosinelda, Tropical y Amor](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
 
+## Pitch del reto
+
+La demostración dura 3:56,6 y se grabó sobre la URL de producción. La selección de las tres copas aparece al principio, el esquema de Turso en el minuto 1:22 y la venta completa desde el 1:46. La pista de subtítulos en español está disponible en el reproductor. [Ver en YouTube](https://youtu.be/hCMeTqegLQQ) · [Descargar los subtítulos](demo/subtitulos.es.srt)
+
 ## Probar en local
 
 Se necesita Node.js 24 y npm. En la raíz del repositorio, ejecutar en orden:

@@ -12,7 +12,9 @@
 
 **Pruebas.** Diez pruebas de Turso local pasaron. Playwright comprobó ambos roles, la corrección del pedido tras un cambio de precio en otro dispositivo y la restitución de stock al anular en una base de prueba. Las grabaciones de caja y carta proceden de producción en Chrome de escritorio y Pixel 7 emulado. Se comprobaron las tres películas en el alias público, la búsqueda, los filtros y la reproducción en la propia tarjeta. Las tres miniaturas caben entre 320 y 1440 px. Se verificaron las URL de los 69 recursos en Blob. En producción se editó el precio de demostración del mocaccino desde administración, se observó el cambio en caja y en la carta abierta y se restauró y verificó el precio original de USD 3,00.
 
-**Punto de reanudación.** Terminar de publicar el único video de YouTube de la entrega y comprobar los tres enlaces sin sesión. Después, cuando el comité comparta el formulario de entrega, registrar esos mismos enlaces y conservar el comprobante. [Recorrido de la demo](README.md)
+**Entrega preparada.** Están publicados el repositorio, la aplicación y un único pitch no listado de 3:56,6. El video contiene la identidad del Vibe Pack, sus copas en movimiento, el sitio y la gestión en ambos tamaños, el esquema de Turso, la venta 000001 y el uso de IA. Incluye narración y subtítulos en español. [GitHub](https://github.com/JULINHO-22/la-rosinelda-vibethon-2026) · [Vercel](https://la-rosinelda-vibethon-2026.vercel.app/) · [YouTube](https://youtu.be/hCMeTqegLQQ)
+
+**Punto de reanudación.** Falta registrar estos tres enlaces y conservar la confirmación del comité cuando esté disponible el formulario oficial. Las bases y el material compartido dejan ese enlace sin indicar. [Recorrido para el jurado](README.md)
 
 ## Qué exige el reto
 
