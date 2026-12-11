@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { useDb, hash, verify } from "../lib/db.mjs";
-import { catalog, panel, checkout, invoice, manage, check } from "../lib/shop.mjs";
+import { catalog, panel, checkout, invoice, stockHistory, manage, check } from "../lib/shop.mjs";
 async function read(req) {
   check(req.headers["content-type"]?.split(";")[0] === "application/json", "Envía JSON.", 415);
   if (req.headers.origin)
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   try {
     const { searchParams } = new URL(req.url, "http://localhost");
     const op = searchParams.get("op") || "catalog";
-    const readOnly = ["catalog", "panel", "invoice", "session"].includes(op);
+    const readOnly = ["catalog", "panel", "invoice", "movements", "session"].includes(op);
     check(req.method === (readOnly ? "GET" : "POST"), "Método no permitido.", 405);
     const input = readOnly ? {} : await read(req);
     check(input && typeof input === "object" && !Array.isArray(input), "Datos no válidos.");
@@ -69,6 +69,7 @@ export default async function handler(req, res) {
       check(user, "Inicia sesión para continuar.", 401);
       if (op === "panel") return panel(db, user);
       if (op === "invoice") return invoice(db, Number(searchParams.get("number")));
+      if (op === "movements") return stockHistory(db, Number(searchParams.get("before")));
       if (op === "checkout") return checkout(db, input, user);
       return manage(db, op, input, user);
     }, !readOnly);

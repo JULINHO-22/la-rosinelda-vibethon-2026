@@ -178,6 +178,24 @@ form .solid,
 .heading button {
   flex-shrink: 0;
 }
+.buscar-factura {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.buscar-factura label {
+  margin: 0;
+}
+.consumo {
+  margin-block: 16px;
+  padding-block: 12px;
+  border-block: 1px solid var(--beige);
+}
+.consumo[open] summary {
+  margin-bottom: 10px;
+}
 .pos {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 430px);
@@ -559,6 +577,7 @@ tr:last-child td {
   #app,
   #message,
   #sheet button,
+  #sheet .consumo,
   #login {
     display: none !important;
   }

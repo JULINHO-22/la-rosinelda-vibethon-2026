@@ -76,17 +76,39 @@ test("Turso y API de tienda", async (t) => {
     assert.deepEqual(a, c);
     assert.equal(await stock(), initial - 6);
     const bill = await api("invoice&number=1", null, caja);
+    assert.equal(bill.customer, "Consumidor final");
+    assert.equal(bill.subtotal, 900);
+    assert.equal(bill.discount, 25);
     assert.equal(bill.tax, 131);
     assert.equal(bill.total, 1006);
     assert.equal(bill.lines[0].qty, 2);
+    assert.deepEqual(Object.fromEntries(bill.consumption.map((s) => [s.supply, s.quantity])), {
+      helado: 6,
+      fruta: 240,
+      fresa: 50,
+    });
     assert.equal((await panel()).payments[0].amount, 1006);
     await api("checkout", { ...b, total: 0 }, caja, 409);
   });
   await t.test("anulación única y stock restaurado", async () => {
+    const original = (await panel()).products.find((p) => p.id === "copa-rosinelda");
+    const recipe = (await panel()).recipes
+      .filter((r) => r.product === original.id)
+      .map((r) => ({ id: r.supply, qty: r.qty }));
+    await api("product", { ...original, recipe: [{ id: "hielo", qty: 10 }] }, admin);
+    const consumedBeforeVoid = (await panel()).supplies;
     await api("void", { number: 1, reason: "Prueba" }, admin);
     await api("void", { number: 1, reason: "Otra vez" }, admin, 409);
     assert.equal(await stock(), initial);
     assert.deepEqual((await panel()).payments, []);
+    const bill = await api("invoice&number=1", null, caja);
+    const restored = (await panel()).supplies;
+    for (const used of bill.consumption) {
+      const before = consumedBeforeVoid.find((s) => s.id === used.supply).stock;
+      assert.equal(restored.find((s) => s.id === used.supply).stock - before, used.quantity);
+    }
+    assert.equal(bill.reason, "Prueba");
+    await api("product", { ...original, recipe }, admin);
   });
   await t.test("última porción, pago en efectivo, reingreso y transferencia", async () => {
     await useDb((db) => db.run("UPDATE supplies SET stock=6 WHERE id='helado'"), true);
@@ -102,6 +124,9 @@ test("Turso y API de tienda", async (t) => {
     await api("stock", { id: "helado", qty: 12, minimum: 5 }, admin);
     const r = await api("checkout", sale({ method: "Transferencia", reference: "DEMO-999" }), caja);
     assert.equal(r.number, 3);
+    const cash = await api("invoice&number=2", null, caja);
+    assert.equal(cash.cash - cash.total, 94);
+    assert.equal((await api("invoice&number=3", null, caja)).reference, "DEMO-999");
     assert.equal(await stock(), 6);
     assert.equal((await panel()).top[0].qty, 4);
   });
@@ -121,5 +146,59 @@ test("Turso y API de tienda", async (t) => {
     assert.equal((await api("catalog")).promos[0].title, "Especial");
     await api("vat", { vat: 12 }, admin);
     assert.equal((await panel()).vat, 12);
+  });
+  await t.test(
+    "el ranking conserva el producto renombrado y el comprobante conserva el nombre de venta",
+    async () => {
+      const p = (await panel()).products.find((p) => p.id === "copa-rosinelda");
+      await api(
+        "product",
+        { ...p, title: "Copa de temporada", active: true, recipe: [{ id: "fruta", qty: 1 }] },
+        admin,
+      );
+      const result = await api(
+        "checkout",
+        sale({
+          items: [{ id: p.id, price: 500, qty: 1 }],
+          discount: 0,
+          total: 560,
+        }),
+        caja,
+      );
+      const top = (await panel()).top;
+      assert.equal(top.length, 1);
+      assert.equal(top[0].qty, 5);
+      assert.equal(top[0].title, "Copa de temporada");
+      assert.equal((await api("invoice&number=2", null, caja)).lines[0].title, "Copa Rosinelda");
+      assert.equal(
+        (await api("invoice&number=" + result.number, null, caja)).lines[0].title,
+        "Copa de temporada",
+      );
+    },
+  );
+  await t.test("consulta un comprobante y movimientos anteriores a los últimos cien", async () => {
+    const p = (await panel()).products.find((p) => p.id === "copa-rosinelda");
+    const body = () => sale({ items: [{ id: p.id, price: p.price, qty: 1 }], discount: 0, total: 560 });
+    for (let n = 0; n < 101; n++) await api("checkout", body(), caja);
+    const first = await panel();
+    assert.equal(first.invoices.length, 100);
+    assert.ok(first.invoices.every((i) => i.number > 1));
+    assert.equal((await api("invoice&number=1", null, caja)).total, 1006);
+    assert.equal(first.moves.length, 100);
+    assert.equal(first.hasEarlierMoves, true);
+    await api("checkout", body(), caja);
+    const next = await api("movements&before=" + first.moves.at(-1).id, null, caja);
+    assert.equal(next.hasEarlierMoves, false);
+    assert.ok(next.moves.length > 0 && next.moves[0].id < first.moves.at(-1).id);
+    const observed = [...first.moves, ...next.moves].map((m) => m.id);
+    const snapshot = await useDb((db) =>
+      db.all("SELECT id FROM movements WHERE id<=? ORDER BY id DESC", first.moves[0].id),
+    );
+    assert.deepEqual(
+      observed,
+      snapshot.map((m) => m.id),
+    );
+    await api("movements&before=invalid", null, caja, 400);
+    await api("movements&before=1", null, "", 401);
   });
 });

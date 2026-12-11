@@ -6,6 +6,7 @@ let data,
   basket = new Map(),
   discount = "0",
   inFlight = false,
+  refreshVersion = 0,
   retry = null;
 const view = $("#view"),
   sheet = $("#sheet"),
@@ -49,9 +50,7 @@ function message(text) {
 }
 function report(err) {
   if (err.status === 401) {
-    sheet.close();
-    $("#app").hidden = true;
-    $("#login").hidden = false;
+    login();
   }
   message(err.message || "Revisa la conexión y vuelve a intentarlo.");
 }
@@ -85,6 +84,7 @@ sheet.oncancel = (ev) => {
   if (inFlight) ev.preventDefault();
 };
 function login() {
+  refreshVersion++;
   sheet.close();
   $("#login").hidden = false;
   $("#app").hidden = true;
@@ -114,7 +114,10 @@ $("#logout").onclick = async () => {
   }
 };
 async function refresh() {
-  data = await api("panel");
+  const version = ++refreshVersion;
+  const panel = await api("panel");
+  if (version !== refreshVersion) return;
+  data = panel;
   $("#login").hidden = true;
   $("#app").hidden = false;
   $("#who").textContent = admin() ? "Administrador" : "Cajero";
@@ -124,7 +127,7 @@ async function refresh() {
 async function save(op, body) {
   await api(op, body);
   sheet.close();
-  if (["product", "promo", "vat"].includes(op)) channel?.postMessage("actualizar");
+  channel?.postMessage(["product", "promo", "vat"].includes(op) ? "actualizar" : "inventario");
   await refresh();
   message("Cambios guardados");
 }
@@ -192,27 +195,41 @@ function cart() {
 }
 function updateTotal() {
   const t = totals();
-  const valid = t.total > 0 && t.discount >= 0;
+  const missing = shortage(basket);
+  const valid = t.total > 0 && t.discount >= 0 && !missing;
   $("#numbers").innerHTML =
     `<p class="row">Subtotal <b>${money(t.subtotal)}</b></p><p class="row">IVA (${data.vat} %) <b>${money(Math.max(0, t.tax))}</b></p><p class="row amount">Total <b>${money(Math.max(0, t.total))}</b></p>`;
   const charge = $("[data-action=charge]");
   charge.disabled = !valid;
-  charge.textContent = valid ? "Cobrar " + money(t.total) : basket.size ? "Revisa el descuento" : "Cobrar";
+  charge.textContent = valid
+    ? "Cobrar " + money(t.total)
+    : missing
+      ? "Stock insuficiente"
+      : basket.size
+        ? "Revisa el descuento"
+        : "Cobrar";
+  if (missing)
+    $("#numbers").insertAdjacentHTML(
+      "beforeend",
+      `<p class="status warn">Falta ${e(missing.title.toLowerCase())}. Reduce la cantidad del pedido.</p>`,
+    );
   $("#jump").hidden = !basket.size;
   $("#jump").textContent = "Ver pedido · " + money(Math.max(0, t.total));
+}
+function shortage(quantities) {
+  const needed = new Map();
+  for (const { product, supply: id, qty } of data.recipes) {
+    if (!quantities.has(product)) continue;
+    needed.set(id, (needed.get(id) || 0) + qty * quantities.get(product));
+  }
+  return data.supplies.find((s) => (needed.get(s.id) || 0) > s.stock);
 }
 function change(id, d) {
   const next = (basket.get(id) || 0) + d;
   if (next > 99) return message("Máximo de 99 unidades.");
   if (d > 0) {
-    for (const r of data.recipes.filter((s) => s.product === id)) {
-      const required =
-        data.recipes
-          .filter((t) => t.supply === r.supply)
-          .reduce((n, t) => n + (basket.get(t.product) || 0) * t.qty, 0) + r.qty;
-      if (required > supply(r.supply).stock)
-        return message("No hay suficiente " + supply(r.supply).title.toLowerCase() + ".");
-    }
+    const missing = shortage(new Map(basket).set(id, next));
+    if (missing) return message("No hay suficiente " + missing.title.toLowerCase() + ".");
   }
   if (next > 0) basket.set(id, next);
   else basket.delete(id);
@@ -231,7 +248,17 @@ function charge() {
       if (b.method === "Efectivo") b.cash = cents(fields.cash);
       const fingerprint = JSON.stringify(b);
       if (retry?.fingerprint !== fingerprint) retry = { fingerprint, id: crypto.randomUUID() };
-      const result = await api("checkout", { ...b, id: retry.id });
+      let result;
+      try {
+        result = await api("checkout", { ...b, id: retry.id });
+      } catch (err) {
+        if (err.status !== 409) throw err;
+        retry = null;
+        sheet.close();
+        await refresh();
+        message(err.message + " Revisa el pedido actualizado.");
+        return;
+      }
       retry = null;
       if (result.status === "rejected") {
         message("Pago rechazado y registrado. El pedido sigue abierto.");
@@ -240,6 +267,7 @@ function charge() {
       basket.clear();
       discount = "0";
       sheet.close();
+      channel?.postMessage("inventario");
       await refresh();
       await showInvoice(result.number);
     },
@@ -300,6 +328,7 @@ function dashboard() {
 function bills() {
   view.innerHTML =
     heading("Comprobantes", act("refresh", "", "Actualizar")) +
+    '<form class="buscar-factura"><label>Número de comprobante<input name="number" type="number" inputmode="numeric" min="1" step="1" required placeholder="000001"></label><button class="soft" type="submit">Buscar comprobante</button></form>' +
     rows(
       ["N.º", "Fecha", "Cliente", "Pago", "Total", "Estado", ""],
       data.invoices.map(
@@ -315,6 +344,15 @@ function bills() {
           `<tr><td>${stamp(p.created)}</td><td>${e(p.username)}</td><td>${p.method}</td><td>${money(p.amount)}</td><td>${p.status === "approved" ? status("Aprobado") : status("Rechazado", false)}</td></tr>`,
       ),
     );
+  $(".buscar-factura").onsubmit = async (event) => {
+    event.preventDefault();
+    const number = event.currentTarget.elements.number.valueAsNumber;
+    try {
+      await showInvoice(number);
+    } catch (err) {
+      report(err);
+    }
+  };
 }
 async function showInvoice(number) {
   const i = await api("invoice&number=" + Number(number));
@@ -336,6 +374,11 @@ async function showInvoice(number) {
  ${i.cash != null ? `<p>Recibido ${money(i.cash)} · Vuelto ${money(i.cash - i.total)}</p>` : ""}
  ${i.method === "Transferencia" ? `<p>Referencia ${e(i.reference)}</p>` : ""}
  ${i.voided ? `<p>Anulado el ${stamp(i.voided)} por ${e(i.voided_by)} · ${e(i.reason)}</p>` : ""}
+ <details class="consumo"><summary>${i.voided ? "Insumos devueltos al inventario" : "Insumos descontados del inventario"}</summary>
+ ${rows(
+   ["Insumo", "Cantidad"],
+   i.consumption.map((s) => `<tr><td>${e(s.title)}</td><td>${s.quantity} ${e(s.unit)}</td></tr>`),
+ )}</details>
  <div class="row">${act("print", "", "Imprimir", "solid")}${!i.voided && admin() ? act("void", i.number, "Anular") : ""}</div>`,
   );
 }
@@ -349,14 +392,15 @@ function inventory() {
           `<tr><td>${e(s.title)}</td><td>${s.stock} ${s.unit}</td><td>${s.minimum} ${s.unit}</td><td>${s.stock <= s.minimum ? status("Reponer", false) : status("Disponible")}</td><td>${admin() ? act("stock", s.id, "Ingresar / mínimo") : ""}</td></tr>`,
       ),
     ) +
-    "<h3>Últimos movimientos</h3>" +
+    "<h3>Historial de movimientos</h3>" +
     rows(
       ["Fecha", "Insumo", "Cambio", "Motivo", "Usuario"],
       data.moves.map(
         (m) =>
           `<tr><td>${stamp(m.created)}</td><td>${e(supply(m.supply).title)}</td><td>${m.qty > 0 ? "+" : ""}${m.qty}</td><td>${m.kind}</td><td>${m.username}</td></tr>`,
       ),
-    );
+    ) +
+    (data.hasEarlierMoves ? act("earlier", "", "Ver movimientos anteriores") : "");
 }
 function catalog() {
   view.innerHTML =
@@ -472,6 +516,22 @@ document.addEventListener("click", async (event) => {
       case "refresh":
         await refresh();
         break;
+      case "earlier": {
+        b.disabled = true;
+        const snapshot = data;
+        const before = data.moves.at(-1).id;
+        try {
+          const history = await api("movements&before=" + before);
+          if (data === snapshot && tab === "Inventario") {
+            data.moves.push(...history.moves);
+            data.hasEarlierMoves = history.hasEarlierMoves;
+            inventory();
+          }
+        } finally {
+          b.disabled = false;
+        }
+        break;
+      }
       case "invoice":
         await showInvoice(id);
         break;
@@ -516,6 +576,9 @@ if (channel)
   channel.onmessage = () => {
     if (data && !sheet.open) refresh().catch(report);
   };
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && data && !sheet.open && !inFlight) refresh().catch(report);
+});
 addEventListener("pageshow", (ev) => {
   if (ev.persisted) location.reload();
 });
