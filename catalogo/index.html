@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es-EC">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffc4d6" />
+    <meta
+      name="description"
+      content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Guarda tus favoritos y mira el Banana Split en movimiento."
+    />
+    <title>Rosinelda · Heladería en Ibarra</title>
+    <link rel="icon" href="assets/icono.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fredoka-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="catalogo.css" />
+    <script defer src="catalogo.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path
+          d="M20.6 5.5a5.5 5.5 0 0 0-7.8 0l-.8.9-.9-.9a5.5 5.5 0 1 0-7.8 7.8l8.7 8.1 8.6-8.1a5.5 5.5 0 0 0 0-7.8Z"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
+      <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
+      <symbol id="rays" viewBox="0 0 48 60"><path d="M7 30h22M15 7l18 10m-18 36 18-10" /></symbol>
+    </svg>
+    <main>
+      <section class="hero" id="inicio" aria-label="Copas destacadas" aria-roledescription="carrusel">
+        <header class="wrap">
+          <a class="brand" href="#inicio"
+            >Rosinelda<svg aria-hidden="true" viewBox="0 0 160 22">
+              <path d="M5 1C19 41 108 -10 154 12Q161 16 155 20C129 4 23 48 5 1" /></svg
+          ></a>
+          <nav id="nav" aria-label="Principal">
+            <a href="#inicio" aria-current="location">Inicio</a>
+            <a href="#carta">Catálogo</a>
+            <a href="#video">En video</a>
+          </nav>
+          <button class="pill favorites" aria-haspopup="dialog">
+            <svg class="icon" aria-hidden="true"><use href="#heart" /></svg> Favoritos<span
+              id="total"
+              hidden
+            ></span>
+          </button>
+          <button class="menu circle" aria-label="Abrir menú" aria-controls="nav" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+          </button>
+        </header>
+        <div class="showcase wrap">
+          <div class="description" aria-live="polite" aria-atomic="true">
+            <h1>Copa <span>Rosinelda</span></h1>
+            <p>Tres bolas de helado sobre fruta fresca, con una frutilla en la cima.</p>
+          </div>
+          <div class="art">
+            <button class="featured" aria-label="Ver ficha de Copa Rosinelda" aria-haspopup="dialog">
+              <img
+                src="assets/portada-rosinelda.webp"
+                alt=""
+                fetchpriority="high"
+                width="1254"
+                height="1254"
+              />
+            </button>
+            <svg class="doodles" aria-hidden="true" viewBox="0 0 600 600">
+              <path
+                d="M182 94q-16-6-34-5m40-12-29-24m44 13-13-34M391 103c-7-42-6-58 6-55 9 2 9 14 8 23 22-27 39-9 14 10Z M394 439q25-13 35-39m-17 45q15-7 23-23"
+              />
+            </svg>
+          </div>
+          <div class="actions">
+            <a class="pill primary" href="#carta"
+              >Ver catálogo <svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+            <div class="switcher">
+              <button class="circle prev" aria-label="Copa anterior">
+                <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg>
+              </button>
+              <div class="dots">
+                <button aria-label="Mostrar Copa Rosinelda" aria-pressed="true"></button>
+                <button aria-label="Mostrar Copa Tropical" aria-pressed="false"></button>
+                <button aria-label="Mostrar Copa Amor" aria-pressed="false"></button>
+              </div>
+              <button class="circle next" aria-label="Siguiente copa">
+                <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <svg class="wave" aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none">
+          <path
+            d="M0 50 C110 2 169 86 321 58 S543 -11 699 14 S941 100 1120 58 S1310 -1 1440 47 V80H0Z"
+          />
+        </svg>
+      </section>
+
+      <section class="catalog wrap" id="carta" aria-labelledby="catalog-title">
+        <h2 id="catalog-title">
+          <svg aria-hidden="true"><use href="#rays" /></svg>Nuestro catálogo<svg aria-hidden="true">
+            <use href="#rays" />
+          </svg>
+        </h2>
+        <div class="filters" role="group" aria-label="Categorías">
+          <button data-filter="todos" aria-pressed="true">Todos</button>
+          <button data-filter="copas" aria-pressed="false">Copas</button>
+          <button data-filter="helados" aria-pressed="false">Helados</button>
+          <button data-filter="bebidas" aria-pressed="false">Bebidas</button>
+        </div>
+        <ul class="products"></ul>
+        <p class="sr-only" role="status"></p>
+      </section>
+
+      <section class="cinema" aria-labelledby="film-title">
+        <svg class="wave" aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none">
+          <path d="M0 29 Q83 -2 202 35 T422 40 T697 23 T1011 50 T1270 25 Q1343 8 1440 38 V0H0Z" />
+        </svg>
+        <div id="video">
+          <div class="stage wrap">
+            <div class="film-text">
+              <h2 id="film-title">Banana <span>Split</span></h2>
+              <p id="hint">Baja para avanzar y sube para retroceder.</p>
+              <svg viewBox="0 0 176 70" aria-hidden="true">
+                <path d="M4 19c30 36 100 36 86-5C79-15 39 33 81 50c24 12 58 2 84-13m-21-5 23 4-9 22" />
+              </svg>
+            </div>
+            <div class="player">
+              <video
+                muted
+                playsinline
+                preload="none"
+                poster="assets/banana-inicio.webp"
+                aria-label="Vista desde arriba del Banana Split mientras gira la bandeja"
+                aria-describedby="hint"
+              ></video>
+              <div class="controls">
+                <button class="play" aria-label="Reproducir video">
+                  <svg class="icon" aria-hidden="true"><path d="M6 3v18l15-9z" /></svg>
+                </button>
+                <input aria-label="Posición del video" type="range" min="0" max="1000" value="0" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a class="brand" href="#inicio">Rosinelda</a>
+        <p>Ibarra, Ecuador · Desde 1988</p>
+        <a href="#inicio" class="circle" aria-label="Volver al inicio"
+          ><svg class="icon up" aria-hidden="true"><use href="#arrow" /></svg
+        ></a>
+      </div>
+    </footer>
+
+    <dialog id="saved" aria-labelledby="saved-title">
+      <button class="close circle" aria-label="Cerrar favoritos" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
+      </button>
+      <h2 id="saved-title">Favoritos</h2>
+      <ul></ul>
+      <div class="empty">
+        <p>Guarda tus antojos con el corazón de cada foto.</p>
+        <a class="pill primary" href="#carta">Ver catálogo</a>
+      </div>
+    </dialog>
+    <dialog id="detail" aria-labelledby="name">
+      <button class="close circle" aria-label="Cerrar ficha" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
+      </button>
+      <img alt="" />
+      <div class="info">
+        <h2 id="name"></h2>
+        <p></p>
+        <button class="pill primary save">
+          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg><span></span>
+        </button>
+      </div>
+    </dialog>
+    <template id="item"
+      ><li>
+        <button class="open" aria-haspopup="dialog">
+          <span class="photo"><img alt="" loading="lazy" width="1280" height="719" /></span
+          ><span class="label"
+            ><span></span><svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+          ></span>
+        </button>
+        <button class="circle save">
+          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg>
+        </button></li
+    ></template>
+  </body>
+</html>

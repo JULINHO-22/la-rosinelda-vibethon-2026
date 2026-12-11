@@ -1,0 +1,59 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL(".", import.meta.url));
+const port = Number(process.argv[2] ?? 4173);
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
+  ".mp4": "video/mp4",
+};
+
+const server = createServer(async (request, response) => {
+  try {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      response.writeHead(405, { Allow: "GET, HEAD" }).end();
+      return;
+    }
+
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const file = resolve(root, `.${pathname === "/" ? "/index.html" : pathname}`);
+    const type = types[extname(file)];
+    if (!file.startsWith(resolve(root) + sep) || !type) {
+      response.writeHead(404).end();
+      return;
+    }
+
+    const { size } = await stat(file);
+    const match = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+    const suffix = match?.[1] === "" && match[2] !== "";
+    const start = suffix ? Math.max(0, size - Number(match[2])) : Number(match?.[1] || 0);
+    const end = suffix ? size - 1 : Math.min(size - 1, Number(match?.[2] || size - 1));
+    if (request.headers.range && (!match || start > end || start >= size || (!match[1] && !match[2]))) {
+      response.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+      return;
+    }
+    const headers = { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": end - start + 1 };
+    if (match) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+    response.writeHead(match ? 206 : 200, headers);
+    if (request.method === "HEAD") {
+      response.end();
+      return;
+    }
+    const stream = createReadStream(file, { start, end });
+    stream.on("error", () => response.destroy());
+    response.on("close", () => stream.destroy());
+    stream.pipe(response);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+
+server.listen(port, "127.0.0.1", () => console.log(`Catálogo de Rosinelda en http://127.0.0.1:${port}/`));
