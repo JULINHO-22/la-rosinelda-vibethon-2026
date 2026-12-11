@@ -3,6 +3,7 @@ import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import handler from "../api/tienda.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number(process.argv[2] ?? 4173);
@@ -13,18 +14,25 @@ const types = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".webp": "image/webp",
+  ".png": "image/png",
   ".mp4": "video/mp4",
 };
 
 const server = createServer(async (request, response) => {
   try {
+    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    if (pathname === "/api/tienda") return await handler(request, response);
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
 
-    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    const file = resolve(root, `.${pathname === "/" ? "/index.html" : pathname}`);
+    const page = ["/", "/catalogo", "/promociones", "/videos", "/visitanos"].includes(pathname)
+      ? "/index.html"
+      : pathname === "/gestion"
+        ? "/gestion.html"
+        : pathname;
+    const file = resolve(root, `.${page}`);
     const type = types[extname(file)];
     if (!file.startsWith(resolve(root) + sep) || !type) {
       response.writeHead(404).end();
@@ -40,7 +48,11 @@ const server = createServer(async (request, response) => {
       response.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
       return;
     }
-    const headers = { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": end - start + 1 };
+    const headers = {
+      "Content-Type": type,
+      "Accept-Ranges": "bytes",
+      "Content-Length": end - start + 1,
+    };
     if (match) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
     response.writeHead(match ? 206 : 200, headers);
     if (request.method === "HEAD") {
@@ -56,4 +68,6 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => console.log(`Catálogo de Rosinelda en http://127.0.0.1:${port}/`));
+server.listen(port, "127.0.0.1", () =>
+  console.log(`Catálogo de Rosinelda en http://127.0.0.1:${port}/`),
+);

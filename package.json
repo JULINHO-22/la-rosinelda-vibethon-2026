@@ -1,0 +1,20 @@
+{
+  "name": "rosinelda-vibethon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env catalogo/servir.mjs 4174",
+    "seed": "node --env-file-if-exists=.env scripts/seed.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "media": "node --env-file-if-exists=.env scripts/media.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@tursodatabase/database": "^0.8.4",
+    "@tursodatabase/serverless": "^1.4.1",
+    "@vercel/blob": "^2.9.0"
+  }
+}
