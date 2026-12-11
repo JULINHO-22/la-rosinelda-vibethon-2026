@@ -146,12 +146,17 @@ body[data-view="catalogo"] main::after {
   .catalog .page-heading h2 {
     max-width: 9ch;
   }
+  .catalog .page-heading p {
+    max-width: 23ch;
+    color: var(--blanco);
+    text-shadow: 0 1px 4px rgb(44 24 12 / 0.85);
+  }
   .catalog .page-heading .search {
     width: 100%;
   }
   .catalog-scene {
     inset: 0 0 0 20%;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 78%);
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.28) 30%, #000 84%);
   }
 }
 .catalog .products {
