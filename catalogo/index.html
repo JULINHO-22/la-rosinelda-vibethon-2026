@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#BB1F34" />
     <meta
       name="description"
       content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Guarda tus favoritos y explora sus videos de producto."
@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="/marca.css" />
     <link rel="stylesheet" href="/catalogo.css" />
     <link rel="stylesheet" href="/sitio.css" />
+    <link rel="stylesheet" href="/carta.css" />
+    <link rel="stylesheet" href="/portada.css" />
     <script type="module" src="/catalogo.js"></script>
   </head>
   <body>
@@ -32,8 +34,8 @@
           ><img src="/assets/rosinelda_logo_Color.svg" width="90" height="94" alt="Rosinelda desde 1988"
         /></a>
         <nav id="nav" aria-label="Principal">
-          <a href="/">Inicio</a><a href="/catalogo">Catálogo</a><a href="/videos">Videos</a
-          ><a href="/promociones">Promociones</a><a href="/visitanos">Visítanos</a>
+          <a href="/">Inicio</a><a href="/catalogo">Catálogo</a><a href="/promociones">Promociones</a
+          ><a href="/visitanos">Visítanos</a>
         </nav>
         <button class="pill favorites" aria-haspopup="dialog">
           <svg class="icon" aria-hidden="true"><use href="#heart" /></svg> Favoritos<span
@@ -48,51 +50,45 @@
     </div>
     <main>
       <div id="loading" role="status">Preparando la carta…</div>
-      <section
-        hidden
-        class="hero"
-        data-page="/"
-        aria-label="Copas destacadas"
-        aria-roledescription="carrusel"
-      >
-        <div class="showcase wrap">
-          <div class="description" aria-live="polite" aria-atomic="true">
+      <section class="cover" hidden data-page="/" aria-label="Las copas de la casa">
+        <div class="cover-layout wrap">
+          <div class="cover-title">
+            <p>Las copas de la casa</p>
             <h1></h1>
-            <p></p>
           </div>
-          <div class="art">
-            <button class="featured" aria-label="Ver ficha" aria-haspopup="dialog">
-              <img alt="" fetchpriority="high" />
-            </button>
-            <svg class="doodles" aria-hidden="true" viewBox="0 0 600 600">
-              <path
-                d="M182 94q-16-6-34-5m40-12-29-24m44 13-13-34M391 103c-7-42-6-58 6-55 9 2 9 14 8 23 22-27 39-9 14 10Z M394 439q25-13 35-39m-17 45q15-7 23-23"
+          <div class="cover-stage">
+            <video muted loop playsinline preload="none" aria-label="Video de la copa destacada"></video>
+            <div class="cover-controls">
+              <button class="cover-toggle" type="button" aria-label="Reproducir video">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+                <span>Reproducir</span>
+              </button>
+              <input
+                class="cover-progress"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                aria-label="Posición del video de portada"
               />
-            </svg>
-          </div>
-          <div class="actions">
-            <a class="pill primary" href="/catalogo"
-              >Ver catálogo <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
-            ></a>
-            <div class="switcher">
-              <button class="circle prev" aria-label="Copa anterior">
-                <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg>
-              </button>
-              <div class="dots"></div>
-              <button class="circle next" aria-label="Siguiente copa">
-                <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg>
-              </button>
             </div>
           </div>
+          <div class="cover-details">
+            <p class="cover-description"></p>
+            <div class="cover-actions">
+              <a class="pill primary" href="/catalogo"
+                >Explorar la carta <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
+              <a class="cover-link" href="/catalogo">Ver esta copa</a>
+            </div>
+          </div>
+          <div class="cover-choices" role="group" aria-label="Elige una copa"></div>
         </div>
-        <svg class="wave" aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none">
-          <path d="M0 50 C110 2 169 86 321 58 S543 -11 699 14 S941 100 1120 58 S1310 -1 1440 47 V80H0Z" />
-        </svg>
       </section>
       <section hidden class="catalog wrap page" data-page="/catalogo">
         <div class="page-heading">
           <div>
-            <h2>Nuestro catálogo</h2>
+            <h2>La carta de Rosinelda</h2>
             <p>Precios de demostración antes de IVA.</p>
           </div>
           <label class="search"
@@ -106,42 +102,6 @@
         <ul class="products"></ul>
         <p class="no-results" hidden>Sin resultados. Prueba con otra categoría o cambia la búsqueda.</p>
         <p class="sr-only" role="status"></p>
-      </section>
-
-      <section hidden class="wrap page reel" data-page="/videos">
-        <div class="screen">
-          <div class="player">
-            <video muted playsinline preload="metadata" aria-label="Video de producto"></video>
-            <button class="big-play" aria-label="Reproducir desde el inicio">
-              <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>
-            </button>
-            <div class="controls">
-              <button class="play" aria-label="Reproducir video">
-                <svg class="icon" aria-hidden="true"><path d="M6 3v18l15-9z" /></svg>
-              </button>
-              <input aria-label="Posición del video" type="range" min="0" max="1000" value="0" />
-            </div>
-          </div>
-          <div class="film-info">
-            <span id="position"></span>
-            <h2></h2>
-            <p></p>
-            <button class="pill primary see">Ver producto</button>
-            <div class="film-nav">
-              <button class="circle prev" aria-label="Video anterior">
-                <svg class="icon"><use href="#arrow" /></svg></button
-              ><button class="circle next" aria-label="Siguiente video">
-                <svg class="icon"><use href="#arrow" /></svg>
-              </button>
-            </div>
-            <small class="scrub-tip">Sobre el video, usa la rueda para avanzar o retroceder.</small>
-          </div>
-        </div>
-        <div class="strip-title">
-          <h3>Más en video</h3>
-          <span>Elige una toma para verla</span>
-        </div>
-        <div class="strip" aria-label="Galería de productos"></div>
       </section>
 
       <section hidden class="wrap page specials" data-page="/promociones">
@@ -223,22 +183,36 @@
       <button class="close circle" aria-label="Cerrar ficha" autofocus>
         <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
       </button>
-      <img alt="" />
-      <div class="angles"></div>
+      <div class="detail-stage">
+        <img class="detail-photo" alt="" />
+        <div class="film-slot" hidden></div>
+      </div>
+      <div class="angles" role="group" aria-label="Fotos y video del producto"></div>
       <div class="info">
         <small id="family"></small>
         <h2 id="name"></h2>
         <p></p>
         <button class="pill primary save">
-          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg><span></span></button
-        ><a id="watch">Ver video</a>
+          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg><span></span>
+        </button>
       </div>
     </dialog>
     <template id="item"
       ><li>
+        <div class="card-art">
+          <button class="photo-open" aria-haspopup="dialog">
+            <span class="photo"><img alt="" loading="lazy" width="1280" height="719" /></span>
+          </button>
+          <div class="film-slot" hidden></div>
+          <button class="card-movie" hidden aria-pressed="false">
+            <svg class="clip-icon" aria-hidden="true" viewBox="0 0 18 18">
+              <path d="M5 3.4a.8.8 0 0 1 1.2-.7l9 5.6a.8.8 0 0 1 0 1.4l-9 5.6a.8.8 0 0 1-1.2-.7z" />
+            </svg>
+            <span>Video</span>
+          </button>
+        </div>
         <button class="open" aria-haspopup="dialog">
-          <span class="photo"><img alt="" loading="lazy" width="1280" height="719" /></span
-          ><span class="label"
+          <span class="label"
             ><span></span><svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
           ></span>
         </button>

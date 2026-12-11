@@ -1,0 +1,163 @@
+.catalog .products {
+  gap: clamp(15px, 2.3vw, 34px) clamp(12px, 1.7vw, 26px);
+}
+.products > li {
+  background: var(--vainilla);
+  color: var(--cacao);
+  border-radius: 21px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--cacao) 20%, transparent);
+}
+.card-art {
+  position: relative;
+}
+.photo-open {
+  display: block;
+  width: 100%;
+}
+.products .card-art {
+  border-radius: 21px 21px 0 0;
+  overflow: hidden;
+  background: var(--cacao);
+  aspect-ratio: 1.26;
+}
+.products .photo,
+.products .photo img,
+.products .photo-open,
+.products .film-slot,
+.products .film-slot video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  display: block;
+  border-radius: 0;
+  object-fit: cover;
+}
+.products .film-slot video {
+  object-fit: contain;
+}
+.products .open {
+  display: block;
+  padding: 0 13px 14px;
+}
+.card-movie,
+.angle-film {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 15px;
+  border-radius: 25px;
+}
+.card-movie {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 0 13px;
+  color: var(--blanco);
+  background: rgb(65 32 13 / 0.93);
+}
+.clip-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.card-movie[aria-pressed="true"] {
+  color: var(--cacao);
+  background: var(--amarillo);
+}
+.card-movie[aria-pressed="true"] .clip-icon {
+  display: none;
+}
+.products li .save {
+  background: var(--vainilla);
+  top: 8px;
+  right: 8px;
+}
+#detail {
+  background: var(--vainilla);
+}
+#detail .close {
+  z-index: 1;
+}
+.detail-stage {
+  background: var(--cacao);
+  position: relative;
+}
+.detail-photo,
+.detail-stage video {
+  display: block;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  width: 100%;
+  max-height: 45svh;
+}
+.detail-photo {
+  object-fit: cover;
+}
+.angles {
+  flex-wrap: wrap;
+}
+.angles .angle-film {
+  background: var(--cacao);
+  color: var(--blanco);
+  width: max-content;
+  min-width: 68px;
+  padding: 5px 9px;
+}
+.angles .angle-film[aria-pressed="true"] {
+  background: var(--cereza);
+}
+.film-error {
+  display: grid;
+  place-items: center;
+  padding: 1em;
+  height: 100%;
+  color: white;
+}
+#saved {
+  background: var(--vainilla);
+}
+#saved li {
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+}
+#saved .photo {
+  width: 100%;
+}
+#saved .card-movie {
+  display: none;
+}
+#saved .open .icon {
+  display: none;
+}
+#saved .photo img {
+  aspect-ratio: 1.25;
+}
+@media (max-width: 700px) {
+  .products .card-art {
+    aspect-ratio: 1;
+  }
+  .products .open {
+    padding: 0 8px 11px;
+  }
+  .card-movie {
+    padding-inline: 9px;
+    left: 4px;
+    top: 4px;
+    font-size: 14px;
+  }
+  .products li .save {
+    right: 4px;
+    top: 4px;
+  }
+}
+
+.page-heading p {
+  color: var(--cacao);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film-slot video {
+    touch-action: pinch-zoom;
+  }
+}

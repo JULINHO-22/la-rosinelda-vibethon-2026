@@ -1,3 +1,5 @@
+import { copasConMontaje } from "../catalogo/portadas-medios.js";
+
 // Recursos que se usan también antes de iniciar sesión o fuera de una ficha.
 export const mediaFijos = [
   "rosinelda_logo_Color.svg",
@@ -5,6 +7,7 @@ export const mediaFijos = [
   "placer.webp",
   "crepes.webp",
   "desayuno.webp",
+  ...copasConMontaje.flatMap((id) => ["inicio-" + id + ".mp4", "inicio-" + id + ".webp"]),
 ];
 
 export async function archivosDeMarcaYCarta(db) {

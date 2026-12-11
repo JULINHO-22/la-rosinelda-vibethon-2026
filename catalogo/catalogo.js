@@ -1,7 +1,15 @@
+import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
+import { iniciarPortada } from "./portada.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-if (location.pathname === "/" && ["#carta", "#video"].includes(location.hash))
-  history.replaceState({}, "", location.hash === "#carta" ? "/catalogo" : "/videos");
+if (
+  location.pathname === "/videos" ||
+  (location.pathname === "/" && ["#carta", "#video"].includes(location.hash))
+) {
+  const params = new URLSearchParams(location.search);
+  if (params.has("producto") && location.pathname === "/videos") params.set("medio", "video");
+  history.replaceState(null, "", "/catalogo" + (params.size ? "?" + params : ""));
+}
 const path = location.pathname;
 const title = $('nav a[href="' + path + '"]');
 title?.setAttribute("aria-current", "page");
@@ -73,13 +81,73 @@ if (data) {
       ($(".save", saved) || $(".close", saved)).focus();
     }
   }
-  function openProduct(product) {
-    $("img", detail).src = src(product.image);
+  let activeFilm;
+  function stopFilm() {
+    if (!activeFilm) return;
+    const { video, slot, reset } = activeFilm;
+    activeFilm = null;
+    video.onerror = null;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    slot.replaceChildren();
+    slot.hidden = true;
+    reset();
+  }
+  function showFilm(product, slot, reset, play = true) {
+    stopFilm();
+    const video = document.createElement("video");
+    video.controls = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.poster = src(product.image);
+    video.setAttribute("aria-label", "Video de " + product.title);
+    activarRecorrido(
+      video,
+      reduced,
+      () => video.currentTime / video.duration,
+      (fraction) => {
+        video.pause();
+        video.currentTime = Math.max(0, Math.min(1, fraction)) * Math.max(0, video.duration - 0.035);
+      },
+    );
+    activeFilm = { video, slot, reset };
+    video.onerror = () => {
+      const error = document.createElement("span");
+      error.className = "film-error";
+      error.setAttribute("role", "status");
+      error.textContent = "El video no se pudo cargar.";
+      slot.replaceChildren(error);
+    };
+    slot.hidden = false;
+    slot.replaceChildren(video);
+    video.src = src(product.clip);
+    if (play)
+      video.play().catch(() => {
+        /* Los controles nativos permiten iniciar la reproducción. */
+      });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) activeFilm?.video.pause();
+  });
+  window.addEventListener("pagehide", stopFilm);
+
+  function openProduct(product, showVideo = false) {
+    stopFilm();
+    const photo = $(".detail-photo", detail);
+    const slot = $(".film-slot", detail);
     const angles = $(".angles", detail);
+    photo.src = src(product.image);
+    photo.alt = product.title;
     angles.replaceChildren();
-    angles.hidden = !product.photos?.length;
+    angles.hidden = !product.photos?.length && !product.clip;
+    let selectVideo;
+    function markSelected(button) {
+      for (const item of angles.children) item.setAttribute("aria-pressed", String(item === button));
+    }
     if (!angles.hidden) {
-      for (const [i, file] of [product.image, ...product.photos].entries()) {
+      for (const [i, file] of [product.image, ...(product.photos || [])].entries()) {
         const button = document.createElement("button");
         const image = new Image();
         image.src = src(file);
@@ -87,9 +155,33 @@ if (data) {
         button.append(image);
         button.setAttribute("aria-pressed", String(i === 0));
         button.onclick = () => {
-          $("img", detail).src = image.src;
-          for (const b of angles.children) b.setAttribute("aria-pressed", String(button === b));
+          stopFilm();
+          photo.src = image.src;
+          photo.alt = image.alt;
+          markSelected(button);
         };
+        angles.append(button);
+      }
+      if (product.clip) {
+        const button = document.createElement("button");
+        button.className = "angle-film";
+        button.innerHTML =
+          '<svg class="clip-icon" aria-hidden="true" viewBox="0 0 18 18"><path d="M5 3 15 9 5 15Z"/></svg>Video';
+        button.setAttribute("aria-label", "Ver video de " + product.title);
+        button.setAttribute("aria-pressed", "false");
+        selectVideo = (play) => {
+          showFilm(
+            product,
+            slot,
+            () => {
+              photo.hidden = false;
+            },
+            play,
+          );
+          photo.hidden = true;
+          markSelected(button);
+        };
+        button.onclick = () => selectVideo(true);
         angles.append(button);
       }
     }
@@ -100,18 +192,36 @@ if (data) {
     button.onclick = () => toggle(product);
     syncSaves();
     $("#family").textContent = product.category + " · " + money(product.price) + " antes de IVA · Demo";
-    const watch = $("#watch");
-    watch.hidden = !product.clip || path === "/videos";
-    watch.href = "/videos?producto=" + encodeURIComponent(product.id);
     detail.showModal();
     detail.scrollTop = 0;
+    if (showVideo) selectVideo?.(!reduced.matches);
   }
   function makeItem(product) {
     const item = $("#item").content.firstElementChild.cloneNode(true);
     item.dataset.category = product.category;
     $(".label span", item).textContent = product.title;
     $("img", item).src = src(product.image);
-    $(".open", item).onclick = () => openProduct(product);
+    const photoButton = $(".photo-open", item);
+    photoButton.setAttribute("aria-label", "Ver ficha de " + product.title);
+    photoButton.onclick = $(".open", item).onclick = () => openProduct(product);
+    const filmButton = $(".card-movie", item);
+    const filmSlot = $(".film-slot", item);
+    if (product.clip) {
+      filmButton.hidden = false;
+      const setPlaying = (on) => {
+        const label = on ? "Volver a la foto de " : "Ver video de ";
+        filmButton.setAttribute("aria-label", label + product.title);
+        filmButton.setAttribute("aria-pressed", String(on));
+        $("span", filmButton).textContent = on ? "Foto" : "Video";
+        photoButton.hidden = on;
+      };
+      setPlaying(false);
+      filmButton.onclick = () => {
+        if (activeFilm?.slot === filmSlot) return stopFilm();
+        showFilm(product, filmSlot, () => setPlaying(false));
+        setPlaying(true);
+      };
+    }
     const button = $(".save", item);
     button.dataset.id = product.id;
     button.setAttribute("aria-label", product.title + " en favoritos");
@@ -130,6 +240,7 @@ if (data) {
   if (path === "/catalogo") $(".products").append(...products.map(makeItem));
   syncSaves();
   $(".favorites").onclick = () => {
+    stopFilm();
     paintSaved();
     saved.showModal();
   };
@@ -149,6 +260,7 @@ if (data) {
     };
   }
   detail.onclose = () => {
+    stopFilm();
     if (saved.open) {
       const id = $(".save", detail).dataset.id;
       paintSaved();
@@ -157,91 +269,6 @@ if (data) {
     }
   };
 
-  function startHome() {
-    const cups = products.filter((p) => p.hero);
-    const hero = $(".hero");
-    const feature = $(".featured");
-    if (!cups.length) {
-      hero.innerHTML = '<p class="no-results">Conoce nuestra <a href="/catalogo">carta</a>.</p>';
-      return;
-    }
-    for (const c of cups) {
-      const dot = document.createElement("button");
-      dot.setAttribute("aria-label", "Mostrar " + c.title);
-      $(".dots").append(dot);
-    }
-    if (cups.length === 1) $(".switcher").hidden = true;
-    const dots = all(".dots button");
-    let index = 0;
-    let change = 0;
-    const photos = cups.map(({ hero }, i) => {
-      const img = i === 0 ? $("img", feature) : new Image();
-      img.src = src(hero);
-      img.alt = "";
-      img.draggable = false;
-      return img;
-    });
-
-    async function selectCup(next) {
-      const ticket = ++change;
-      index = (next + cups.length) % cups.length;
-      const cup = cups[index];
-      const img = photos[index];
-      try {
-        await img.decode();
-      } catch {
-        img.src = src(cup.image);
-      }
-      if (ticket !== change) return;
-      hero.dataset.slide = cup.position;
-      document.body.dataset.slide = cup.position;
-      const words = cup.title.split(" "),
-        last = document.createElement("span");
-      last.textContent = words.length > 1 ? words.slice(1).join(" ") : cup.title;
-      $("h1").replaceChildren(words.length > 1 ? words[0] + " " : "", last);
-      $("h1").classList.toggle("long", cup.title.length > 14);
-      $(".description p").textContent = cup.description;
-      feature.setAttribute("aria-label", "Ver ficha de " + cup.title);
-      feature.replaceChildren(img);
-      dots.forEach((dot, i) => dot.setAttribute("aria-pressed", i === index));
-      if (!reduced.matches && ticket > 1) {
-        img.animate(
-          [
-            { opacity: 0, transform: "translateY(10px) rotate(3deg)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 330, easing: "cubic-bezier(.2,.74,.24,1)" },
-        );
-        $("h1 span").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-      }
-    }
-    selectCup(0);
-    $(".prev", hero).onclick = () => selectCup(index - 1);
-    $(".next", hero).onclick = () => selectCup(index + 1);
-    dots.forEach((dot, i) => (dot.onclick = () => selectCup(i)));
-    $(".switcher").onkeydown = (event) => {
-      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-      selectCup(index + (event.key === "ArrowRight" ? 1 : -1));
-      dots[index].focus();
-    };
-    let origin;
-    let swiped = false;
-    feature.onpointerdown = (event) => {
-      origin = event.clientX;
-      swiped = false;
-      feature.setPointerCapture(event.pointerId);
-    };
-    feature.onpointerup = (event) => {
-      const distance = event.clientX - origin;
-      if (Math.abs(distance) > 40) {
-        swiped = true;
-        selectCup(index + (distance > 0 ? -1 : 1));
-      }
-    };
-    feature.onclick = (event) => {
-      if (!swiped || !event.detail) openProduct(cups[index]);
-    };
-  }
   function startCatalog() {
     const input = $(".search input");
     const buttons = $(".filters");
@@ -254,9 +281,10 @@ if (data) {
           (current !== "Todos" && p.category !== current) ||
           !norm(p.title + " " + p.description).includes(norm(input.value));
         count += Number(!item.hidden);
+        if (item.hidden && activeFilm && item.contains(activeFilm.slot)) stopFilm();
       });
       $(".no-results").hidden = !!count;
-      $(".sr-only").textContent = count + " productos";
+      $(".catalog .sr-only[role='status']").textContent = count + " productos";
       for (const b of all("button", buttons)) b.setAttribute("aria-pressed", b.textContent === current);
     };
     for (const name of new Set(["Todos", ...products.map((p) => p.category)])) {
@@ -270,6 +298,9 @@ if (data) {
     }
     input.oninput = filter;
     filter();
+    const requested = new URLSearchParams(location.search);
+    const selected = products.find((p) => p.id === requested.get("producto"));
+    if (selected) openProduct(selected, requested.get("medio") === "video");
   }
   function startPromos() {
     const posters = $(".posters");
@@ -288,186 +319,10 @@ if (data) {
     }
     if (!posters.children.length) posters.textContent = "Por ahora no hay promociones.";
   }
-  function startGallery() {
-    const clips = products.filter((p) => p.clip);
-    if (!clips.length) {
-      page.textContent = "Por ahora no hay videos disponibles.";
-      return;
-    }
-    const player = $(".player"),
-      v = $("video"),
-      bar = $(".controls input"),
-      play = $(".play"),
-      big = $(".big-play"),
-      strip = $(".strip");
-    let index = 0,
-      pending = null;
-    const progress = (value) => {
-      bar.value = Math.round(value * 1000);
-      bar.style.setProperty("--fill", value * 100 + "%");
-      bar.setAttribute("aria-valuetext", Math.round(value * 100) + "%");
-    };
-    const state = () => {
-      const paused = v.paused;
-      big.hidden = !paused || (v.currentTime > 0.05 && !v.ended);
-      play.setAttribute("aria-label", paused ? "Reproducir video" : "Pausar video");
-      $("path", play).setAttribute("d", paused ? "M6 3v18l15-9z" : "M5 4h5v16H5zM14 4h5v16h-5z");
-    };
-    const toggle = async () => {
-      if (!v.paused) {
-        v.pause();
-        return;
-      }
-      pending = null;
-      if (v.ended || v.duration - v.currentTime < 0.06) v.currentTime = 0;
-      try {
-        await v.play();
-      } catch {
-        state();
-      }
-    };
-    const seek = () => {
-      if (pending === null || v.seeking || !Number.isFinite(v.duration)) return;
-      const t = pending;
-      pending = null;
-      v.currentTime = t * Math.max(0, v.duration - 0.045);
-    };
-    const scrub = (value) => {
-      v.pause();
-      pending = Math.min(1, Math.max(0, value));
-      progress(pending);
-      seek();
-    };
-    bar.oninput = () => scrub(bar.valueAsNumber / 1000);
-    const tip = $(".scrub-tip");
-    const touch = matchMedia("(pointer: coarse)");
-    function hint() {
-      tip.textContent = reduced.matches
-        ? "Mueve la barra para elegir un momento."
-        : touch.matches
-          ? "Desliza hacia arriba o abajo sobre el video para recorrerlo."
-          : "Sobre el video, usa la rueda para avanzar o retroceder.";
-    }
-    hint();
-    reduced.addEventListener("change", hint);
-    touch.addEventListener("change", hint);
-    let gesture;
-    let dragged = false;
-    player.addEventListener("pointerdown", (event) => {
-      dragged = false;
-      if (
-        event.pointerType !== "touch" ||
-        !event.isPrimary ||
-        event.target.closest(".controls") ||
-        reduced.matches ||
-        !v.duration
-      )
-        return;
-      gesture = { id: event.pointerId, start: event.clientY, value: bar.valueAsNumber / 1000 };
-    });
-    player.addEventListener("pointermove", (event) => {
-      if (event.pointerId !== gesture?.id) return;
-      const delta = gesture.start - event.clientY;
-      if (!dragged && Math.abs(delta) < 8) return;
-      dragged = true;
-      player.setPointerCapture(event.pointerId);
-      scrub(gesture.value + delta / Math.min(210, player.clientHeight * 0.8));
-    });
-    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-      player.addEventListener(type, (event) => {
-        if (event.pointerId === gesture?.id) gesture = null;
-      });
-    player.addEventListener(
-      "click",
-      (event) => {
-        if (dragged && event.detail) {
-          event.preventDefault();
-          event.stopPropagation();
-          dragged = false;
-        }
-      },
-      true,
-    );
-    v.onseeked = () => {
-      seek();
-      state();
-    };
-    v.onloadedmetadata = seek;
-    v.ontimeupdate = () => {
-      if (pending === null && v.duration && !v.seeking) progress(v.currentTime / v.duration);
-    };
-    v.onpause = v.onplay = v.onended = state;
-    play.onclick = big.onclick = v.onclick = toggle;
-    player.addEventListener(
-      "wheel",
-      (e) => {
-        if (reduced.matches || e.ctrlKey || Math.abs(e.deltaY) < 2 || !v.duration) return;
-        const at = bar.valueAsNumber / 1000;
-        if ((at < 0.005 && e.deltaY < 0) || (at > 0.98 && e.deltaY > 0)) return;
-        e.preventDefault();
-        scrub(at + (e.deltaY * (e.deltaMode ? 16 : 1)) / 315);
-      },
-      { passive: false },
-    );
-    v.onerror = () => {
-      big.hidden = true;
-      $(".controls").hidden = true;
-      $(".film-info p").textContent = "Video no disponible. Puedes abrir la ficha o elegir otro producto.";
-    };
-    function select(n, autoplay) {
-      index = (n + clips.length) % clips.length;
-      const p = clips[index];
-      history.replaceState(null, "", "/videos?producto=" + encodeURIComponent(p.id));
-      v.pause();
-      pending = null;
-      progress(0);
-      v.poster = src(p.image);
-      v.src = src(p.clip);
-      v.setAttribute("aria-label", p.title);
-      $(".controls").hidden = false;
-      $(".film-info h2").textContent = p.title;
-      $(".film-info p").textContent = p.description;
-      $(".see").onclick = () => {
-        v.pause();
-        openProduct(p);
-      };
-      $("#position").textContent =
-        String(index + 1).padStart(2, "0") + " / " + clips.length + " · " + p.category;
-      all("button", strip).forEach((b, i) => b.setAttribute("aria-pressed", i === index));
-      const active = strip.children[index];
-      strip.scrollTo({
-        left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2,
-        behavior: reduced.matches ? "instant" : "smooth",
-      });
-      state();
-      if (autoplay && !reduced.matches) toggle();
-    }
-    for (const [i, p] of clips.entries()) {
-      const b = document.createElement("button");
-      const img = new Image();
-      img.loading = "lazy";
-      img.alt = "";
-      img.src = src(p.image);
-      b.append(img, document.createTextNode(p.title));
-      b.onclick = () => select(i, true);
-      strip.append(b);
-    }
-    $(".film-nav .prev").onclick = () => select(index - 1, true);
-    $(".film-nav .next").onclick = () => select(index + 1, true);
-    const requested = new URLSearchParams(location.search).get("producto");
-    select(
-      Math.max(
-        0,
-        clips.findIndex((p) => p.id === requested),
-      ),
-      !!requested,
-    );
-  }
-  if (path === "/") startHome();
+  if (path === "/") iniciarPortada(products, src);
   if (path === "/catalogo") startCatalog();
   if (path === "/promociones") startPromos();
   if (path === "/visitanos") for (const img of all("[data-file]")) img.src = src(img.dataset.file);
-  if (path === "/videos") startGallery();
   // Las actualizaciones de gestión también se reflejan en pestañas públicas abiertas.
   const channel = "BroadcastChannel" in window ? new BroadcastChannel("rosinelda") : null;
   if (channel) channel.onmessage = () => location.reload();
