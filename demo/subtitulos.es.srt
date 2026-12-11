@@ -1,0 +1,304 @@
+1
+00:00:00,096 --> 00:00:03,487
+La Rosinelda abrió en Ibarra en mil
+novecientos ochenta y ocho.
+
+2
+00:00:04,194 --> 00:00:06,290
+Pensemos en un sábado de helados.
+
+3
+00:00:07,009 --> 00:00:09,250
+Una persona quiere ver qué lleva una
+copa.
+
+4
+00:00:09,969 --> 00:00:13,351
+En caja necesitan saber cuánto cobrar y
+si todavía alcanza la fruta
+
+5
+00:00:13,371 --> 00:00:17,697
+para prepararla. Esas dos preguntas
+empiezan con el mismo producto.
+
+6
+00:00:18,976 --> 00:00:21,672
+Este es el material del Vibe Pack de
+Rosinelda.
+
+7
+00:00:22,391 --> 00:00:25,590
+Al lado del logotipo original se ven
+tres copas de la casa.
+
+8
+00:00:26,309 --> 00:00:29,907
+Tocamos la Tropical para verla de cerca
+y pasamos enseguida a la Copa
+
+9
+00:00:29,927 --> 00:00:33,821
+Amor. Cada botón abre una película del
+producto real.
+
+10
+00:00:34,528 --> 00:00:37,979
+Los dos encuadres dejan ver los
+ingredientes y el tamaño de la copa.
+
+11
+00:00:38,697 --> 00:00:40,794
+También podemos detener el movimiento.
+
+12
+00:00:42,096 --> 00:00:45,970
+En el teléfono, elegir Frutería o
+Cafetería cambia la fotografía de la
+
+13
+00:00:45,990 --> 00:00:48,039
+cabecera y filtra los productos.
+
+14
+00:00:48,758 --> 00:00:51,957
+Al buscar una copa podemos abrir su
+video dentro de la carta.
+
+15
+00:00:52,675 --> 00:00:55,264
+Sus imágenes vienen del material de
+Rosinelda.
+
+16
+00:00:55,982 --> 00:00:59,125
+Los precios y las promociones son datos
+de demostración que el equipo
+
+17
+00:00:59,145 --> 00:01:00,691
+puede editar desde gestión.
+
+18
+00:01:01,976 --> 00:01:05,307
+Las dos experiencias consultan la misma
+aplicación en Vercel.
+
+19
+00:01:06,026 --> 00:01:09,157
+Su propia API comprueba el rol de la
+persona que solicita una
+
+20
+00:01:09,177 --> 00:01:13,406
+operación. Las fotos y los videos se
+sirven desde Vercel Blob.
+
+21
+00:01:14,113 --> 00:01:16,969
+Turso guarda la información que debe
+sobrevivir al cierre del
+
+22
+00:01:16,989 --> 00:01:21,362
+navegador: entre ella el precio, la
+receta, el pago y el comprobante.
+
+23
+00:01:22,656 --> 00:01:24,573
+El mapa se lee desde el producto.
+
+24
+00:01:25,292 --> 00:01:28,994
+Una receta lo relaciona con los insumos
+y las cantidades que consume.
+
+25
+00:01:29,713 --> 00:01:32,904
+Cada venta tiene líneas que conservan el
+nombre y el precio cobrados
+
+26
+00:01:32,924 --> 00:01:35,716
+ese día, incluso si luego cambia la
+carta.
+
+27
+00:01:36,435 --> 00:01:40,117
+Del lado derecho se unen el pago, la
+factura y los movimientos del
+
+28
+00:01:40,137 --> 00:01:44,155
+inventario. Así podemos reconstruir lo
+que ocurrió en una venta
+
+29
+00:01:44,175 --> 00:01:44,834
+concreta.
+
+30
+00:01:46,136 --> 00:01:48,353
+Vamos a probarlo en la caja desplegada.
+
+31
+00:01:49,071 --> 00:01:53,277
+Añadimos dos Copas Rosinelda, a cuatro
+dólares con cincuenta cada una.
+
+32
+00:01:53,996 --> 00:01:56,428
+Aplicamos veinticinco centavos de
+descuento.
+
+33
+00:01:57,147 --> 00:02:00,422
+La caja calcula un dólar con treinta y
+uno de impuesto sobre el valor
+
+34
+00:02:00,442 --> 00:02:04,791
+descontado. El total a pagar es diez
+dólares con seis centavos.
+
+35
+00:02:06,096 --> 00:02:09,619
+Primero elegimos la tarjeta de
+demostración que siempre se rechaza.
+
+36
+00:02:10,337 --> 00:02:13,405
+El intento queda registrado y el pedido
+sigue abierto.
+
+37
+00:02:14,123 --> 00:02:17,814
+Así podemos cambiar el medio de pago sin
+volver a añadir las copas.
+
+38
+00:02:18,533 --> 00:02:21,792
+El rechazo tampoco consume ninguna
+porción del inventario.
+
+39
+00:02:23,096 --> 00:02:25,900
+Ahora pagamos en efectivo con quince
+dólares.
+
+40
+00:02:26,618 --> 00:02:29,949
+La caja devuelve cuatro dólares con
+noventa y cuatro centavos.
+
+41
+00:02:30,668 --> 00:02:34,686
+Al aprobar, el servidor registra en una
+sola transacción la venta, sus
+
+42
+00:02:34,706 --> 00:02:38,780
+líneas, el pago, el comprobante numerado
+y las salidas de inventario.
+
+43
+00:02:39,498 --> 00:02:43,069
+Un reintento con el mismo identificador
+evita cobrar dos veces.
+
+44
+00:02:44,376 --> 00:02:46,869
+Este es el comprobante que acaba de
+emitirse.
+
+45
+00:02:47,587 --> 00:02:51,065
+Conserva el nombre del producto, la
+cantidad, el descuento y el
+
+46
+00:02:51,085 --> 00:02:55,666
+impuesto. En su detalle podemos seguir
+la receta de ambas copas: el
+
+47
+00:02:55,686 --> 00:02:59,045
+inventario entregó seis bolas de helado,
+doscientos cuarenta gramos de
+
+48
+00:02:59,065 --> 00:03:01,138
+fruta y cincuenta gramos de frutilla.
+
+49
+00:03:02,416 --> 00:03:05,999
+El panel reúne las ventas del día y los
+importes por medio de pago.
+
+50
+00:03:06,705 --> 00:03:10,048
+Desde el teléfono también se puede
+volver a consultar ese comprobante.
+
+51
+00:03:10,767 --> 00:03:14,194
+Si administración anula una venta, debe
+indicar el motivo.
+
+52
+00:03:14,901 --> 00:03:17,936
+El sistema repone exactamente las
+cantidades que salieron en la
+
+53
+00:03:17,956 --> 00:03:19,142
+operación original.
+
+54
+00:03:20,416 --> 00:03:24,071
+Usamos Codex para convertir las reglas
+del reto en el esquema de datos,
+
+55
+00:03:24,130 --> 00:03:27,238
+programar la caja y montar los clips a
+partir del material de la
+
+56
+00:03:27,258 --> 00:03:31,259
+heladería. Después contrastamos el
+resultado con pruebas.
+
+57
+00:03:31,978 --> 00:03:34,578
+Playwright recorrió el sitio en
+escritorio y móvil.
+
+58
+00:03:35,297 --> 00:03:38,688
+Las pruebas de transacciones cubren
+casos difíciles de ver en una demo,
+
+59
+00:03:38,759 --> 00:03:42,294
+como dos cajas que intentan vender la
+última porción al mismo tiempo.
+
+60
+00:03:43,616 --> 00:03:47,442
+La carta, la caja y el inventario ya
+comparten una misma fuente de
+
+61
+00:03:47,462 --> 00:03:51,396
+datos. El repositorio público incluye el
+mapa y las cuentas de
+
+62
+00:03:51,416 --> 00:03:54,667
+demostración para que el jurado pueda
+repetir esta venta y comprobar el
+
+63
+00:03:54,687 --> 00:03:55,298
+resultado.

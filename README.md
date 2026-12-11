@@ -2,6 +2,10 @@
 
 Aplicación de demostración para la heladería, frutería y cafetería de Ibarra. Los visitantes pueden explorar la carta, guardar favoritos y recorrer videos de los productos. Caja y administración comparten catálogo, precios, recetas e inventario a través de la misma API.
 
+**Probar la aplicación publicada.** Abre la carta y el panel en dos pestañas. Las cuentas del jurado están en la tabla de abajo. [Carta pública](https://la-rosinelda-vibethon-2026.vercel.app/) · [Caja y gestión](https://la-rosinelda-vibethon-2026.vercel.app/gestion)
+
+[![Portada con las miniaturas de las copas Rosinelda, Tropical y Amor](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
+
 ## Probar en local
 
 Se necesita Node.js 24 y npm. En la raíz del repositorio, ejecutar en orden:
@@ -12,7 +16,7 @@ npm run seed
 npm start
 ```
 
-Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). La portada recorre fotografías originales de las copas. Al cambiar de escena entra el nombre de la copa y un hilo de crema recorre los bordes. El control de pausa detiene el recorrido y los trazos. Con movimiento reducido, el visitante elige cada imagen y los títulos aparecen directamente. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
+Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). Las tres copas de portada se pueden elegir por foto, teclado o deslizamiento. Cada una reproduce una película silenciosa de dos planos y conserva su selección. El control de pausa detiene el fondo y el video. Si el dispositivo solicita movimiento reducido, se muestra la fotografía hasta que la persona decida reproducirlo. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
 
 | Cuenta de demostración | Contraseña | Acceso |
 | --- | --- | --- |
@@ -31,11 +35,11 @@ Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el 
 4. Consultar **Resumen** e **Inventario**. La venta consume seis bolas de helado, 240 g de fruta y 50 g de frutilla. Como administrador, anular el comprobante con un motivo y comprobar la restitución de los mismos insumos.
 5. Como administrador, editar el precio de un producto o el contenido de una promoción. Abrir la página pública correspondiente y comprobar el nuevo valor. Los datos de caja y del escaparate proceden de las mismas tablas.
 
-Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
+El comprobante **000001** corresponde al recorrido grabado en producción. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
 
 ## Tecnología y datos
 
-Frontend responsivo en HTML, CSS y JavaScript. API propia en Node.js, Turso embebido en desarrollo, cliente Turso serverless para producción y medios de la carta en Vercel Blob al desplegar. Las credenciales de sesión se validan en el servidor.
+Frontend responsivo en HTML, CSS y JavaScript. API propia en Node.js, Turso embebido en desarrollo, cliente Turso serverless en producción y medios de la carta en el almacén público de Vercel Blob. Las credenciales de sesión se validan en el servidor.
 
 ```mermaid
 erDiagram
@@ -60,7 +64,7 @@ erDiagram
 
 El logotipo se conserva en el SVG entregado por el participante. La paleta, los controles y las dos interfaces siguen la guía visual recibida el 11 de diciembre. El prototipo de esta máquina sirve Myriad Pro Bold desde `.data/MyriadPro-Bold.otf`. Para reproducirlo con el archivo entregado, copiarlo a esa ruta y arrancar el servidor. La publicación usa Myriad Pro Bold cuando está instalada en el dispositivo y Open Sans Bold como respaldo incluido. El OTF queda fuera del repositorio y del build mientras se confirma el permiso de distribución web. [SVG original](catalogo/assets/rosinelda_logo_Color.svg) · [Estilos de marca](catalogo/marca.css) · [Licencia de Open Sans](catalogo/assets/open-sans-LICENSE.txt)
 
-Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos compartidos para el reto. Las fotografías de portada proceden de originales de 6000 px y tienen encuadres propios para móvil y escritorio. Los 20 clips se exportaron a 1920 × 1080 desde el video de origen. Las fotografías de categoría, las frutas de Promociones y los carteles de Visítanos también son del Drive. La composición de la copa en el acceso de gestión fue adaptada con ImageGen a partir de una foto original. Codex se usó para implementar la interfaz y el backend, organizar los medios y preparar las pruebas. Los guiones de venta verifican totales y movimientos en la base. [Material de Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
+Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos compartidos para el reto. La portada combina miniaturas fotográficas con tres montajes de dos planos reales, recortados a 1056 × 1040 px y exportados a 30 fps. La cabecera de la carta cambia de encuadre al seleccionar una categoría. Los 20 clips se exportaron a 1920 × 1080 desde el video de origen. Las fotografías de categoría, las frutas de Promociones y los carteles de Visítanos también son del Drive. La composición de la copa en el acceso de gestión fue adaptada con ImageGen a partir de una foto original. Codex se usó para implementar la interfaz y el backend, organizar los medios y preparar las pruebas. Los guiones de venta verifican totales y movimientos en la base. [Material de Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
 ## Publicación y comprobación
 
