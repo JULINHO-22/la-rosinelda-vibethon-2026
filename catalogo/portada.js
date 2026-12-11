@@ -48,6 +48,7 @@ export function iniciarPortada(products, src) {
     show.dataset.moving = String(
       enabled && visible && !document.hidden && !document.querySelector("dialog[open]"),
     );
+    if (show.dataset.moving === "false") $("h1", show).removeAttribute("data-entrada");
     const action = enabled ? "Pausar recorrido" : "Iniciar recorrido";
     toggle.setAttribute("aria-label", action);
     toggle.title = action;
@@ -78,20 +79,51 @@ export function iniciarPortada(products, src) {
     pictures[i] = frame;
     return frame;
   }
-  function updateText(i) {
+  function updateText(i, animateTitle) {
     const p = cups[i];
     const words = p.title.trim().split(/\s+/);
-    const end = document.createElement("span");
-    end.textContent = words.length > 1 ? words.slice(1).join(" ") : words[0];
-    $("h1", show).replaceChildren(words.length > 1 ? words[0] + " " : "", end);
+    const heading = $("h1", show);
+    const parts = [];
+    if (words.length > 1) {
+      const prefix = document.createElement("span");
+      prefix.className = "scene-prefix";
+      prefix.setAttribute("aria-hidden", "true");
+      prefix.textContent = words.shift();
+      parts.push(prefix, " ");
+    }
+    const flavor = document.createElement("span");
+    flavor.className = "scene-flavor";
+    flavor.setAttribute("aria-hidden", "true");
+    let order = 0;
+    for (const character of words.join(" ").normalize("NFC")) {
+      if (character === " ") {
+        flavor.append(" ");
+        continue;
+      }
+      const letter = document.createElement("span");
+      letter.className = "scene-letter";
+      letter.textContent = character;
+      letter.style.setProperty("--delay", Math.min(order++, 10) * 32 + "ms");
+      flavor.append(letter);
+    }
+    heading.setAttribute("aria-label", p.title);
+    heading.toggleAttribute("data-entrada", animateTitle && show.dataset.moving === "true");
+    heading.replaceChildren(...parts, flavor);
+    show.dataset.flavor = p.id;
     $(".cover-description", show).textContent = p.description;
     const link = $(".cover-link", show);
     link.href = "/catalogo?" + new URLSearchParams({ producto: p.id });
     link.setAttribute("aria-label", "Ver " + p.title + " en la carta");
   }
-  async function select(i) {
+  async function select(i, animateTitle = true) {
     const ticket = ++generation;
-    if (index === -1) updateText(i);
+    if (i === index) {
+      const clock = $(".scene-track i", choices.children[i]);
+      for (const animation of clock.getAnimations()) animation.currentTime = 0;
+      return;
+    }
+    const first = index === -1;
+    if (first) updateText(i, animateTitle);
     const frame = picture(i);
     if (index === -1) frame.classList.add("opening");
     try {
@@ -105,7 +137,7 @@ export function iniciarPortada(products, src) {
     for (const pic of pictures) {
       if (pic && pic !== frame) pic.classList.remove("opening");
     }
-    updateText(i);
+    if (!first) updateText(i, animateTitle);
     [...choices.children].forEach((button, n) => button.setAttribute("aria-pressed", String(n === i)));
     if (enabled && cups.length > 1 && !document.hidden) picture((i + 1) % cups.length);
   }
@@ -119,7 +151,7 @@ export function iniciarPortada(products, src) {
     const clock = document.createElement("i");
     track.append(clock);
     button.append(track);
-    button.onclick = () => select(i);
+    button.onclick = (event) => select(i, event.detail !== 0);
     clock.onanimationend = () => {
       if (index === i && cups.length > 1) select((i + 1) % cups.length);
     };
@@ -130,7 +162,7 @@ export function iniciarPortada(products, src) {
     event.preventDefault();
     const next = (index + (event.key === "ArrowRight" ? 1 : -1) + cups.length) % cups.length;
     choices.children[next].focus();
-    select(next);
+    select(next, false);
   };
   toggle.onclick = () => {
     enabled = !enabled;

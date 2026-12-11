@@ -71,8 +71,15 @@ body[data-view="home"] #top :focus-visible {
   display: grid;
   overflow: clip;
   --espresso: color-mix(in srgb, var(--cacao) 35%, #100e0c);
+  --cream-ink: var(--beige);
   background: var(--espresso);
   color: var(--vainilla);
+}
+.scene-show[data-flavor="copa-tropical"] {
+  --cream-ink: color-mix(in srgb, var(--amarillo) 65%, var(--blanco));
+}
+.scene-show[data-flavor="copa-amor"] {
+  --cream-ink: color-mix(in srgb, var(--cereza) 28%, var(--blanco));
 }
 .scene-images,
 .scene-images picture,
@@ -120,6 +127,8 @@ body[data-view="home"] #top :focus-visible {
     );
 }
 .scene-content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -147,9 +156,113 @@ body[data-view="home"] #top :focus-visible {
   transform: none;
   overflow-wrap: anywhere;
 }
-.scene-copy h1 span {
+.scene-copy h1 > span {
   display: block;
   color: var(--vainilla);
+}
+.scene-copy h1 .scene-prefix {
+  color: var(--blanco);
+}
+.scene-letter {
+  display: inline-block;
+  transform-origin: 40% 80%;
+}
+.scene-ornament {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  color: var(--cream-ink);
+}
+.scene-scroll {
+  position: absolute;
+  display: block;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  transition: color 0.5s ease;
+}
+.scene-scroll-top {
+  width: clamp(320px, 37vw, 670px);
+  top: 9%;
+  left: -8%;
+  rotate: -9deg;
+}
+.scene-scroll-side {
+  width: clamp(170px, 16vw, 310px);
+  right: -3%;
+  bottom: 8%;
+  rotate: 8deg;
+}
+.cream-curl {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cream-brush {
+  fill: currentColor;
+  opacity: 0.37;
+}
+.cream-outline,
+.cream-thread {
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+.cream-outline {
+  stroke-width: 1.65;
+  opacity: 0.45;
+}
+.cream-thread {
+  stroke-width: 2.8;
+  stroke-dasharray: 18 82;
+  opacity: 0.92;
+}
+@media (prefers-reduced-motion: no-preference) {
+  h1[data-entrada] :is(.scene-prefix, .scene-letter) {
+    animation: servir-nombre 0.56s cubic-bezier(0.23, 1, 0.32, 1) var(--delay, 0ms) backwards;
+  }
+  @keyframes servir-nombre {
+    from {
+      opacity: 0.16;
+      transform: translateY(0.38em) rotate(6deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .cream-curl {
+    animation: deslizar-crema 6s ease-in-out -0.9s infinite alternate;
+  }
+  .cream-thread {
+    animation: recorrer-crema 4.8s linear -0.45s infinite;
+  }
+  .scene-scroll-side .cream-curl {
+    animation-delay: -3s;
+    animation-direction: alternate-reverse;
+  }
+  .scene-scroll-side .cream-thread {
+    animation-delay: -2s;
+    animation-duration: 5.6s;
+  }
+  @keyframes deslizar-crema {
+    from {
+      transform: translate(-2%, -3%) rotate(-4deg);
+    }
+    to {
+      transform: translate(3%, 4%) rotate(3deg);
+    }
+  }
+  @keyframes recorrer-crema {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .scene-show[data-moving="false"] :is(.cream-curl, .cream-thread) {
+    animation-play-state: paused;
+  }
 }
 .scene-copy h1 span::after {
   content: none;
@@ -408,8 +521,30 @@ body[data-view="home"] #top :focus-visible {
     font-size: clamp(42px, 11vw, 70px);
     line-height: 0.98;
   }
-  .scene-copy h1 span {
+  .scene-copy h1 > span {
     display: inline;
+  }
+  .scene-copy h1 .scene-prefix {
+    display: inline-block;
+  }
+  .scene-scroll-top {
+    width: 230px;
+    left: -123px;
+    top: 23%;
+    rotate: -60deg;
+  }
+  .scene-scroll-side {
+    width: 146px;
+    right: -29px;
+    bottom: 30%;
+    rotate: 8deg;
+  }
+  .cream-outline {
+    stroke-width: 2;
+    opacity: 0.54;
+  }
+  .cream-thread {
+    stroke-width: 3.6;
   }
   .cover-description {
     font-size: 16px;

@@ -12,7 +12,7 @@ npm run seed
 npm start
 ```
 
-Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). La portada recorre fotografías originales de las copas con control de pausa y selección manual. Con movimiento reducido el visitante elige cada imagen. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
+Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). La portada recorre fotografías originales de las copas. Al cambiar de escena entra el nombre de la copa y un hilo de crema recorre los bordes. El control de pausa detiene el recorrido y los trazos. Con movimiento reducido, el visitante elige cada imagen y los títulos aparecen directamente. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, el botón «Video» reproduce el clip en la propia tarjeta. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
 
 | Cuenta de demostración | Contraseña | Acceso |
 | --- | --- | --- |
