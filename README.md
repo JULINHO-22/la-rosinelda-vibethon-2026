@@ -2,9 +2,20 @@
 
 Aplicación de demostración para la heladería, frutería y cafetería de Ibarra. Los visitantes pueden explorar la carta, ver los videos y armar un pedido de prueba para retirar en el local. Caja y administración comparten catálogo, precios, recetas e inventario a través de la misma API.
 
-Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. En móvil se abren desde «Menú». Los precios de demostración ya incluyen IVA. La misma cifra se muestra en la carta y se cobra en caja. El equipo y el jurado autorizado reciben el acceso al panel publicado por un canal privado. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
+Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. En móvil se abren desde «Menú». Los precios de demostración ya incluyen IVA. La misma cifra se muestra en la carta y se cobra en caja. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
 
 [![Cartel interactivo de la Copa Rosinelda con selector de tres copas](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
+
+## Acceso a la beta en Vercel
+
+[Entrar al panel de gestión](https://la-rosinelda-vibethon-2026.vercel.app/gestion). Estas cuentas de prueba son públicas y comparten los mismos datos. Usa únicamente datos ficticios. Los cambios de catálogo, inventario y ventas persisten y afectan al resto de participantes.
+
+| Rol | Usuario | Contraseña de demostración |
+| --- | --- | --- |
+| Administrador | `admin` | `admin1` |
+| Cajero | `caja` | `caja1` |
+
+Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador gestiona precios, promociones, existencias y anulaciones. El cajero puede vender y consultar. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
 
 ## Demostración y pitch
 
@@ -79,7 +90,7 @@ Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el 
 4. Consultar **Resumen** e **Inventario**. La venta consume seis bolas de helado, 240 g de fruta y 50 g de frutilla. Como administrador, anular el comprobante con un motivo y comprobar la restitución de los mismos insumos.
 5. Como administrador, editar el precio de un producto o el contenido de una promoción. Abrir la página pública correspondiente y comprobar el nuevo valor. Los datos de caja y del escaparate proceden de las mismas tablas.
 
-El panel privado muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido antiguo de producción, cuando todavía se añadía el IVA al subtotal. Conserva sus importes originales. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
+El panel de gestión muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido antiguo de producción, cuando todavía se añadía el IVA al subtotal. Conserva sus importes originales. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
 
 ## Tecnología y datos
 
