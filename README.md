@@ -19,7 +19,7 @@ npm ci
 npm run prototipo
 ```
 
-Abrir [el inicio](http://127.0.0.1:4175/), [la carta](http://127.0.0.1:4175/catalogo) o [el acceso del equipo](http://127.0.0.1:4175/gestion). En la portada, elegir una de las tres copas con las flechas, el teclado o un gesto horizontal. Desplazarse hacia abajo o pulsar «Ver de cerca» para ver el video de esa copa. Con movimiento reducido o ahorro de datos la reproducción es manual. En la carta, pasar el ratón sobre una foto reproduce un avance silencioso. Al salir vuelve la foto. El botón «Video» abre el reproductor con controles.
+Abrir [el inicio](http://127.0.0.1:4175/), [la carta](http://127.0.0.1:4175/catalogo) o [el acceso del equipo](http://127.0.0.1:4175/gestion). En Inicio, subir y bajar recorre la página libremente. Para elegir entre las tres copas, deslizar a los lados, arrastrar con el ratón, usar el desplazamiento horizontal del panel táctil o pulsar las flechas. El título y las copas viajan a velocidades distintas. Pulsar la copa central o «Ver de cerca» abre su video en el mismo espacio. También se puede cambiar de copa desde esa vista y regresar con el botón o Escape. Con movimiento reducido o ahorro de datos la reproducción es manual. En la carta, pasar el ratón sobre una foto reproduce un avance silencioso. Al salir vuelve la foto. El botón «Video» abre el reproductor con controles.
 
 **Credenciales del jurado para la instalación local.** Este entorno crea su propia base y permite repetir el recorrido con los dos roles. Las cuentas de producción usan claves independientes.
 

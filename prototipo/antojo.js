@@ -97,6 +97,7 @@ function presentarSencillos(data, src, logo) {
           salsa: false,
         },
         logo,
+        true,
       );
     },
     { rootMargin: "25% 0px" },
@@ -105,23 +106,6 @@ function presentarSencillos(data, src, logo) {
   const foto = $(".simples-palo img", seccion);
   foto.src = src(palo.image);
   $(".simples-palo", seccion).onclick = () => abrirFicha(palo);
-  if (!window.gsap || !window.ScrollTrigger || navigator.connection?.saveData) return;
-  gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-    for (const [i, boton] of all("button", seccion).entries()) {
-      gsap.fromTo(
-        i ? $(".simples-dibujo", boton) : foto,
-        { scale: i ? 0.84 : 1.16, rotation: i ? -17 : 0, yPercent: i ? 14 : -5 },
-        {
-          scale: i ? 1.11 : 1.09,
-          rotation: i ? 11 : 0,
-          yPercent: i ? -6 : 3,
-          ease: "none",
-          scrollTrigger: { trigger: boton, start: "top bottom", end: "bottom 20%", scrub: 0.42 },
-        },
-      );
-    }
-  });
-  ScrollTrigger.refresh();
 }
 
 function crearTaller(logo, precios, disponibles) {

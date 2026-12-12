@@ -35,9 +35,6 @@ body[data-view] #top.fijada header {
 body[data-view] #top.fijada .logo {
   width: 58px;
 }
-.fijada ~ main .regresar {
-  top: 80px;
-}
 .marca-pie {
   display: block;
   padding: 5px;
@@ -83,18 +80,31 @@ body[data-view] #top.fijada .logo {
   body[data-view] #top.fijada header {
     height: 50px;
   }
-  .fijada ~ main .regresar {
-    top: 53px;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #top.fijada {
+  body:not([data-view="home"]) #top.fijada {
     animation: marca-entra 0.3s cubic-bezier(0.2, 0.7, 0.25, 1);
   }
   @keyframes marca-entra {
     from {
       transform: translateY(-100%);
     }
+  }
+}
+
+body[data-view="home"] #top {
+  position: fixed;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .simples-palo img,
+  .simples-dibujo {
+    transition: transform 0.32s ease-out;
+  }
+  .simples-palo:is(:hover, :focus-visible) img {
+    transform: scale(1.055);
+  }
+  .simples-crear:is(:hover, :focus-visible) .simples-dibujo {
+    transform: translateY(-2%) rotate(5deg);
   }
 }
 

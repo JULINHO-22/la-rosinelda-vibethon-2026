@@ -19,6 +19,7 @@ function crearSeleccion(productos, src) {
 }
 
 function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
+  const escena = $(".escenario");
   const vitrina = $(".vitrina");
   const titulo = $("h1", vitrina);
   const nombre = (p) => p.title.replace(/^Copa\s+/i, "");
@@ -44,23 +45,16 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
       const pos = gsap.utils.wrap(-total / 2, total / 2, delta);
       const fondo = Math.min(Math.abs(pos), 1);
       const angulo = pos * 12 - (1 - fondo) * 4;
-      gsap.set(el, {
-        x: pos * distancia,
-        xPercent: -50,
-        yPercent: -50 + 5 * fondo,
-        rotation: angulo,
-        "--nivel": -angulo + "deg",
-        scale: 1 - fondo * 0.395,
-        opacity: gsap.utils.clamp(0, 1, (1.5 - Math.abs(pos)) * 2),
-        zIndex: Math.round(100 - fondo * 75),
-      });
+      el.style.transform = `translate3d(calc(-50% + ${pos * distancia}px), ${-50 + 5 * fondo}%, 0) rotate(${angulo}deg) scale(${1 - fondo * 0.395})`;
+      el.style.opacity = gsap.utils.clamp(0, 1, (1.5 - Math.abs(pos)) * 2);
+      el.style.zIndex = Math.round(100 - fondo * 75);
     });
   }
   function elegir(posicion, animar = true) {
     gsap.killTweensOf(estado);
     const nuevo = indice(posicion);
     const product = productos[nuevo];
-    const mover = animar && permiteMovimiento();
+    const mover = animar && permiteMovimiento() && !vitrina.inert;
     const cambio = nuevo !== indice(actual);
     const avance = posicion - estado.posicion;
     actual = posicion;
@@ -75,21 +69,21 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
       });
       titulo.replaceChildren(...letras);
       if (mover)
-        gsap.from(letras, { yPercent: 27, opacity: 0, duration: 0.44, ease: "power3.out", stagger: 0.024 });
+        gsap.from(letras, { yPercent: 27, opacity: 0, duration: 0.3, ease: "power3.out", stagger: 0.016 });
       elementos.forEach((el, i) => {
         el.setAttribute("aria-pressed", i === nuevo);
         el.setAttribute("aria-label", (i === nuevo ? "Ver de cerca " : "Mostrar ") + productos[i].title);
         botones[i].setAttribute("aria-pressed", i === nuevo);
       });
-      alElegir(product);
+      alElegir(product, avance);
     }
-    gsap.to(titulo, { x: 0, duration: mover ? 0.45 : 0, ease: "power3.out", overwrite: "auto" });
-    gsap.to(estado, { posicion, duration: mover ? 0.68 : 0, ease: "power3.out", onUpdate: dibujar });
+    gsap.to(titulo, { x: 0, duration: mover ? 0.28 : 0, ease: "power3.out", overwrite: "auto" });
+    gsap.to(estado, { posicion, duration: mover ? 0.4 : 0, ease: "power3.out", onUpdate: dibujar });
     if (cambio && mover) {
       gsap.fromTo(
         ".fruta img",
         { rotation: avance * 20 },
-        { rotation: 0, duration: 0.95, ease: "power3.out", overwrite: "auto" },
+        { rotation: 0, duration: 0.48, ease: "power3.out", overwrite: "auto" },
       );
     }
   }
@@ -125,317 +119,233 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
     elementos.push(el);
     $(".copas").append(el);
   });
-  $(".pasos").hidden = total < 2;
-  $(".sabores").hidden = total < 2;
-  $(".retroceder").onclick = () => elegir(actual - 1);
-  $(".avanzar").onclick = () => elegir(actual + 1);
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && gesto) cancelar();
-    if (event.altKey || event.metaKey || event.ctrlKey || $("dialog[open]") || vitrina.inert || total < 2)
-      return;
-    if (event.target !== document.body && !vitrina.contains(event.target)) return;
-    if (window.scrollY > vitrina.offsetHeight / 2) return;
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      elegir(actual + (event.key === "ArrowRight" ? 1 : -1));
+  $(".pasos").hidden = $(".pasos-detalle").hidden = $(".sabores").hidden = total < 2;
+  for (const b of all(".retroceder", escena)) b.onclick = () => elegir(actual - 1);
+  for (const b of all(".avanzar", escena)) b.onclick = () => elegir(actual + 1);
+  const detalle = $(".primer-plano", escena);
+  const desplazar = gsap.quickSetter(titulo, "x", "px");
+  const plano = $(".encuadre", detalle);
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.metaKey || e.ctrlKey || $("dialog[open]")) return;
+    if (e.key === "Escape" && gesto) return cancelar();
+    if (e.key === "Escape" && !detalle.inert) return $(".regresar").click();
+    if (e.target !== document.body && !escena.contains(e.target)) return;
+    if (total < 2 || window.scrollY > escena.offsetHeight / 2) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      elegir(actual + (e.key === "ArrowRight" ? 1 : -1));
     }
   });
-  function cancelar() {
-    if (!gesto) return;
-    gesto = null;
-    // Un gesto vertical nativo no desplazó las copas. No volver a dibujarlas
-    // mientras el navegador está desplazando el escenario.
-    if (!bloquearClick) return;
-    vitrina.classList.remove("arrastrando");
-    elegir(actual);
+
+  // El navegador conserva el desplazamiento vertical y el zoom. Solo capturamos
+  // el puntero si la primera intención es claramente horizontal.
+  let frame = 0;
+  function arrastrar() {
+    frame = 0;
+    if (!gesto?.horizontal || !permiteMovimiento()) return;
+    const desplazamiento = gesto.fraccion * distancia;
+    if (gesto.detalle) {
+      plano.style.transform = "translate3d(" + desplazamiento * 0.26 + "px,0,0)";
+      return;
+    }
+    estado.posicion = actual - gesto.fraccion;
+    desplazar(desplazamiento * 0.45);
+    dibujar();
   }
-  vitrina.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || e.button !== 0 || e.target.closest(".mandos,.pasos") || total < 2) return;
+  function finalizar(paso) {
+    if (!gesto) return;
+    const anterior = gesto;
+    gesto = null;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!anterior.horizontal) return;
+    escena.classList.remove("arrastrando");
+    plano.style.transform = "";
+    elegir(actual + paso);
+  }
+  function cancelar() {
+    finalizar(0);
+  }
+  escena.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0 || total < 2) return;
     bloquearClick = false;
-    gesto = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (e.target.closest("a,button:not(.copa)")) return;
+    gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, detalle: !detalle.inert };
   });
-  vitrina.addEventListener("pointermove", (e) => {
+  escena.addEventListener("pointermove", (e) => {
     if (gesto?.id !== e.pointerId) return;
     const dx = e.clientX - gesto.x;
     const dy = e.clientY - gesto.y;
-    if (!bloquearClick) {
-      if (Math.abs(dx) + Math.abs(dy) < 7) return;
-      if (Math.abs(dy) > Math.abs(dx)) return cancelar();
-      vitrina.setPointerCapture(e.pointerId);
-      vitrina.classList.add("arrastrando");
+    if (!gesto.horizontal) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3) return cancelar();
+      escena.setPointerCapture(e.pointerId);
+      escena.classList.add("arrastrando");
       gsap.killTweensOf(estado);
       gsap.killTweensOf(titulo, "x");
-      bloquearClick = true;
+      gesto.horizontal = bloquearClick = true;
     }
-    const fraccion = gsap.utils.clamp(-1, 1, dx / distancia);
-    estado.posicion = actual - fraccion;
-    gsap.set(titulo, { x: fraccion * distancia * 0.52 });
-    dibujar();
+    gesto.fraccion = gsap.utils.clamp(-1, 1, dx / distancia);
+    if (!frame) frame = requestAnimationFrame(arrastrar);
   });
-  vitrina.addEventListener("pointerup", (e) => {
+  escena.addEventListener("pointerup", (e) => {
     if (gesto?.id !== e.pointerId) return;
-    gesto = null;
-    vitrina.classList.remove("arrastrando");
-    if (!bloquearClick) return;
-    const avance = estado.posicion - actual;
-    elegir(actual + (Math.abs(avance) > 0.22 ? Math.sign(avance) : 0));
+    const dx = e.clientX - gesto.x;
+    finalizar(Math.abs(dx) >= Math.min(70, distancia * 0.22) ? -Math.sign(dx) : 0);
   });
-  vitrina.addEventListener("pointercancel", (e) => {
-    if (e.pointerId === gesto?.id) cancelar();
-  });
-  vitrina.addEventListener("lostpointercapture", (e) => {
-    if (e.target === vitrina && e.pointerId === gesto?.id) cancelar();
-  });
+  for (const evento of ["pointercancel", "lostpointercapture"]) {
+    escena.addEventListener(evento, (e) => {
+      if (e.pointerId === gesto?.id && (evento === "pointercancel" || e.target === escena)) cancelar();
+    });
+  }
   window.addEventListener("pointerup", cancelar);
   window.addEventListener("blur", cancelar);
-  window.addEventListener("resize", medir);
+  // Una elección por gesto de trackpad, incluida la inercia del sistema.
+  let ultimo = -Infinity, suma = 0, decidido = false;
+  escena.addEventListener("wheel", (e) => {
+    if (total < 2 || e.ctrlKey || e.metaKey || gesto) return;
+    if (e.timeStamp - ultimo > 180) {
+      suma = 0;
+      decidido = false;
+    }
+    ultimo = e.timeStamp;
+    if (decidido) return;
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) {
+      if (Math.abs(e.deltaY) > 3) decidido = true;
+      return;
+    }
+    suma += e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? distancia : 1);
+    if (Math.abs(suma) >= 38) {
+      decidido = true;
+      elegir(actual + Math.sign(suma));
+    }
+  }, { passive: true });
+  new ResizeObserver(medir).observe(vitrina);
   medir();
   elegir(0, false);
 }
 
 export function iniciarPortada(productos, src) {
-  gsap.registerPlugin(ScrollTrigger);
   crearSeleccion(productos, src);
   const disponibles = productos.filter((p) => p.hero && copasConEscena.includes(p.id));
   if (!disponibles.length) {
     $(".viaje").hidden = true;
-    document.querySelector("#top").style.background = "var(--cereza)";
+    $("#top").style.background = "var(--cereza)";
     return;
   }
   const reducido = matchMedia("(prefers-reduced-motion: reduce)");
+  const escena = $(".escenario");
   const vitrina = $(".vitrina");
-  const viaje = $(".viaje");
   const cerca = $(".primer-plano");
   const video = $("video", cerca);
   const verVideo = $(".reproducir");
+  const acercar = $(".acercar");
   const pausa = $(".pausar");
-  let pelicula;
-  let precarga;
-  let reproducir = !reducido.matches && !navigator.connection?.saveData;
+  let producto;
   let pausado = false;
   let visible = false;
-  let flotacion;
-  let focoPendiente;
+  let reproducir = false;
   const puedeAnimar = () => !reducido.matches && !pausado;
-  const etiquetaVideo = () => {
+  const etiqueta = () => {
     verVideo.textContent = video.paused ? "Ver video" : "Pausar video";
   };
   video.onplaying = () => {
+    if (video.paused || cerca.inert) return;
     video.classList.add("en-pantalla");
-    etiquetaVideo();
+    etiqueta();
   };
-  video.onpause = etiquetaVideo;
+  video.onpause = etiqueta;
   video.onerror = () => {
     video.classList.remove("en-pantalla");
-    verVideo.hidden = true;
+    verVideo.textContent = "Reintentar video";
   };
-  function prepararVideo() {
-    clearTimeout(precarga);
-    if (reproducir && pelicula && !document.hidden && !video.hasAttribute("src")) video.src = pelicula;
-  }
   function actualizarMovimiento() {
-    const activo = !document.hidden && !$("dialog[open]");
-    flotacion?.paused(!activo || !puedeAnimar() || vitrina.inert);
-    if (!activo || !visible || !reproducir || !cerca.classList.contains("con-video") || !pelicula) {
+    const activo = visible && !document.hidden && !$("dialog[open]");
+    escena.classList.toggle("en-reposo", !activo || !puedeAnimar() || vitrina.inert);
+    if (!activo || cerca.inert || !reproducir || !producto?.clip) {
       video.pause();
       return;
     }
-    prepararVideo();
-    if (video.paused) video.play().catch(etiquetaVideo);
+    if (!video.hasAttribute("src") || video.error) video.src = src("cine-" + producto.id + ".mp4");
+    if (video.paused) video.play().catch(etiqueta);
   }
-  function seleccionar(p) {
-    clearTimeout(precarga);
-    $("h2", cerca).textContent = p.title;
-    $("p", cerca).textContent = p.description;
-    $(".descubrir", cerca).href = "/catalogo?" + new URLSearchParams({ producto: p.id });
-    $("source", cerca).srcset = src("escena-" + p.id + "-movil.webp");
-    $("picture img", cerca).src = src("escena-" + p.id + ".webp");
-    video.classList.remove("en-pantalla");
+  function soltarVideo() {
     video.pause();
+    video.classList.remove("en-pantalla");
     if (video.hasAttribute("src")) {
       video.removeAttribute("src");
       video.load();
     }
-    pelicula = p.clip && src("cine-" + p.id + ".mp4");
-    verVideo.hidden = !pelicula;
-    // Dejar pasar las imágenes iniciales y los cambios rápidos de copa. Si la
-    // conexión es lenta, esperar al gesto. En ahorro de datos solo se carga a petición.
-    if (pelicula && reproducir && !["slow-2g", "2g", "3g"].includes(navigator.connection?.effectiveType)) {
-      precarga = setTimeout(prepararVideo, 300);
-    }
+    etiqueta();
+  }
+  // El primer plano se prepara solo al pedirlo. Deslizar la carta o cambiar
+  // de copa en la vitrina no descarga ni decodifica ninguna película.
+  function mostrarProducto() {
+    soltarVideo();
+    $("h2", cerca).textContent = producto.title;
+    $("p", cerca).textContent = producto.description;
+    $(".descubrir", cerca).href = "/catalogo?" + new URLSearchParams({ producto: producto.id });
+    $("source", cerca).srcset = src("escena-" + producto.id + "-movil.webp");
+    $("picture img", cerca).src = src("escena-" + producto.id + ".webp");
+    verVideo.hidden = !producto.clip;
     actualizarMovimiento();
   }
-  crearCarrusel(disponibles, src, seleccionar, puedeAnimar);
-  for (const img of all("[data-fruta]")) img.src = src("escena-fruta-" + img.dataset.fruta + ".webp");
-  const recorrido = () => viaje.offsetHeight - vitrina.offsetHeight;
-  const moverHasta = (y) => window.scrollTo({ top: y, behavior: puedeAnimar() ? "smooth" : "instant" });
-  function verPlano(detalle, teclado) {
-    focoPendiente = teclado ? (detalle ? $("h2", cerca) : $(".acercar")) : null;
-    moverHasta(detalle ? recorrido() : 0);
-    if (reducido.matches) focoPendiente?.focus({ preventScroll: true });
+  function seleccionar(p, paso) {
+    producto = p;
+    if (cerca.inert) return;
+    mostrarProducto();
+    if (puedeAnimar()) {
+      gsap.fromTo(".texto-copa h2, .texto-copa p", { x: Math.sign(paso) * 36, opacity: 0.55 },
+        { x: 0, opacity: 1, duration: 0.28, ease: "power2.out", overwrite: true });
+    }
   }
-  $(".acercar").onclick = (e) => verPlano(true, e.detail === 0);
-  $(".regresar").onclick = (e) => verPlano(false, e.detail === 0);
+  function verPlano(detalle) {
+    vitrina.inert = detalle;
+    cerca.inert = !detalle;
+    pausa.hidden = detalle;
+    acercar.setAttribute("aria-expanded", String(detalle));
+    cerca.classList.toggle("en-detalle", detalle);
+    reproducir = detalle && puedeAnimar() && !navigator.connection?.saveData;
+    if (detalle) mostrarProducto();
+    else {
+      soltarVideo();
+      actualizarMovimiento();
+    }
+    (detalle ? $("h2", cerca) : acercar).focus({ preventScroll: true });
+  }
+  acercar.onclick = () => verPlano(true);
+  $(".regresar").onclick = () => verPlano(false);
   verVideo.onclick = () => {
     reproducir = video.paused;
-    cerca.classList.add("con-video");
     actualizarMovimiento();
   };
   pausa.onclick = () => {
     pausado = !pausado;
     pausa.setAttribute("aria-label", pausado ? "Reanudar movimiento" : "Pausar movimiento");
     $("path", pausa).setAttribute("d", pausado ? "M5 3v14l12-7Z" : "M4 3h4v14H4zm8 0h4v14h-4z");
-    reproducir = !pausado && !navigator.connection?.saveData;
     actualizarMovimiento();
   };
+  crearCarrusel(disponibles, src, seleccionar, puedeAnimar);
+  for (const img of all("[data-fruta]")) img.src = src("escena-fruta-" + img.dataset.fruta + ".webp");
+  // Una franja cubierta por la cabecera fija no justifica decodificar el vídeo.
+  const umbralVisible = 0.1;
   new IntersectionObserver(([entrada]) => {
-    visible = entrada.isIntersecting;
+    visible = entrada.intersectionRatio >= umbralVisible;
     actualizarMovimiento();
-  }).observe(cerca);
+  }, { threshold: umbralVisible }).observe(escena);
   document.addEventListener("visibilitychange", actualizarMovimiento);
+  reducido.addEventListener("change", () => {
+    if (reducido.matches) reproducir = false;
+    actualizarMovimiento();
+  });
   const observarDialogos = new MutationObserver(actualizarMovimiento);
   for (const dialog of all("dialog"))
     observarDialogos.observe(dialog, { attributes: true, attributeFilter: ["open"] });
 
-  function modoDetalle(detalle) {
-    cerca.inert = !detalle && !reducido.matches;
-    vitrina.inert = detalle && !reducido.matches;
-    pausa.hidden = vitrina.inert;
-    actualizarMovimiento();
+  if (!reducido.matches && !window.scrollY) {
+    gsap.timeline({ defaults: { ease: "power3.out" } })
+      .from(".rotulo h1 span", { yPercent: 20, opacity: 0, stagger: 0.02, duration: 0.38 }, 0)
+      .from(".copa .producto", { scale: 0.86, yPercent: 10, opacity: 0, duration: 0.46, stagger: 0.04 }, 0)
+      .from(".fruta img", { scale: 0.6, opacity: 0, duration: 0.44 }, 0);
   }
-  gsap.matchMedia().add(
-    {
-      normal: "(prefers-reduced-motion: no-preference)",
-      reducido: "(prefers-reduced-motion: reduce)",
-      movil: "(max-width:700px)",
-      horizontal: "(max-height:575px) and (orientation:landscape)",
-    },
-    ({ conditions }) => {
-      cerca.classList.remove("con-video", "en-detalle");
-      modoDetalle(false);
-      if (conditions.reducido) {
-        reproducir = false;
-        actualizarMovimiento();
-        return;
-      }
-      const movil = conditions.movil && !conditions.horizontal;
-      const carteles = all(".copa");
-      let entrada;
-      const dx = gsap.quickTo(".reflejo", "xPercent", { duration: 0.82, ease: "power2.out" });
-      const dy = gsap.quickTo(".reflejo", "yPercent", { duration: 0.82, ease: "power2.out" });
-      function iluminar(e) {
-        if (e.pointerType !== "mouse" || pausado || vitrina.inert) return;
-        dx((e.clientX / window.innerWidth - 0.5) * 90);
-        dy((e.clientY / window.innerHeight - 0.5) * 68);
-      }
-      vitrina.addEventListener("pointermove", iluminar);
-      flotacion = gsap
-        .timeline({ repeat: -1, yoyo: true, defaults: { ease: "sine.inOut" } })
-        .to(".flotar", { yPercent: -2.8, rotation: 2.3, stagger: 0.31, duration: 2.9 }, 0)
-        .to(".rotulo h1", { yPercent: 3.5, scale: 1.018, duration: 3.5 }, 0)
-        .to(".fruta", { yPercent: -28, stagger: 0.2, duration: 3 }, 0)
-        .to(".acercar svg", { x: 6, duration: 1.5, repeat: 1, yoyo: true }, 0);
-      actualizarMovimiento();
-
-      // El escenario se queda en la ventana. Cada plano interno recorre una distancia propia.
-      const camara = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: viaje,
-          start: "top top",
-          end: () => "+=" + recorrido(),
-          scrub: 0.12,
-          onEnter: () => {
-            // Si el visitante se adelanta a la precarga, dar prioridad al gesto.
-            prepararVideo();
-            if (entrada?.isActive()) entrada.timeScale(3);
-          },
-        },
-        onUpdate: () => {
-          const avance = camara.progress();
-          const detalle = avance > 0.62;
-          if (detalle !== vitrina.inert) modoDetalle(detalle);
-          // El zoom sigue al dedo. El fundido termina aunque se detenga a mitad
-          // del recorrido para no dejar superpuestas dos fotos distintas.
-          if (avance > 0.46 || avance < 0.42) cerca.classList.toggle("en-detalle", avance > 0.46);
-          if (avance > 0.34 && !cerca.classList.contains("con-video")) {
-            cerca.classList.add("con-video");
-            actualizarMovimiento();
-          } else if (avance < 0.22 && cerca.classList.contains("con-video")) {
-            cerca.classList.remove("con-video");
-            actualizarMovimiento();
-          }
-          if (focoPendiente && (avance === 1 || avance === 0)) {
-            focoPendiente.focus({ preventScroll: true });
-            focoPendiente = null;
-          }
-        },
-      });
-      camara
-        .to(".luz", { scale: 1.29, yPercent: -7.2, duration: 0.6 }, 0)
-        .to(".rotulo", { yPercent: -76, scale: 1.12, autoAlpha: 0, duration: 0.46 }, 0)
-        .to(".frutas", { scale: 1.81, yPercent: -28, duration: 0.6 }, 0)
-        .to(
-          ".copas",
-          {
-            scale: movil ? 1.74 : 1.94,
-            xPercent: movil ? 0 : 9.6,
-            yPercent: movil ? 0.6 : 10.8,
-            rotation: 3,
-            duration: 0.6,
-          },
-          0,
-        )
-        .to([".mandos", ".pasos", pausa], { autoAlpha: 0, y: 20, duration: 0.2 }, 0)
-        // La foto y el vídeo comparten la posición del acercamiento.
-        .fromTo(".encuadre", { scale: 1.14 }, { scale: 1, duration: 0.61 }, 0.39)
-        .fromTo(
-          ".texto-copa > *",
-          { autoAlpha: 0, y: 38 },
-          { autoAlpha: 1, y: 0, duration: 0.21, stagger: 0.045 },
-          0.5,
-        )
-        .fromTo(".regresar", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16 }, 0.63);
-
-      for (const [i, enlace] of all(".ventana").entries()) {
-        const aparicion = gsap.timeline({
-          scrollTrigger: {
-            trigger: enlace,
-            start: "clamp(top 100%)",
-            end: "clamp(bottom 46%)",
-            scrub: 0.4,
-          },
-          defaults: { ease: "none" },
-        });
-        aparicion
-          .from(
-            enlace,
-            { scale: 0.76, rotation: (i - 1) * 4, y: 38, duration: 0.72, ease: "power1.out" },
-            0,
-          )
-          .fromTo(
-            $("img", enlace),
-            { yPercent: -8, scale: 1.22 },
-            { yPercent: 8, scale: 1, duration: 1 },
-            0,
-          );
-      }
-      if (!window.scrollY) {
-        entrada = gsap
-          .timeline({ defaults: { ease: "power3.out" } })
-          .from(".rotulo h1 span", { yPercent: 24, opacity: 0, stagger: 0.027, duration: 0.61 }, 0)
-          .from(
-            carteles.map((el) => $(".producto", el)),
-            { scale: 0.7, yPercent: 20, rotation: -13, opacity: 0, duration: 0.76, stagger: 0.06 },
-            0.03,
-          )
-          .from(".fruta img", { scale: 0.3, opacity: 0, duration: 0.68, stagger: 0.03 }, 0.1);
-      }
-      return () => {
-        vitrina.removeEventListener("pointermove", iluminar);
-        flotacion = null;
-      };
-    },
-  );
-  document.fonts.ready.then(() => ScrollTrigger.refresh());
 }

@@ -47,7 +47,7 @@ export async function recursoPublico(ruta) {
         <link rel="stylesheet" href="/prototipo/${escena}.css">
         ${cabeceraEstudio}
         <script src="/gsap.min.js"></script>
-        <script src="/ScrollTrigger.min.js"></script>
+        ${vista === "home" ? "" : '<script src="/ScrollTrigger.min.js"></script>'}
       </head>`,
       );
     if (ruta === "/promociones")
