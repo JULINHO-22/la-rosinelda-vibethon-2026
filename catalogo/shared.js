@@ -5,7 +5,7 @@ export const esc = (value) =>
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
-export const money = (cents) => "$" + (cents / 100).toFixed(2);
+export const money = (cents) => "$" + (cents / 100).toFixed(2).replace(".", ",");
 export const norm = (s) =>
   s
     .trim()

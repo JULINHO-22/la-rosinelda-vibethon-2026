@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#61340E" />
     <meta
       name="description"
-      content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Guarda tus favoritos y explora sus videos de producto."
+      content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Explora sus videos y arma tu pedido de demostración."
     />
     <title>Rosinelda · Heladería en Ibarra</title>
     <link rel="icon" href="/assets/rosinelda_logo_Color.svg" type="image/svg+xml" />
@@ -24,10 +24,17 @@
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <symbol id="heart" viewBox="0 0 24 24">
-        <path
-          d="M20.6 5.5a5.5 5.5 0 0 0-7.8 0l-.8.9-.9-.9a5.5 5.5 0 1 0-7.8 7.8l8.7 8.1 8.6-8.1a5.5 5.5 0 0 0 0-7.8Z"
-        />
+      <symbol id="bolsa" viewBox="0 0 24 24">
+        <path d="M4 7h16l1.1 12.3a2 2 0 0 1-2 2.2H4.9a2 2 0 0 1-2-2.2L4 7ZM8 8V6a4 4 0 0 1 8 0v2" />
+      </symbol>
+      <symbol id="sumar-bolsa" viewBox="0 0 24 24">
+        <use href="#bolsa" /><path d="M9 14h6m-3-3v6" />
+      </symbol>
+      <symbol id="en-bolsa" viewBox="0 0 24 24">
+        <use href="#bolsa" /><path d="m8.5 14.5 2.5 2.4 4.7-5" />
+      </symbol>
+      <symbol id="quitar-producto" viewBox="0 0 24 24">
+        <path d="M3 6h18M9 6V3h6v3m-10 0 1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13m-9 4v7m4-7v7" />
       </symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
       <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
@@ -38,6 +45,13 @@
       <symbol id="correo" viewBox="0 0 24 24">
         <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
         <path d="m3.5 6 8.5 6.5L20.5 6" />
+      </symbol>
+      <symbol id="red-facebook" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          fill-rule="evenodd"
+          d="M12 0a12 12 0 1 1 0 24 12 12 0 0 1 0-24ZM10.2 23.86h3.7v-9.05h3l.57-3.53H13.9V9c0-1 .49-1.92 2.06-1.92h1.66V4.13a20 20 0 0 0-2.83-.24c-2.92 0-4.59 1.72-4.59 4.84v2.55H7.16v3.53h3.04Z"
+        />
       </symbol>
     </svg>
     <div id="top" tabindex="-1">
@@ -50,7 +64,7 @@
           ><a href="/visitanos">Visítanos</a>
         </nav>
         <button class="pill favorites" aria-haspopup="dialog" disabled>
-          <svg class="icon" aria-hidden="true"><use href="#heart" /></svg> Favoritos<span
+          <svg class="icon" aria-hidden="true"><use href="#bolsa" /></svg> Mi pedido<span
             id="total"
             hidden
           ></span>
@@ -62,7 +76,7 @@
       </header>
     </div>
     <main>
-      <div id="loading" role="status">Preparando la carta…</div>
+      <div id="loading" role="status">Cargando Rosinelda…</div>
       <section class="cover" hidden data-page="/" aria-label="Rosinelda en Ibarra">
         <div class="scene-show">
           <div class="scene-content">
@@ -149,7 +163,7 @@
         <div class="page-heading">
           <div>
             <h2>La carta de Rosinelda</h2>
-            <p>Precios de demostración.</p>
+            <p>Precios de demostración con IVA incluido.</p>
           </div>
           <label class="search"
             ><svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
@@ -167,7 +181,7 @@
       <section hidden class="wrap specials" data-page="/promociones" aria-labelledby="promo-title">
         <div class="promo-heading">
           <h1 id="promo-title">Promociones</h1>
-          <p>Selección de demostración.</p>
+          <p>Oferta de demostración</p>
         </div>
         <div class="offer-board"></div>
         <div class="offers-empty" hidden>
@@ -201,6 +215,17 @@
               </address>
               <div class="postal-acciones">
                 <a class="postal-mapa" href="#mapa">Ver en el mapa <span aria-hidden="true">↓</span></a>
+                <a
+                  class="postal-red"
+                  data-canal="facebook"
+                  hidden
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg class="red-icono" aria-hidden="true"><use href="#red-facebook" /></svg>
+                  <span><span class="red-invitacion">Síguenos en </span>Facebook</span>
+                  <span class="red-salida" aria-hidden="true">↗</span>
+                </a>
                 <a class="postal-telefono" data-canal="phone" hidden>
                   <svg class="icon" aria-hidden="true"><use href="#telefono" /></svg>
                   <span data-etiqueta></span>
@@ -214,6 +239,7 @@
               lojanos.
             </p>
             <div class="postal-enlaces">
+              <a href="#contacto">Contáctanos <span aria-hidden="true">↓</span></a>
               <a data-canal="sourceUrl" hidden target="_blank" rel="noopener"
                 >Visit Ibarra <span aria-hidden="true">↗</span></a
               >
@@ -330,9 +356,11 @@
           </div>
         </div>
         <div class="pie-redes">
-          <a data-canal="facebook" hidden target="_blank" rel="noopener"
-            >Facebook <span aria-hidden="true">↗</span></a
-          >
+          <a data-canal="facebook" hidden target="_blank" rel="noopener noreferrer">
+            <svg class="red-icono" aria-hidden="true"><use href="#red-facebook" /></svg>
+            <span>Facebook <small data-perfil></small></span>
+            <span class="red-salida" aria-hidden="true">↗</span>
+          </a>
           <a data-canal="instagram" hidden target="_blank" rel="noopener"
             >Instagram <span aria-hidden="true">↗</span></a
           >
@@ -345,13 +373,13 @@
       </div>
     </footer>
     <dialog id="saved" aria-labelledby="saved-title">
-      <button class="close circle" aria-label="Cerrar favoritos" autofocus>
+      <button class="close circle" aria-label="Cerrar mi pedido" autofocus>
         <svg class="icon" aria-hidden="true"><use href="#x" /></svg>
       </button>
-      <h2 id="saved-title">Favoritos</h2>
+      <h2 id="saved-title">Mi pedido</h2>
       <ul></ul>
       <div class="empty">
-        <p>Guarda tus antojos con el corazón de cada foto.</p>
+        <p>Tu pedido está vacío. Toca la bolsa de cada producto para añadirlo.</p>
         <a class="pill primary" href="/catalogo">Ver catálogo</a>
       </div>
     </dialog>
@@ -373,7 +401,7 @@
           <strong class="detail-total"></strong>
         </div>
         <button class="pill primary save">
-          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg><span></span>
+          <svg aria-hidden="true" class="icon"><use href="#sumar-bolsa" /></svg><span></span>
         </button>
       </div>
     </dialog>
@@ -397,7 +425,7 @@
           ></span>
         </button>
         <button class="circle save">
-          <svg aria-hidden="true" class="icon"><use href="#heart" /></svg>
+          <svg aria-hidden="true" class="icon"><use href="#sumar-bolsa" /></svg>
         </button></li
     ></template>
   </body>

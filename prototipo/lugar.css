@@ -1,0 +1,382 @@
+.lugar.escena-interior {
+  display: grid;
+  grid-template-areas: "titulo fotos" "datos fotos";
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  align-content: center;
+  min-height: clamp(600px, 100svh, 1050px);
+  padding: calc(var(--alto-menu) + 5vw) max(var(--margen), (100vw - 1540px) / 2) 8vw;
+  background: #530b20;
+}
+.lugar-cielo,
+.lugar-andes {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.lugar-cielo {
+  inset: -15%;
+  background:
+    radial-gradient(ellipse 48% 43% at 65% 66%, #ffcb7e, #ff7556 36%, transparent 80%),
+    radial-gradient(ellipse 75% 59% at 54% 64%, #e95137, var(--cereza) 55%, #4c0416 100%);
+}
+.lugar-andes {
+  left: -10%;
+  width: 120%;
+  height: 52%;
+  bottom: -2px;
+}
+.lugar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(100deg, #5d071742 29%, transparent 60%);
+}
+.lugar-titulo {
+  grid-area: titulo;
+  align-self: end;
+  color: inherit;
+  font-size: clamp(15px, 1.32vw, 24px);
+  margin: 0;
+}
+.lugar-titulo span {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+.lugar-titulo span::after {
+  content: none;
+}
+.lugar-titulo strong {
+  display: block;
+  margin: 0.12em 0 0 -0.045em;
+  font-size: min(16.3vw, 278px);
+  letter-spacing: -0.046em;
+  line-height: 0.9;
+}
+.lugar-datos {
+  grid-area: datos;
+  align-self: start;
+  text-shadow: 0 1px 6px #50071f66;
+}
+.lugar-datos address {
+  display: flex;
+  gap: 0.35em;
+  font: 700 clamp(18px, 1.8vw, 30px)/1.23 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lugar-datos address .icon {
+  width: 1em;
+  flex: none;
+  color: var(--amarillo);
+}
+.lugar-datos small {
+  margin-top: 0.3em;
+  display: block;
+  font-size: 0.77em;
+  letter-spacing: 0;
+}
+.lugar-datos .postal-acciones a {
+  font-size: clamp(16px, 1.3vw, 21px);
+}
+.lugar-datos .postal-mapa {
+  color: var(--cacao);
+  background: var(--nata);
+  text-shadow: none;
+  padding: 0.89em 1.4em;
+}
+.lugar-datos .postal-mapa:hover {
+  background: var(--amarillo);
+}
+.lugar-datos .postal-red:is(:hover, :focus-visible) {
+  color: var(--amarillo);
+}
+.lugar-datos a:focus-visible {
+  outline-color: var(--amarillo);
+}
+
+/* Los marcos y el pie se mueven como una sola foto, también al cambiar de producto. */
+.lugar-album {
+  grid-area: fotos;
+  justify-self: center;
+  margin: 0;
+  position: relative;
+  width: min(33vw, 58svh, 550px);
+  min-width: min(300px, 31vw);
+  aspect-ratio: 1.04;
+  isolation: isolate;
+  rotate: 4deg;
+}
+.lugar-pila,
+.lugar-pila img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lugar-pila {
+  touch-action: pan-y pinch-zoom;
+  cursor: pointer;
+  user-select: none;
+}
+.lugar-pila img {
+  background: var(--nata);
+  padding: 3.4% 3.4% max(15%, 48px);
+  box-shadow:
+    1px 6px 13px #3e0c1230,
+    4px 18px 38px #3e0c1226;
+  object-fit: cover;
+  pointer-events: none;
+  transform-origin: 50% 80%;
+}
+.lugar-pila img:first-child {
+  object-position: 37% 50%;
+}
+.lugar-pila [data-orden="1"] {
+  transform: translate(-7%, -4%) rotate(-16deg) scale(0.95);
+  z-index: -1;
+}
+.lugar-pila [data-orden="2"] {
+  transform: translate(10%, -3%) rotate(9deg) scale(0.95);
+  z-index: -2;
+}
+.lugar-sello {
+  position: absolute;
+  right: -10%;
+  top: -10%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: max(26%, 70px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--amarillo);
+  color: var(--cacao);
+  border: 2px solid var(--cacao);
+  outline: 5px solid var(--amarillo);
+  box-shadow: 0 8px 14px #53170b59;
+  font-size: clamp(12px, 1.14vw, 20px);
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  rotate: 10deg;
+  pointer-events: none;
+}
+.lugar-sello b {
+  font-size: 2.1em;
+  letter-spacing: -0.05em;
+}
+.lugar-album figcaption {
+  position: absolute;
+  inset: auto 3.4% 0;
+  height: max(15.6%, 48px);
+  display: flex;
+  align-items: center;
+  color: var(--cacao);
+}
+.lugar-album a,
+.lugar-album button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 1.65vw, 27px);
+  min-height: 44px;
+  min-width: 44px;
+}
+.lugar-album a {
+  margin-right: auto;
+  gap: 0.32em;
+  letter-spacing: -0.03em;
+}
+.lugar-album a svg {
+  flex: none;
+  width: 0.85em;
+  rotate: -45deg;
+}
+.lugar-album a:not([href]) svg {
+  display: none;
+}
+.lugar-album button {
+  border-radius: 50%;
+}
+.lugar-album :is(a, button):hover {
+  color: var(--cereza);
+}
+.lugar-album button:first-of-type svg {
+  rotate: 180deg;
+}
+.lugar-album :focus-visible {
+  outline-offset: -2px;
+}
+
+.visit .visita-mapa,
+.visit .archivo-casa {
+  width: min(calc(100% - 2 * var(--margen)), 1440px);
+  margin-top: clamp(35px, 5.5vw, 90px);
+}
+.visit .mapa-cabecera,
+.visit .archivo-casa h3 {
+  margin-bottom: clamp(20px, 2.2vw, 40px);
+}
+.visit .mapa-cabecera h2,
+.visit .archivo-casa h3 {
+  font-size: min(7.65vw, 132px);
+  line-height: 0.97;
+  letter-spacing: -0.048em;
+}
+.visit .mapa-cabecera p {
+  font-size: clamp(18px, 1.55vw, 26px);
+}
+.visit .mapa-ruta {
+  background: var(--cereza);
+  color: var(--nata);
+  padding: 0.7em 1.4em;
+  border: none;
+}
+.visit .mapa-ruta:hover {
+  background: var(--cacao);
+}
+.visit .visita-mapa iframe {
+  border-radius: clamp(14px, 2vw, 40px);
+  height: clamp(320px, 51svh, 600px);
+}
+.visit .postal-al-pie {
+  font-size: clamp(17px, 1.35vw, 23px);
+  letter-spacing: -0.01em;
+}
+.visit .postal-enlaces {
+  color: var(--cereza);
+}
+.visit .archivo-casa {
+  border-top: 1px solid var(--ribete);
+  padding-top: clamp(32px, 5vw, 75px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lugar-pila img {
+    transition:
+      transform 0.58s cubic-bezier(0.18, 0.76, 0.22, 1),
+      translate 0.28s ease-out;
+  }
+  .lugar-pila [data-orden="0"] {
+    animation: recibir-foto 0.54s cubic-bezier(0.18, 0.76, 0.22, 1);
+    translate: var(--arrastre, 0);
+  }
+  .lugar-pila:active [data-orden="0"] {
+    transition: none;
+  }
+  @keyframes recibir-foto {
+    from {
+      transform: translateY(-9%) scale(0.91) rotate(-6deg);
+      opacity: 0.7;
+    }
+  }
+  .visit .carteles img {
+    transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .visit .carteles a:is(:hover, :focus-visible) img {
+    transform: translateY(-6px) rotate(-1.5deg);
+  }
+}
+
+@media (max-width: 1040px) and (orientation: portrait), (max-width: 639px) {
+  .lugar.escena-interior {
+    grid-template-areas: "titulo" "fotos" "datos";
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    padding-block: calc(var(--alto-menu) + 22px) 30px;
+    gap: clamp(32px, 6svh, 58px);
+    min-height: min(100svh, 1170px);
+  }
+  .lugar::after {
+    background: linear-gradient(0deg, #4e031665 24%, transparent 46%);
+  }
+  .lugar-andes {
+    width: 170%;
+    left: -35%;
+    height: 44%;
+  }
+  .lugar-titulo strong {
+    font-size: min(28vw, 16svh, 208px);
+    margin: 0.12em 0 0;
+  }
+  .lugar-album {
+    width: min(64vw, 34svh, 445px);
+    min-width: 205px;
+  }
+  .lugar-sello {
+    font-size: clamp(12px, 1.65svh, 18px);
+  }
+  .lugar-datos address {
+    justify-content: center;
+    font-size: clamp(16px, 4.3vw, 22px);
+  }
+  .lugar-datos address .icon {
+    display: none;
+  }
+  .lugar-datos address > span {
+    max-width: 34ch;
+  }
+  .lugar-datos small {
+    font-size: 0.85em;
+  }
+  .lugar-datos .postal-acciones {
+    justify-content: center;
+    gap: 20px;
+    margin-top: 18px;
+  }
+  .lugar-datos .postal-acciones a {
+    font-size: clamp(15px, 2.5vw, 19px);
+  }
+  .lugar-datos .postal-mapa {
+    padding-inline: 1.1em;
+  }
+  .lugar-album a,
+  .lugar-album button {
+    font-size: clamp(16px, 2.5vw, 22px);
+  }
+  .visit .mapa-cabecera h2,
+  .visit .archivo-casa h3 {
+    font-size: min(11vw, 75px);
+  }
+  .visit .mapa-ruta {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) and (max-height: 660px) {
+  .lugar.escena-interior {
+    gap: 25px;
+    padding-block: calc(var(--alto-menu) + 12px) 18px;
+  }
+  .lugar-datos small {
+    display: none;
+  }
+  .lugar-datos .postal-acciones {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 640px) and (max-height: 575px) and (orientation: landscape) {
+  .lugar.escena-interior {
+    min-height: 100svh;
+    padding-block: calc(var(--alto-menu) + 4svh) 9svh;
+  }
+  .lugar-album {
+    width: min(32vw, 59svh);
+    min-width: 204px;
+  }
+  .lugar-titulo strong {
+    font-size: min(16vw, 29svh);
+  }
+  .lugar-datos address {
+    font-size: 16px;
+  }
+  .lugar-datos .postal-acciones {
+    margin-top: 12px;
+  }
+  .lugar-datos .postal-acciones a {
+    font-size: 15px;
+  }
+}

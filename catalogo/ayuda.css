@@ -7,6 +7,9 @@
   min-height: 44px;
   line-height: 1.12;
 }
+.nela-dibujo {
+  object-fit: contain;
+}
 .nela-nav .nela-dibujo {
   width: 26px;
   height: 29px;

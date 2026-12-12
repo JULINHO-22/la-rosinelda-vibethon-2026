@@ -1,6 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { useDb, hash, verify } from "../lib/db.mjs";
-import { catalog, panel, checkout, invoice, stockHistory, manage, check } from "../lib/shop.mjs";
+import { preorder, pickups, pickupStatus, updatePickup } from "../lib/pickups.mjs";
+import {
+  catalog,
+  panel,
+  checkoutCatalog,
+  checkout,
+  invoice,
+  stockHistory,
+  manage,
+  check,
+} from "../lib/shop.mjs";
 async function read(req) {
   check(req.headers["content-type"]?.split(";")[0] === "application/json", "Envía JSON.", 415);
   if (req.headers.origin)
@@ -23,9 +33,12 @@ export default async function handler(req, res) {
   try {
     const { searchParams } = new URL(req.url, "http://localhost");
     const op = searchParams.get("op") || "catalog";
-    const readOnly = ["catalog", "panel", "invoice", "movements", "session"].includes(op);
-    check(req.method === (readOnly ? "GET" : "POST"), "Método no permitido.", 405);
-    const input = readOnly ? {} : await read(req);
+    const viaGet = ["catalog", "panel", "revision", "invoice", "movements", "session", "pickups"].includes(
+      op,
+    );
+    const readOnly = viaGet || op === "pickupStatus";
+    check(req.method === (viaGet ? "GET" : "POST"), "Método no permitido.", 405);
+    const input = viaGet ? {} : await read(req);
     check(input && typeof input === "object" && !Array.isArray(input), "Datos no válidos.");
     const sid = hash(req.headers.cookie?.match(/(?:^|;\s*)ros_session=([a-f0-9]{64})(?:;|$)/)?.[1] || "");
     const cookie = (token, age) =>
@@ -39,8 +52,15 @@ export default async function handler(req, res) {
       );
     const output = await useDb(async (db) => {
       if (op === "catalog") return catalog(db);
+      if (op === "preorder" || op === "pickupStatus") {
+        check(process.env.ROSINELDA_RETIROS === "demo", "Los pedidos de prueba no están habilitados.", 404);
+        return op === "preorder" ? preorder(db, input) : pickupStatus(db, input);
+      }
       if (op === "login") {
-        const u = await db.get("SELECT * FROM users WHERE username=?", String(input.username));
+        const u = await db.get(
+          "SELECT * FROM users WHERE username=? AND username IN ('admin','caja')",
+          String(input.username),
+        );
         check(
           u &&
             typeof input.password === "string" &&
@@ -60,6 +80,20 @@ export default async function handler(req, res) {
         cookie("", 0);
         return { ok: true };
       }
+      if (op === "revision") {
+        // Una sola consulta indexada valida la sesión y lee la versión de caja.
+        const current = await db.get(
+          "SELECT r.revision FROM sessions s JOIN users u ON s.username=u.username " +
+            "JOIN catalog_revision r ON r.id=1 WHERE s.token=? AND s.expires>?",
+          sid,
+          Date.now(),
+        );
+        check(current, "Inicia sesión para continuar.", 401);
+        const known = searchParams.get("from");
+        return known === null || known === String(current.revision)
+          ? current
+          : checkoutCatalog(db, current.revision);
+      }
       const user = await db.get(
         "SELECT u.username,u.role FROM sessions s JOIN users u ON s.username=u.username WHERE s.token=? AND s.expires>?",
         sid,
@@ -67,7 +101,9 @@ export default async function handler(req, res) {
       );
       if (op === "session") return { loggedIn: Boolean(user) };
       check(user, "Inicia sesión para continuar.", 401);
-      if (op === "panel") return panel(db, user);
+      if (op === "panel") return { ...(await panel(db, user)), pickups: await pickups(db) };
+      if (op === "pickups") return pickups(db);
+      if (op === "pickupState") return updatePickup(db, input, user);
       if (op === "invoice") return invoice(db, Number(searchParams.get("number")));
       if (op === "movements") return stockHistory(db, Number(searchParams.get("before")));
       if (op === "checkout") return checkout(db, input, user);

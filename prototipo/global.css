@@ -1,0 +1,162 @@
+body[data-view] {
+  --nata: #fff5df;
+  --margen: clamp(22px, 5vw, 100px);
+  --alto-menu: clamp(76px, 10svh, 110px);
+}
+body[data-view] #top::before,
+body[data-view] main::before,
+body[data-view] main::after {
+  display: none;
+}
+.escena-interior {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-top: var(--alto-menu);
+  color: var(--nata);
+  background: radial-gradient(ellipse at 58% 58%, #ff7556, var(--cereza) 49%, #4c0416 94%);
+}
+body[data-view] #top {
+  position: absolute;
+  inset: 0 0 auto;
+  color: var(--nata);
+  background: none;
+  border: 0;
+}
+body[data-view] header {
+  height: var(--alto-menu);
+  width: calc(100% - 2 * var(--margen));
+}
+body[data-view] .logo {
+  background: var(--papel);
+  padding: 5px;
+  border-radius: 50%;
+}
+body[data-view] .logo img {
+  width: clamp(45px, 5.65svh, 68px);
+}
+body[data-view] .favorites {
+  border: 1px solid #fff8;
+  color: inherit;
+  background: #fff1;
+  font-size: 16px;
+}
+body[data-view] .favorites:hover {
+  background: var(--nata);
+  color: var(--cacao);
+}
+body[data-view] #total {
+  background: var(--amarillo);
+  color: var(--cacao);
+}
+body[data-view] .menu {
+  color: inherit;
+  background: none;
+}
+body[data-view] #loading {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 58% 62%, #ff7556, var(--cereza) 48%, #4c0416 99%);
+  color: var(--nata);
+}
+body[data-view="promociones"] #loading {
+  background: radial-gradient(ellipse at 63% 58%, #e79942, #9c380e 48%, #410b13 90%);
+}
+body[data-view] #loading[role="status"] {
+  padding-top: 50svh;
+}
+body[data-view] #loading:not(:has(button)) {
+  animation: texto-carga 0.24s 0.45s backwards;
+}
+body:has(#loading:not([hidden])) #contacto {
+  display: none;
+}
+@keyframes texto-carga {
+  from {
+    color: transparent;
+  }
+}
+body[data-view] .menu svg {
+  color: currentColor;
+}
+body[data-view] :is(#top, .viaje) :focus-visible {
+  outline: 3px solid var(--amarillo);
+  outline-offset: 5px;
+}
+@media (min-width: 921px) {
+  body[data-view] nav {
+    font-size: clamp(16px, 1.15vw, 21px);
+    gap: clamp(25px, 3vw, 72px);
+  }
+  body[data-view] nav :is(a[aria-current], a:hover, .chat-nav:hover) {
+    color: var(--amarillo);
+  }
+  body[data-view] nav [aria-current]::after {
+    background: currentColor;
+    bottom: 6px;
+  }
+}
+@media (max-width: 920px) {
+  body[data-view] nav {
+    color: var(--cacao);
+  }
+}
+
+@media (max-width: 700px) {
+  body[data-view] {
+    --margen: 5vw;
+    --alto-menu: 74px;
+  }
+  body[data-view] .logo img {
+    width: 43px;
+  }
+  body[data-view] .favorites {
+    font-size: 15px;
+    padding-inline: 13px;
+    margin-right: 6px;
+  }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  body[data-view] {
+    --margen: 4vw;
+    --alto-menu: 56px;
+  }
+  body[data-view] .logo img {
+    width: 34px;
+  }
+  body[data-view] .favorites {
+    min-height: 38px;
+    font-size: 14px;
+  }
+}
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-view] #top {
+    view-transition-name: navegacion;
+  }
+  ::view-transition-old(root) {
+    animation: salida-escena 0.3s ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: entrada-escena 0.4s cubic-bezier(0.18, 0.7, 0.32, 1) both;
+  }
+  @keyframes entrada-escena {
+    from {
+      transform: translateY(20px) scale(1.03);
+      opacity: 0;
+    }
+  }
+  @keyframes salida-escena {
+    to {
+      transform: translateY(-16px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

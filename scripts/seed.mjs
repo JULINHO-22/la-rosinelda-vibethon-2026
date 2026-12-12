@@ -170,16 +170,7 @@ const products = [
     "Huevos, pan, jugo y café para empezar el día.",
     { desayuno: 1, cafe: 1 },
   ],
-  [
-    "sabor",
-    "Bola de helado",
-    "Sabores",
-    120,
-    "Porción individual de helado de vainilla.",
-    { helado: 1 },
-    null,
-    "mix",
-  ],
+  ["sabor", "Bola de helado", "Sabores", 120, "Porción individual de helado.", { helado: 1 }, null, "mix"],
   [
     "cono",
     "Cono sencillo",
@@ -217,7 +208,7 @@ const supplies = [
   ["sanduche", "Sánduche preparado", "ud", 12, 4],
   ["desayuno", "Desayuno preparado", "ud", 8, 3],
 ];
-export async function seed() {
+export async function seed({ ofertaDemo = false } = {}) {
   const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
   const rows = [...fichaDelLocal];
   const put = (sql, ...args) => rows.push({ sql, args });
@@ -228,6 +219,9 @@ export async function seed() {
     put(sql);
   for (const [role, pin] of Object.entries(clavesDeEquipo(process.env, !cloud)))
     put("INSERT OR IGNORE INTO users VALUES(?,?,?)", role, role, password(pin));
+  // Identificador contable del canal de retiro. No tiene contraseña ni acceso al panel.
+  if (process.env.ROSINELDA_RETIROS === "demo")
+    put("INSERT OR IGNORE INTO users VALUES('web','caja','sin-acceso')");
   for (const s of supplies) put("INSERT OR IGNORE INTO supplies VALUES(?,?,?,?,?)", ...s);
   for (const [i, [id, title, cat, price, text, recipe, hero, extra]] of products.entries()) {
     put(
@@ -259,24 +253,66 @@ export async function seed() {
       );
     }
   }
+  // Retirar solo los ejemplos originales, una vez. Si el equipo los editó o vuelve a
+  // activarlos después, la siguiente inicialización debe respetar esa decisión.
+  put("CREATE TABLE IF NOT EXISTS seed_changes (name TEXT PRIMARY KEY)");
+  const pendiente = "NOT EXISTS (SELECT 1 FROM seed_changes WHERE name='retirar-ejemplos')";
   put(
-    "INSERT OR IGNORE INTO promotions VALUES(1,?,?,?,1)",
+    `UPDATE promotions SET active=0 WHERE ${pendiente} AND (
+      (id=1 AND product='copa-tropical' AND title=? AND description=?) OR
+      (id=2 AND product='banana-split' AND title=? AND description=?))`,
     "La copa de la semana",
     "Descubre la Copa Tropical con fruta, crema y dos barquillos.",
-    "copa-tropical",
-  );
-  put(
-    "INSERT OR IGNORE INTO promotions VALUES(2,?,?,?,1)",
     "Una pausa para dos",
     "Comparte un Banana Split con tres sabores de helado.",
-    "banana-split",
   );
+  put(
+    `UPDATE products SET description=? WHERE ${pendiente} AND id='sabor' AND description=?`,
+    "Porción individual de helado.",
+    "Porción individual de helado de vainilla.",
+  );
+  put("INSERT OR IGNORE INTO seed_changes VALUES('retirar-ejemplos')");
+  // La carga de las dos ofertas es explícita. No reactivarlas si el equipo las deshabilitó.
+  if (ofertaDemo) {
+    for (const [id, product, title, description, percent] of [
+      [
+        "promo-demo-banana",
+        "banana-split",
+        "Banana Split",
+        "El descuento se aplica automáticamente en caja por cada Banana Split.",
+        20,
+      ],
+      [
+        "promo-demo-tropical",
+        "copa-tropical",
+        "Copa Tropical",
+        "Fruta, crema y dos barquillos. La rebaja se aplica por cada copa, sin cupón.",
+        10,
+      ],
+    ]) {
+      put(
+        `INSERT INTO promotions(title,description,product,active)
+         SELECT ?,?,?,1 WHERE NOT EXISTS(SELECT 1 FROM seed_changes WHERE name=?)
+         AND NOT EXISTS(SELECT 1 FROM promotions WHERE product=? AND active=1)`,
+        title,
+        description,
+        product,
+        id,
+        product,
+      );
+      put(
+        "INSERT INTO promotion_discounts(promo, percent) SELECT last_insert_rowid(),? WHERE changes()=1",
+        percent,
+      );
+      put("INSERT OR IGNORE INTO seed_changes VALUES(?)", id);
+    }
+  }
   put("INSERT OR IGNORE INTO settings VALUES(1,15)");
   await batch(rows);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await seed();
+    await seed({ ofertaDemo: process.argv.includes("--ofertas-demo") });
     console.log("Datos de demostración preparados en Turso", cloud ? "Cloud" : "local");
   } finally {
     await close();

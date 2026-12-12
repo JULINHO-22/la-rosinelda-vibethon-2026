@@ -1,5 +1,17 @@
 .data/
+.git/
 .env*
+*.env
+*.otf
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+*.md
+demo/
+tests/
+.vercel/*.local
 .playwright-cli/
 catalogo/assets/*.mp4
 catalogo/assets/*.webp

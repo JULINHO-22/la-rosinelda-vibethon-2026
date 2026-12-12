@@ -8,8 +8,16 @@
       "destination": "/gestion.html"
     },
     {
-      "source": "/:path(catalogo|videos|visitanos|promociones)",
-      "destination": "/index.html"
+      "source": "/:path(catalogo|videos)",
+      "destination": "/catalogo.html"
+    },
+    {
+      "source": "/promociones",
+      "destination": "/promociones.html"
+    },
+    {
+      "source": "/visitanos",
+      "destination": "/visitanos.html"
     }
   ]
 }

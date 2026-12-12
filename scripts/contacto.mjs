@@ -19,15 +19,22 @@ export const fichaDelLocal = [
     args: [
       "Bartolomé García 345 y Av. Teodoro Gómez",
       "Ibarra, Imbabura · Ecuador",
-      "+59362640108",
-      "+593 6 264 0108",
+      null,
+      null,
       "artisanrosinelda@gmail.com",
+      // Visit Ibarra enlaza este perfil. El arte del Drive incluye el icono de Instagram
+      // sin identificar la cuenta. No deducir el usuario a partir del de Facebook.
       "https://www.facebook.com/rosineldaec",
       null,
       "https://www.google.com/maps/dir/?api=1&destination=Rosinelda%2C%20Ibarra&destination_place_id=ChIJSX7JQM88Ko4RBcCeIseaEd0",
       "https://maps.google.com/maps?cid=15929683537056153605&output=embed&hl=es",
       "https://visitibarra.ec/servicios_detalle.php?id=148",
     ],
+  },
+  // El participante descartó la antigua línea. Conservar cualquier sustitución posterior.
+  {
+    sql: "UPDATE store_contact SET phone=NULL,phoneLabel=NULL WHERE id=1 AND phone=?",
+    args: ["+59362640108"],
   },
 ];
 

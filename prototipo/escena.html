@@ -1,0 +1,79 @@
+<section class="cover" data-page="/" aria-label="Las copas de Rosinelda" hidden>
+  <div class="viaje">
+    <div class="escenario" data-sabor="copa-rosinelda">
+      <div class="luz" aria-hidden="true"></div>
+      <div class="reflejo" aria-hidden="true"></div>
+      <div class="piso" aria-hidden="true"></div>
+      <div class="grano" aria-hidden="true"></div>
+      <div class="vitrina">
+        <div class="rotulo">
+          <div class="origen">Ibarra <i></i> Desde 1988</div>
+          <h1 aria-live="polite" aria-atomic="true"></h1>
+        </div>
+        <div class="frutas" aria-hidden="true">
+          <div class="fruta baya"><img data-fruta="frutilla" alt="" /></div>
+          <div class="fruta guinda"><img data-fruta="cereza" alt="" /></div>
+          <div class="fruta kiwi"><img data-fruta="kiwi" alt="" /></div>
+          <div class="fruta cerca"><img data-fruta="frutilla" alt="" /></div>
+        </div>
+        <div class="copas"></div>
+        <div class="pasos">
+          <button type="button" class="retroceder" aria-label="Copa anterior">
+            <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+          </button>
+          <button type="button" class="avanzar" aria-label="Copa siguiente">
+            <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <div class="mandos">
+          <div class="sabores" role="group" aria-label="Selecciona una copa"></div>
+          <button type="button" class="acercar">
+            Ver de cerca
+            <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+          </button>
+          <a class="descubrir" href="/catalogo">
+            Explorar la carta <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+          </a>
+        </div>
+      </div>
+      <div class="primer-plano" inert>
+        <div class="fotograma">
+          <div class="encuadre">
+            <picture>
+              <source media="(max-width: 700px)" />
+              <img alt="" decoding="async" />
+            </picture>
+            <video muted playsinline loop preload="auto" disablepictureinpicture aria-hidden="true"></video>
+          </div>
+        </div>
+        <div class="texto-copa">
+          <h2 tabindex="-1"></h2>
+          <p></p>
+          <div class="acciones-copa">
+            <a class="descubrir" href="/catalogo"
+              >Ver en la carta <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+            <button type="button" class="reproducir">Ver video</button>
+          </div>
+        </div>
+        <button type="button" class="regresar">
+          <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg> Cambiar de copa
+        </button>
+      </div>
+      <button type="button" class="pausar" aria-label="Pausar movimiento">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M4 3h4v14H4zm8 0h4v14h-4z" />
+        </svg>
+      </button>
+    </div>
+  </div>
+  <section class="seleccion" aria-labelledby="titulo-seleccion" hidden>
+    <div class="cabecera-seleccion">
+      <h2 id="titulo-seleccion">Más de la casa</h2>
+      <a href="/catalogo"
+        >Toda la carta <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
+      ></a>
+    </div>
+    <div class="ventanas"></div>
+  </section>
+</section>

@@ -1,0 +1,825 @@
+/* Una vitrina continua entre la barra de navegación y la mesa. */
+body[data-view="home"] {
+  --alto: max(580px, 100svh);
+
+  background: var(--papel);
+}
+.viaje {
+  position: relative;
+  height: calc(var(--alto) + 80svh);
+  color: var(--nata);
+}
+.escenario {
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  height: var(--alto);
+  overflow: clip;
+  background: #58091c;
+  --fondo: #4c0416;
+}
+.escenario[data-sabor="copa-tropical"] {
+  --fondo: #54200b;
+}
+.escenario[data-sabor="copa-amor"] {
+  --fondo: #291009;
+}
+.luz,
+.piso,
+.grano,
+.vitrina,
+.copas,
+.frutas,
+.primer-plano,
+.fotograma,
+.fotograma::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.luz,
+.luz::before,
+.luz::after {
+  background:
+    radial-gradient(ellipse 54% 41% at 50% 78%, var(--brillo), transparent 76%),
+    radial-gradient(ellipse 80% 76% at 50% 67%, var(--calido) 1%, var(--medio) 56%, var(--fondo) 100%);
+}
+.luz {
+  --fondo: #4c0416;
+  --medio: var(--cereza);
+  --calido: #ff7556;
+  --brillo: #ffc07d;
+}
+.luz::before,
+.luz::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.48s ease-out;
+}
+.luz::before {
+  --fondo: #54200b;
+  --medio: #c5580d;
+  --calido: #ffa832;
+  --brillo: #ffea96;
+}
+.luz::after {
+  --fondo: #291009;
+  --medio: #722f1d;
+  --calido: #c76344;
+  --brillo: #ffac67;
+}
+[data-sabor="copa-tropical"] .luz::before,
+[data-sabor="copa-amor"] .luz::after {
+  opacity: 1;
+}
+.reflejo {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 44% 54% at 50% 44%, #ffc78643, transparent 88%);
+  pointer-events: none;
+}
+.piso {
+  top: 66%;
+  background: linear-gradient(
+    0deg,
+    var(--fondo) 0%,
+    color-mix(in srgb, var(--fondo), transparent 40%) 40%,
+    transparent 100%
+  );
+}
+.grano {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23grain)' opacity='.53' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
+  background-size: 150px;
+  opacity: 0.24;
+  mix-blend-mode: soft-light;
+}
+.vitrina {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+}
+.vitrina img {
+  -webkit-user-drag: none;
+}
+.vitrina.arrastrando,
+.vitrina.arrastrando * {
+  cursor: grabbing;
+}
+.rotulo {
+  position: absolute;
+  top: 14.2%;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+.origen {
+  font-size: clamp(11px, 0.92vw, 18px);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1em;
+  line-height: 1;
+}
+.origen i {
+  height: 0.46em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--amarillo);
+}
+.rotulo h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.07em 0 0;
+  width: 100%;
+  height: 0.92em;
+  font-size: min(21vw, 32svh);
+  line-height: 0.94;
+  letter-spacing: -0.052em;
+  color: var(--nata);
+  padding-right: 0.06em;
+  text-shadow: 0 0.03em 0.12em #5b001413;
+}
+.rotulo h1 span {
+  display: inline-block;
+}
+.rotulo h1 span::after {
+  content: none;
+}
+.copas {
+  z-index: 2;
+}
+.copa {
+  height: min(59%, 51vw);
+  aspect-ratio: 780/1150;
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 44%;
+  outline-offset: 10px;
+}
+.copa[aria-pressed="true"] {
+  cursor: grab;
+}
+.copa img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: filter 0.35s ease-in-out;
+}
+.copa[aria-pressed="false"] img {
+  filter: brightness(0.71) saturate(0.9) blur(0.75px);
+}
+.copa[aria-pressed="false"]:is(:hover, :focus-visible) img {
+  filter: none;
+}
+.copa[aria-pressed="true"] img {
+  filter: drop-shadow(0.3em 0.7em 0.6em #57071a23);
+}
+.copa::after {
+  content: "";
+  position: absolute;
+  bottom: -4.5%;
+  width: 86%;
+  height: 9%;
+  left: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, #44090bba, transparent);
+  transform: rotate(var(--nivel)) scaleX(1.16);
+  z-index: -1;
+}
+.copa .flotar {
+  display: block;
+  height: 100%;
+}
+.copa .producto {
+  height: 100%;
+  display: block;
+}
+.pasos {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  justify-content: space-between;
+  width: clamp(36vw, 59svh, 47vw);
+  pointer-events: none;
+  z-index: 4;
+}
+.pasos button,
+.pausar {
+  display: grid;
+  place-items: center;
+  width: clamp(46px, 3.65vw, 68px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #fff9;
+  background: #50051020;
+  pointer-events: auto;
+}
+.viaje .icon,
+.seleccion .icon {
+  width: 1.35em;
+  height: 1.35em;
+  stroke-width: 1.7;
+}
+.retroceder svg {
+  rotate: 180deg;
+}
+.pasos button:hover,
+.pausar:hover {
+  background: var(--nata);
+  color: var(--cereza);
+}
+.fruta {
+  position: absolute;
+}
+.fruta img {
+  width: 100%;
+  height: auto;
+}
+.baya {
+  width: 5.4vw;
+  left: 4.6%;
+  top: 22%;
+  rotate: -27deg;
+  filter: blur(0.7px);
+}
+.guinda {
+  width: 4.2vw;
+  right: 4.2%;
+  top: 19%;
+  rotate: 28deg;
+}
+.kiwi {
+  width: 10vw;
+  left: -3.8vw;
+  bottom: 12%;
+  rotate: 35deg;
+  filter: blur(3px);
+}
+.cerca {
+  width: 10.7vw;
+  right: -3.5vw;
+  bottom: 9%;
+  rotate: 17deg;
+  filter: blur(3px);
+}
+.mandos {
+  position: absolute;
+  left: var(--margen);
+  right: var(--margen);
+  bottom: 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+  cursor: default;
+  font-size: clamp(16px, 1.3vw, 22px);
+}
+.sabores {
+  display: flex;
+  gap: 1.18em;
+  align-items: center;
+}
+.sabores button {
+  min-height: 44px;
+  font-size: 0.92em;
+  color: var(--nata);
+  opacity: 0.77;
+  position: relative;
+  transition: opacity 0.22s;
+}
+.sabores button::after {
+  content: "";
+  position: absolute;
+  bottom: 0.25em;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: scaleX(0);
+  background: var(--amarillo);
+  transition: transform 0.35s;
+}
+.sabores button[aria-pressed="true"]::after {
+  transform: none;
+}
+.sabores button:hover,
+.sabores button[aria-pressed="true"] {
+  opacity: 1;
+}
+.descubrir,
+.acercar,
+.regresar,
+.acciones-copa button,
+.cabecera-seleccion a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  min-height: 44px;
+  line-height: 1;
+}
+.descubrir {
+  border-radius: 5em;
+  background: var(--nata);
+  color: var(--cacao);
+  padding: 0.77em 1.28em;
+}
+.descubrir:hover {
+  background: var(--amarillo);
+}
+.acercar {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  flex-direction: column;
+  gap: 0.3em;
+  min-width: 116px;
+  font-size: 0.9em;
+}
+.acercar svg {
+  rotate: 90deg;
+}
+.pausar {
+  position: absolute;
+  top: calc(50% + 16px);
+  right: 1.25vw;
+  width: 44px;
+  background: transparent;
+  border: 0;
+  z-index: 4;
+}
+.pausar svg {
+  width: 16px;
+}
+.primer-plano {
+  z-index: 6;
+  visibility: hidden;
+  background: var(--fondo);
+}
+.primer-plano:not([inert]) {
+  pointer-events: auto;
+}
+.fotograma {
+  overflow: hidden;
+  left: 29%;
+}
+.encuadre {
+  position: absolute;
+  inset: 0;
+}
+.fotograma img,
+.fotograma video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center;
+}
+.fotograma video {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+.fotograma video.en-pantalla {
+  opacity: 1;
+}
+.fotograma::after {
+  content: "";
+  background: linear-gradient(
+    90deg,
+    var(--fondo) 0%,
+    color-mix(in srgb, var(--fondo) 72%, transparent) 12%,
+    transparent 43%
+  );
+}
+.texto-copa {
+  position: absolute;
+  top: 50%;
+  left: var(--margen);
+  translate: 0 -50%;
+  width: 38%;
+  font-size: clamp(17px, 1.6vw, 28px);
+  text-wrap: balance;
+  text-shadow: 0 2px 12px #31100852;
+}
+.texto-copa h2 {
+  font-size: min(9.5vw, 16svh);
+  letter-spacing: -0.047em;
+  line-height: 0.85;
+  color: inherit;
+}
+.texto-copa p {
+  max-width: 25ch;
+  margin-block: 1.15em;
+}
+.acciones-copa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.2em;
+  font-size: 0.9em;
+  text-shadow: none;
+}
+.acciones-copa button,
+.regresar {
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.regresar {
+  position: absolute;
+  left: var(--margen);
+  top: 5%;
+}
+.regresar svg {
+  rotate: -90deg;
+}
+.seleccion {
+  padding: clamp(56px, 7vw, 132px) var(--margen);
+  background: var(--papel);
+  overflow: clip;
+}
+.cabecera-seleccion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(20px, 3vw, 60px);
+}
+.cabecera-seleccion h2 {
+  font-size: clamp(46px, 7.2vw, 128px);
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+.cabecera-seleccion a {
+  color: var(--cereza);
+  font-size: clamp(17px, 1.55vw, 27px);
+}
+.ventanas {
+  display: flex;
+  gap: clamp(14px, 1.5vw, 28px);
+}
+.ventana {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: clamp(20px, 2.5vw, 54px);
+  color: var(--nata);
+  background: var(--cacao);
+  flex: 1;
+  height: min(55svh, 36vw);
+  transition: flex-grow 0.65s cubic-bezier(0.16, 0.74, 0.22, 1);
+}
+.ventana img {
+  height: 124%;
+  width: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: -12%;
+  z-index: -2;
+}
+.ventana::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, #260903dd 100%);
+  z-index: -1;
+}
+.ventana strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  inset: auto 7% 6%;
+  font-size: 3.3vw;
+  letter-spacing: -0.055em;
+}
+.ventana strong .icon {
+  width: 0.75em;
+  rotate: -45deg;
+}
+@media (hover: hover) and (min-width: 800px) {
+  .ventana:hover,
+  .ventana:focus-visible {
+    flex-grow: 1.45;
+  }
+}
+@media (max-width: 900px) {
+  .sabores {
+    gap: 0.8em;
+  }
+  .mandos {
+    font-size: 16px;
+  }
+  .pausar {
+    right: 0;
+  }
+  .copa {
+    height: min(54%, 67vw);
+  }
+  .rotulo h1 {
+    font-size: 23vw;
+  }
+  .rotulo {
+    top: 19%;
+  }
+  .pasos {
+    width: 49vw;
+  }
+}
+@media (max-width: 700px) {
+  body[data-view="home"] {
+    --margen: 5vw;
+    --alto: max(568px, 100svh);
+  }
+  .rotulo {
+    top: 15%;
+  }
+  .origen {
+    font-size: 10px;
+    margin-bottom: 1.2em;
+  }
+  .rotulo h1 {
+    font-size: 23vw;
+    letter-spacing: -0.05em;
+  }
+  .copa {
+    height: min(45%, 87vw);
+    top: 50%;
+  }
+  .pasos {
+    width: 88%;
+    top: 67%;
+  }
+  .pasos button {
+    width: 44px;
+  }
+  .mandos {
+    bottom: 4.5%;
+    flex-wrap: wrap;
+    row-gap: 2.2svh;
+  }
+  .sabores {
+    width: 100%;
+    justify-content: center;
+    gap: 1.6em;
+    font-size: 1.13em;
+  }
+  .acercar {
+    position: static;
+    translate: none;
+    flex-direction: row;
+    min-width: auto;
+    gap: 0.5em;
+    font-size: 1em;
+  }
+  .descubrir {
+    padding: 0.8em 1.1em;
+    gap: 0.5em;
+  }
+  .kiwi {
+    width: 16vw;
+    left: -7%;
+    bottom: 21%;
+  }
+  .baya {
+    width: 8vw;
+    left: 8%;
+    top: 11%;
+  }
+  .guinda {
+    width: 8vw;
+    right: 6%;
+    top: 29%;
+  }
+  .cerca {
+    width: 17vw;
+    right: -7%;
+    bottom: 21%;
+  }
+  .pausar {
+    top: 9%;
+    right: 2%;
+  }
+  .fotograma {
+    inset: 0 0 29%;
+  }
+  /* En los clips cuadrados de Tropical y Amor la copa está a la derecha.
+     Conservar el encuadre del cartel vertical al entrar el primer fotograma. */
+  [data-sabor="copa-tropical"] .fotograma video,
+  [data-sabor="copa-amor"] .fotograma video {
+    object-position: 84% center;
+  }
+  .fotograma::after {
+    background: linear-gradient(0deg, var(--fondo), transparent 50%);
+  }
+  .texto-copa {
+    inset: auto var(--margen) 5%;
+    translate: none;
+    width: auto;
+  }
+  .texto-copa h2 {
+    font-size: clamp(44px, 12vw, 82px);
+  }
+  .texto-copa p {
+    max-width: 32ch;
+    margin-block: 0.8em;
+  }
+  .regresar {
+    background: #26040bc9;
+    padding: 0.45em 1em;
+    color: white;
+    border-radius: 2em;
+    font-size: 15px;
+    top: 3%;
+    text-decoration: none;
+  }
+  .ventanas {
+    display: grid;
+    gap: 18px;
+  }
+  .ventana {
+    height: min(66vw, 360px);
+  }
+  .ventana strong {
+    font-size: clamp(36px, 8vw, 48px);
+  }
+}
+@media (max-width: 370px) {
+  .mandos {
+    font-size: 14px;
+  }
+  .origen {
+    font-size: 9px;
+  }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  body[data-view="home"] {
+    --alto: 100svh;
+    --margen: 4vw;
+  }
+  .rotulo {
+    top: 14%;
+  }
+  .rotulo h1 {
+    font-size: min(18vw, 29svh);
+  }
+  .origen {
+    display: none;
+  }
+  .copa {
+    height: 53%;
+    top: 54%;
+  }
+  .guinda {
+    width: 3vw;
+    top: 24%;
+    right: 13%;
+  }
+  .baya {
+    width: 4vw;
+  }
+  .kiwi,
+  .cerca {
+    bottom: 16%;
+    width: 8vw;
+  }
+  .mandos {
+    bottom: 2%;
+    row-gap: 0;
+    flex-wrap: nowrap;
+    font-size: 14px;
+  }
+  .mandos .sabores {
+    width: auto;
+    gap: 1em;
+    font-size: 14px;
+  }
+  .acercar {
+    position: absolute;
+    left: 50%;
+    translate: -50%;
+    flex-direction: row;
+  }
+  .pasos {
+    width: 46%;
+    top: 56%;
+  }
+  .pausar {
+    top: 17%;
+    right: 2%;
+    background: #44090b70;
+  }
+  .fotograma {
+    inset: 0 0 0 36%;
+  }
+  .fotograma::after {
+    background: linear-gradient(90deg, var(--fondo), transparent 48%);
+  }
+  .texto-copa {
+    inset: 56% auto auto var(--margen);
+    translate: 0 -50%;
+    width: 41%;
+    font-size: clamp(14px, 2vw, 19px);
+  }
+  .texto-copa h2 {
+    font-size: min(9vw, 14svh);
+  }
+  .texto-copa p {
+    margin-block: 0.65em;
+  }
+  .acciones-copa {
+    gap: 1em;
+    font-size: 14px;
+  }
+  .acciones-copa .descubrir {
+    padding: 0.5em 0.9em;
+  }
+  .regresar {
+    top: 1%;
+    font-size: 14px;
+    background: none;
+    padding: 0;
+  }
+}
+@media (max-height: 575px) and (max-width: 680px) and (orientation: landscape) {
+  .mandos .sabores {
+    gap: 0.65em;
+  }
+  .mandos .descubrir {
+    padding: 0.65em 0.9em;
+  }
+  .acciones-copa .descubrir .icon {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viaje,
+  .escenario {
+    height: auto;
+  }
+  .escenario {
+    position: relative;
+  }
+  .vitrina,
+  .primer-plano {
+    position: relative;
+    height: var(--alto);
+  }
+  .primer-plano {
+    visibility: visible;
+  }
+  .luz,
+  .grano {
+    height: var(--alto);
+  }
+  .piso {
+    top: calc(var(--alto) * 0.66);
+    height: calc(var(--alto) * 0.34);
+  }
+  .ventana,
+  .sabores button::after,
+  .fotograma video,
+  .luz::before,
+  .luz::after,
+  .copa img {
+    transition: none;
+  }
+  .pausar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vitrina[inert] {
+    visibility: hidden;
+    transition: visibility 0s 160ms;
+  }
+  .primer-plano {
+    opacity: 0;
+    transition: opacity 160ms ease-out, visibility 0s 160ms;
+  }
+  .primer-plano.en-detalle {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .copas,
+  .encuadre {
+    will-change: transform;
+  }
+}

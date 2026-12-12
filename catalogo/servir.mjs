@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import handler from "../api/tienda.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
+const preview = process.argv.includes("--parallax") ? await import("../prototipo/vista.mjs") : null;
 const port = Number(process.argv[2] ?? 4173);
 const prototypeFont = resolve(root, "../.data/MyriadPro-Bold.otf");
 const hasPrototypeFont = await stat(prototypeFont).then(
@@ -32,6 +33,7 @@ const server = createServer(async (request, response) => {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
+    if (preview && (await preview.servir(pathname, request, response))) return;
     if (/^\/(catalogo|promociones|visitanos|videos|gestion)\/+$/.test(url.pathname)) {
       const canonical = url.pathname.replace(/\/+$/, "");
       response.writeHead(308, { Location: canonical + url.search }).end();

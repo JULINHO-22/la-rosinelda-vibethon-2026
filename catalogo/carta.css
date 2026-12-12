@@ -121,6 +121,15 @@
 .open strong small {
   font-size: 0.8em;
 }
+.open .rebaja {
+  display: inline-block;
+  color: white;
+  background: var(--cereza);
+  border-radius: 7px;
+  padding: 0.18em 0.38em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
 .detail-stage {
   background: var(--cacao);
   position: relative;

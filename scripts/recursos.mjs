@@ -1,8 +1,11 @@
 import { copasConEscena, familiasDePortada, nombreVistaPrevia } from "../catalogo/portadas-medios.js";
+import { productosConCartel } from "../catalogo/artes.js";
 
 // Recursos que se usan también antes de iniciar sesión o fuera de una ficha.
 export const mediaFijos = [
   "rosinelda_logo_Color.svg",
+  "nela-mascota.webp",
+  ...productosConCartel.map((id) => "cartel-" + id + ".webp"),
   "portada-rosinelda.webp",
   "placer.webp",
   "archivo-placer-completa.webp",
@@ -11,6 +14,7 @@ export const mediaFijos = [
   "archivo-desayunos.webp",
   "archivo-copa-rosinelda.webp",
   "archivo-duraznos.webp",
+  "banana-giro.mp4",
   "escena-fruta-kiwi.webp",
   "escena-fruta-frutilla.webp",
   "escena-fruta-cereza.webp",

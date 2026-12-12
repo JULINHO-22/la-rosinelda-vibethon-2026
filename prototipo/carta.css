@@ -1,0 +1,355 @@
+/* La luz del escenario se desplaza con la familia de productos. */
+.catalog.carta-estudio {
+  --crema: var(--nata, #fff5df);
+  --tinta: #52081c;
+  background: var(--papel);
+}
+.carta-estudio.page .page-heading.escena-interior {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 0;
+  grid-template-columns: minmax(0, 46%) minmax(0, 54%);
+  align-items: center;
+  padding: calc(var(--alto-menu, 90px) + clamp(28px, 3vw, 54px)) max(calc((100% - var(--width)) / 2), 16px)
+    clamp(62px, 6.7vw, 115px);
+  color: var(--crema);
+  background: radial-gradient(ellipse 88% 104% at 66% 77%, #ff935f, var(--cereza) 55%, #4c0416);
+}
+.carta-estudio.page .escena-interior::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  transform: none;
+  background: radial-gradient(ellipse 88% 104% at 66% 77%, #ffba4c, #b74910 55%, #54200b);
+  box-shadow: none;
+  opacity: 0;
+}
+.carta-estudio.page .escena-interior[data-category="Cafetería"]::before {
+  background: radial-gradient(ellipse 88% 104% at 66% 77%, #ffac67, #722f1d 55%, #291009);
+  opacity: 1;
+}
+.carta-estudio.page .escena-interior:is([data-category="Helados"], [data-category="Frutería"])::before {
+  opacity: 1;
+}
+.carta-estudio.page .escena-interior::after {
+  inset: 0 -9%;
+  mask-image: none;
+  background:
+    linear-gradient(0deg, #3800177d, transparent 31%),
+    radial-gradient(ellipse 32% 80% at 69% 78%, #ffe4aca6, transparent),
+    linear-gradient(80deg, #4c041675, transparent 53%);
+}
+.carta-estudio .origen-carta {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  text-transform: uppercase;
+  letter-spacing: 0.21em;
+  line-height: 1;
+  font-size: clamp(11px, 0.92vw, 17px);
+}
+.origen-carta i {
+  width: 0.46em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--amarillo);
+}
+.carta-estudio .catalog-heading-text {
+  transform-origin: left center;
+}
+.carta-estudio.page .escena-interior h2 {
+  margin: 0.08em 0 0 -0.047em;
+  white-space: pre;
+  color: inherit;
+  font-size: min(10vw, 157px);
+  letter-spacing: -0.037em;
+  line-height: 0.9;
+  animation: none;
+  text-shadow: 0 0.04em 0.14em #52051821;
+}
+.carta-estudio.page .escena-interior[data-category="Cafetería"] h2 {
+  font-size: min(8.6vw, 135px);
+}
+.carta-estudio.page .escena-interior h2 span {
+  display: inline-block;
+}
+.carta-estudio.page .escena-interior p {
+  font-size: clamp(15px, 1.18vw, 19px);
+  margin: clamp(12px, 1.1vw, 19px) 0 0;
+  text-shadow: 0 1px 8px #4c041635;
+}
+.carta-estudio .aire-carta {
+  position: absolute;
+  pointer-events: none;
+}
+.aire-carta.cereza {
+  left: 41%;
+  top: calc(var(--alto-menu) + min(2.6vw, 48px));
+  width: min(4.6vw, 82px);
+  rotate: 19deg;
+  filter: drop-shadow(8px 16px 14px #3e020e45);
+}
+.aire-carta.frutilla {
+  right: -1.4%;
+  bottom: 14%;
+  width: clamp(67px, 8.7vw, 146px);
+  rotate: 24deg;
+  filter: blur(1.6px) drop-shadow(8px 16px 12px #42001a52);
+}
+.aire-carta.kiwi {
+  left: 32%;
+  bottom: -8%;
+  width: clamp(70px, 8vw, 150px);
+  filter: blur(2.4px);
+}
+
+/* Tres fotografías seleccionables giran alrededor del centro de la vitrina. */
+.carta-estudio .catalog-samples {
+  z-index: 2;
+  position: relative;
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+.carta-estudio .catalog-samples .catalog-sample {
+  --giro: -10deg;
+  --alza: 4%;
+  flex: 0 0 30%;
+  width: 30%;
+  max-width: none;
+  aspect-ratio: 0.76;
+  border-radius: clamp(13px, 1.6vw, 26px);
+  border: 1px solid #fff7dfb8;
+  color: var(--crema);
+  background: var(--tinta);
+  transform: none;
+  translate: 0 var(--alza);
+  rotate: var(--giro);
+  box-shadow: 0 19px 32px -16px #3a0018a6;
+  transition: none;
+}
+.carta-estudio .catalog-sample:last-child {
+  --giro: 10deg;
+}
+.carta-estudio .catalog-sample:nth-child(2):not(:last-child) {
+  --giro: 0deg;
+  --alza: -1%;
+  z-index: 2;
+  scale: 1.12;
+}
+.carta-estudio .catalog-sample:only-child {
+  --giro: 0deg;
+}
+.carta-estudio .catalog-sample span {
+  padding: 40% 9% 10%;
+  background: linear-gradient(transparent, #26050ce0 85%);
+  rotate: none;
+  font-size: clamp(13px, 1.3vw, 21px);
+  line-height: 1.08;
+  letter-spacing: -0.014em;
+}
+.carta-estudio .catalog-sample:first-child:not(:only-child) span {
+  padding-right: 19%;
+}
+.carta-estudio .catalog-sample:last-child:not(:only-child) span {
+  padding-left: 19%;
+}
+/* El café en las fotos originales está descentrado y tiene el acompañamiento a la derecha. */
+.carta-estudio .catalog-sample img[src$="/escena-menu-cafeteria.webp"] {
+  object-position: 80% 50%;
+}
+.carta-estudio
+  :is(.catalog-sample, .photo)
+  :is(img[src$="/latte.webp"], img[src$="/affogato.webp"], img[src$="/mocaccino.webp"]) {
+  object-position: 24% 50%;
+}
+.carta-estudio .photo :is(img[src$="/ensalada.webp"], img[src$="/waffles.webp"]) {
+  object-position: 32% 50%;
+}
+.carta-estudio .catalog-samples .catalog-sample:is(:hover, :focus-visible) {
+  z-index: 3;
+}
+.carta-estudio .escena-interior .catalog-motion {
+  z-index: 3;
+  inset: auto max(12px, calc((100% - var(--width)) / 4)) 14px auto;
+  border-color: #ffeace82;
+  color: var(--crema);
+  background: #4c041650;
+}
+
+.carta-estudio.page .catalog-tools .filters button[aria-pressed="true"] {
+  background: var(--cereza);
+}
+.carta-estudio.page .catalog-tools .search {
+  border-color: #54082042;
+  background: #fff9;
+}
+.carta-estudio.page .products > li {
+  box-shadow: none;
+  border-radius: 15px;
+  background: none;
+}
+.carta-estudio.page .products .card-art {
+  border-radius: clamp(16px, 1.6vw, 27px);
+  aspect-ratio: 1.38;
+}
+.carta-estudio.page .products .open {
+  padding-inline: 4px;
+}
+.carta-estudio .card-movie:not([aria-pressed="true"]) {
+  background: #310813c7;
+  color: var(--crema);
+}
+.carta-estudio .products .save,
+.carta-estudio .products .card-turn {
+  color: var(--tinta);
+  background: var(--crema);
+}
+.carta-estudio .products .save.en-pedido {
+  background: var(--cereza);
+  color: var(--crema);
+}
+.carta-estudio.page .products strong {
+  color: var(--cereza);
+}
+@media (max-width: 670px) {
+  .carta-estudio.page .page-heading.escena-interior {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: calc(var(--alto-menu, 76px) + 4px) clamp(53px, 12vw, 69px);
+    gap: clamp(26px, 6vw, 44px);
+  }
+  .carta-estudio .catalog-heading-text {
+    text-align: center;
+    transform-origin: center;
+  }
+  .carta-estudio .origen-carta {
+    display: none;
+  }
+  .carta-estudio.page .escena-interior h2,
+  .carta-estudio.page .escena-interior[data-category="Cafetería"] h2 {
+    margin: 0;
+    font-size: min(18vw, 91px);
+  }
+  .carta-estudio.page .escena-interior p {
+    margin: 5px auto 0;
+    font-size: 14px;
+  }
+  .carta-estudio .catalog-samples {
+    width: min(92%, 398px);
+    margin: 0 auto;
+  }
+  .carta-estudio .catalog-samples .catalog-sample {
+    flex-basis: 31%;
+    width: 31%;
+    aspect-ratio: 0.73;
+  }
+  .carta-estudio .catalog-sample span {
+    font-size: clamp(11px, 3.1vw, 16px);
+    padding-inline: 7%;
+    overflow-wrap: anywhere;
+  }
+  .carta-estudio .aire-carta.cereza {
+    left: 3%;
+    top: 24%;
+    width: 9%;
+  }
+  .carta-estudio .aire-carta.frutilla {
+    right: -3%;
+    top: 36%;
+    width: 14%;
+    bottom: auto;
+    filter: blur(0.8px);
+  }
+  .carta-estudio .aire-carta.kiwi {
+    left: 4%;
+    bottom: -5%;
+    width: 15%;
+    filter: blur(1px);
+  }
+  .carta-estudio .escena-interior .catalog-motion {
+    bottom: 6px;
+    right: 7px;
+    border-color: transparent;
+    background: none;
+  }
+  .carta-estudio.page .products .card-art {
+    aspect-ratio: 0.84;
+  }
+  .carta-estudio.page .products .open {
+    padding-inline: 1px;
+  }
+  .carta-estudio .card-movie:not([aria-pressed="true"]) {
+    width: 44px;
+    padding: 0;
+  }
+  .carta-estudio .card-movie:not([aria-pressed="true"]) span {
+    display: none;
+  }
+  .carta-estudio .products .card-turn {
+    gap: 2px;
+    padding-inline: 9px 5px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carta-estudio .escena-interior::before {
+    transition: opacity 0.48s ease;
+  }
+  .carta-estudio .escena-interior::after {
+    animation: luz-carta 5.6s ease-in-out infinite alternate;
+  }
+  .carta-estudio .escena-interior h2 span {
+    animation: ola-carta 2.6s ease-in-out calc(-0.25s * var(--orden)) infinite alternate;
+  }
+  .carta-estudio .aire-carta img {
+    animation: aire-carta 3.4s ease-in-out infinite alternate;
+  }
+  .carta-estudio .frutilla img {
+    animation-delay: -2s;
+  }
+  .carta-estudio .kiwi img {
+    animation-delay: -3.5s;
+  }
+  .carta-estudio .escena-interior[data-motion-paused]::after,
+  .carta-estudio .escena-interior[data-motion-paused] :is(h2 span, .aire-carta img),
+  body:has(dialog[open], .products .film-slot:not([hidden])) .carta-estudio .escena-interior::after,
+  body:has(dialog[open], .products .film-slot:not([hidden])) .carta-estudio :is(h2 span, .aire-carta img) {
+    animation-play-state: paused;
+  }
+  .carta-estudio .catalog-samples .catalog-sample {
+    transition:
+      translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      rotate 0.4s ease,
+      scale 0.35s ease;
+  }
+  @keyframes ola-carta {
+    to {
+      translate: 0 -0.038em;
+    }
+  }
+  @keyframes aire-carta {
+    to {
+      transform: translate(5%, -26%) rotate(-17deg);
+    }
+  }
+  @keyframes luz-carta {
+    from {
+      transform: translateX(-5%);
+    }
+    to {
+      transform: translateX(6%);
+    }
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .carta-estudio .escena-interior:not([data-motion-paused]) .catalog-sample:hover {
+    translate: 0 -6%;
+    rotate: 0deg;
+    scale: 1.14;
+  }
+  .carta-estudio .products li:hover .label {
+    color: var(--cereza);
+  }
+}

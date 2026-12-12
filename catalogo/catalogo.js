@@ -46,6 +46,8 @@ document.addEventListener("keydown", (event) => {
   }
 });
 let data;
+let abrirFicha;
+export { path, data, abrirFicha };
 try {
   data = await api("catalog");
 } catch {
@@ -53,22 +55,24 @@ try {
   $("#loading button").onclick = () => location.reload();
 }
 if (data) {
-  const { products, promos, media, vat } = data;
+  const { products, promos, media } = data;
   const src = (name) => asset(media, name);
   $(".logo img").src = src("rosinelda_logo_Color.svg");
   $("#loading").hidden = true;
   page.hidden = false;
   iniciarContacto(data.contact, path);
-  iniciarAyuda(data);
+  abrirFicha = openProduct;
+  iniciarAyuda(data, openProduct);
   const saved = $("#saved");
   const detail = $("#detail");
+  // Conservar el pedido de quienes ya habían elegido productos en la versión anterior.
   const key = "rosinelda.favoritos";
   const favorites = new Set();
   try {
     const previous = JSON.parse(localStorage.getItem(key));
     for (const p of products) if (previous?.includes(p.id)) favorites.add(p.id);
   } catch {
-    /* En modo privado los favoritos pueden durar solo esta sesión. */
+    /* En modo privado el pedido puede durar solo esta sesión. */
   }
 
   function syncSaves() {
@@ -76,12 +80,19 @@ if (data) {
     $("#total").textContent = favorites.size;
     for (const button of all(".save[data-id]")) {
       const active = favorites.has(button.dataset.id);
-      button.setAttribute("aria-pressed", active);
+      const quitar = button.closest("#saved");
+      $("use", button).setAttribute("href", quitar ? "#quitar-producto" : active ? "#en-bolsa" : "#sumar-bolsa");
       if (button.closest("#detail")) {
-        $("span", button).textContent = active ? "Quitar de favoritos" : "Guardar en favoritos";
+        $("span", button).textContent = active ? "Quitar del pedido" : "Añadir al pedido";
+      } else {
+        const nombre = button.dataset.nombre;
+        button.title = active ? "Quitar " + nombre + " del pedido" : "Añadir " + nombre + " al pedido";
+        button.setAttribute("aria-label", button.title);
+        button.classList.toggle("en-pedido", active);
       }
     }
     $(".empty", saved).hidden = favorites.size > 0;
+    document.dispatchEvent(new CustomEvent("favoritos", { detail: [...favorites] }));
   }
   function toggle(product) {
     const id = product.id;
@@ -205,10 +216,10 @@ if (data) {
     button.onclick = () => toggle(product);
     syncSaves();
     $("#family").textContent = product.category + " · Precio de demostración";
-    $(".detail-base", detail).textContent =
-      money(product.price) + (vat ? " + IVA (" + vat + " %)" : " · IVA 0 %");
-    const unitTax = Math.round((product.price * vat) / 100);
-    $(".detail-total", detail).textContent = "Total por unidad " + money(product.price + unitTax);
+    $(".detail-base", detail).textContent = product.percent
+      ? "Antes " + money(product.regularPrice) + " · " + product.percent + " % de descuento"
+      : "Precio por unidad";
+    $(".detail-total", detail).textContent = money(product.price) + " · IVA incluido";
     detail.showModal();
     detail.scrollTop = 0;
   }
@@ -299,15 +310,16 @@ if (data) {
     }
     const button = $(".save", item);
     button.dataset.id = product.id;
-    button.setAttribute("aria-label", product.title + " en favoritos");
+    button.dataset.nombre = product.title;
     button.onclick = () => toggle(product);
     if (path === "/catalogo") {
       const amount = document.createElement("strong");
       amount.textContent = money(product.price);
-      if (vat) {
-        const taxLabel = document.createElement("small");
-        taxLabel.textContent = " + IVA";
-        amount.append(taxLabel);
+      if (product.percent) {
+        const badge = document.createElement("small");
+        badge.className = "rebaja";
+        badge.textContent = "−" + product.percent + " %";
+        amount.append(" ", badge);
       }
       $(".open", item).append(amount);
     }
@@ -405,7 +417,7 @@ if (data) {
       const matching = products.filter((p) => current === "Todos" || p.category === current);
       const family = familiasDePortada.find((f) => f.category === current);
       const preferred =
-        current === "Todos" ? ["copa-tropical", "ensalada", "mocaccino"] : [family?.productId];
+        current === "Todos" ? ["paletas", "copa-tropical", "mocaccino"] : [family?.productId];
       const samples = [
         ...new Set([...preferred.map((id) => matching.find((p) => p.id === id)), ...matching]),
       ]
@@ -458,7 +470,7 @@ if (data) {
         if (item.hidden && activeFilm && item.contains(activeFilm.slot)) stopFilm();
       });
       const tally = count + (count === 1 ? " producto" : " productos");
-      priceNote.textContent = tally + " · Precios de demostración.";
+      priceNote.textContent = tally + " · Precios de demostración con IVA incluido.";
       $(".no-results").hidden = !!count;
       $(".catalog .sr-only[role='status']").textContent = tally;
       for (const b of all("button", buttons)) b.setAttribute("aria-pressed", b.textContent === current);
@@ -529,11 +541,26 @@ if (data) {
       }
       $("h2", article).textContent = offer.title;
       $(".offer-copy p", article).textContent = offer.description;
-      $(".offer-open span", article).textContent = "Ver " + product.title;
+      if (offer.percent && offer.percent === product.percent) {
+        const price = document.createElement("div");
+        price.className = "oferta-precio";
+        price.innerHTML = "<del></del><strong></strong><span>IVA incluido</span>";
+        $("del", price).textContent = money(product.regularPrice);
+        $("strong", price).textContent = money(product.price);
+        $(".offer-copy p", article).before(price);
+        const sello = document.createElement("div");
+        sello.className = "oferta-sello";
+        sello.innerHTML = "<strong></strong><span>de descuento</span>";
+        $("strong", sello).textContent = offer.percent + " %";
+        art.after(sello);
+      }
+      $(".offer-open span", article).textContent =
+        offer.title === product.title ? "Ver detalles" : "Ver " + product.title;
       $(".offer-open", article).onclick = () => openProduct(product);
       board.append(article);
     }
     $(".offers-empty").hidden = Boolean(board.childElementCount);
+    $(".promo-heading p").hidden = !board.childElementCount;
   }
   if (path === "/") iniciarPortada(products, src);
   if (path === "/catalogo") startCatalog();

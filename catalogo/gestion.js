@@ -1,4 +1,5 @@
 import { $, all, api, money, asset, norm, esc as e } from "./shared.js";
+import { desglosar, precioConDescuento } from "./importes.js";
 let data,
   tab = "Caja",
   filter = "Todo",
@@ -12,6 +13,9 @@ const view = $("#view"),
   sheet = $("#sheet"),
   inside = $("#inside");
 const channel = "BroadcastChannel" in window ? new BroadcastChannel("rosinelda") : null;
+let revisionTimer,
+  checkingRevision = false,
+  checkingPickups = false;
 const cents = (v) => Math.round(Number(v) * 100);
 const product = (id) => data.products.find((p) => p.id === id);
 const supply = (id) => data.supplies.find((p) => p.id === id);
@@ -33,6 +37,7 @@ const check = (name, label, value) =>
 const rows = (labels, content) =>
   `<div class="table"><table><thead><tr>${labels.map((l) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${content.join("") || `<tr><td colspan="${labels.length}">Sin registros todavía.</td></tr>`}</tbody></table></div>`;
 const img = (p) => `<img src="${e(asset(data.media, p.image))}" alt="" loading="lazy">`;
+const offerBadge = (p) => (p.percent ? `<em class="oferta">−${p.percent} %</em>` : "");
 const status = (text, ok = true) => `<span class="status ${ok ? "" : "warn"}">${e(text)}</span>`;
 const heading = (title, action = "") => `<div class="heading"><h2>${title}</h2>${action}</div>`;
 const act = (action, id, label, cls = "soft") =>
@@ -84,6 +89,7 @@ sheet.oncancel = (ev) => {
   if (inFlight) ev.preventDefault();
 };
 function login() {
+  clearInterval(revisionTimer);
   refreshVersion++;
   sheet.close();
   inside.replaceChildren();
@@ -128,6 +134,58 @@ async function refresh() {
   $("#who").textContent = admin() ? "Administrador" : "Cajero";
   for (const id of basket.keys()) if (!product(id)?.active) basket.delete(id);
   render();
+  watchChanges();
+}
+function watchChanges() {
+  clearInterval(revisionTimer);
+  if (!data || document.hidden) return;
+  if (tab === "Caja") revisionTimer = setInterval(syncRegister, 4000);
+  if (tab === "Retiros") revisionTimer = setInterval(syncPickups, 5000);
+}
+async function syncRegister(includeStock = false) {
+  const previous = data;
+  const version = refreshVersion;
+  const ready = () =>
+    previous &&
+    data === previous &&
+    version === refreshVersion &&
+    tab === "Caja" &&
+    !document.hidden &&
+    !inFlight &&
+    !sheet.open &&
+    $("#discount");
+  if (checkingRevision || !ready()) return;
+  checkingRevision = true;
+  try {
+    const next = await api("revision&from=" + (includeStock ? -1 : previous.revision));
+    if (!ready() || !next.products) return;
+    const active = document.activeElement;
+    const controls = active?.closest(".tiles, .lines, #categories");
+    const changed = [...basket.keys()].some(
+      (id) =>
+        previous.products.find((p) => p.id === id)?.price !== next.products.find((p) => p.id === id)?.price,
+    );
+    data = { ...previous, ...next };
+    const removed = [...basket.keys()].filter((id) => !product(id)?.active);
+    for (const id of removed) basket.delete(id);
+    // No reconstruir los campos de búsqueda y descuento mientras se escribe en ellos.
+    categories();
+    tiles();
+    orderLines();
+    if (controls && active.dataset.action) {
+      const target = all("[data-action]", controls).find(
+        (b) => b.dataset.id === active.dataset.id && b.dataset.action === active.dataset.action,
+      );
+      (target || $("#search")).focus({ preventScroll: true });
+    }
+    if (removed.length) message("Se retiraron productos inactivos del pedido. Revisa el total.");
+    else if (changed) message("Cambió un precio del pedido. Revisa el nuevo total.");
+  } catch (err) {
+    // Una caída temporal no debe interrumpir la venta. Al cobrar, la API vuelve a validar todo.
+    if (err.status === 401 && ready()) report(err);
+  } finally {
+    checkingRevision = false;
+  }
 }
 async function save(op, body) {
   await api(op, body);
@@ -139,6 +197,7 @@ async function save(op, body) {
 function render() {
   const tabs = {
     Caja: pos,
+    Retiros: pickups,
     Resumen: dashboard,
     Comprobantes: bills,
     Inventario: inventory,
@@ -146,7 +205,7 @@ function render() {
     Promociones: promotions,
   };
   $("#tabs").innerHTML = Object.keys(tabs)
-    .map((t) => act("tab", t, t, t === tab ? "selected" : ""))
+    .map((t) => act("tab", t, t === "Retiros" ? t + pickupCount() : t, t === tab ? "selected" : ""))
     .join("");
   tabs[tab]();
 }
@@ -154,17 +213,23 @@ function available(p) {
   const recipe = data.recipes.filter((r) => r.product === p.id);
   return recipe.length ? Math.min(...recipe.map((r) => Math.floor(supply(r.supply).stock / r.qty))) : 0;
 }
+function categories() {
+  const names = ["Todo", ...new Set(data.products.filter((p) => p.active).map((p) => p.category))];
+  if (!names.includes(filter)) filter = "Todo";
+  $("#categories").innerHTML = names
+    .map((c) => act("filter", c, e(c), c === filter ? "selected" : ""))
+    .join("");
+}
 function pos() {
-  const categories = ["Todo", ...new Set(data.products.filter((p) => p.active).map((p) => p.category))];
-  if (!categories.includes(filter)) filter = "Todo";
   view.innerHTML = `<div class="pos"><section><div class="heading"><h2>Punto de venta</h2><input aria-label="Buscar producto" id="search" type="search" placeholder="Buscar producto" value="${e(search)}"></div>
- <div id="categories">${categories.map((c) => act("filter", c, e(c), c === filter ? "selected" : "")).join("")}</div>
+ <div id="categories"></div>
  <div class="tiles"></div></section>
  <aside id="basket"></aside></div><a href="#basket" id="jump" hidden></a>`;
   $("#search").oninput = (ev) => {
     search = ev.target.value;
     tiles();
   };
+  categories();
   tiles();
   cart();
 }
@@ -176,34 +241,51 @@ function tiles() {
     results
       .map((p) => {
         const units = available(p);
-        return `<button data-action="add" data-id="${p.id}" ${units ? "" : "disabled"}>${img(p)}<b>${e(p.title)}</b><span>${money(p.price)} <small>${units ? units + " disp." : "Agotado"}</small></span></button>`;
+        return `<button data-action="add" data-id="${p.id}" ${units ? "" : "disabled"}>${img(p)}${offerBadge(p)}<b>${e(p.title)}</b><span>${money(p.price)} <small>${units ? units + " disp." : "Agotado"}</small></span></button>`;
       })
       .join("") || "<p>Sin resultados.</p>";
 }
 function totals() {
   const items = [...basket].map(([id, qty]) => ({ id, qty, price: product(id).price }));
   const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, 0);
-  const d = cents(discount),
-    tax = Math.round(((subtotal - d) * data.vat) / 100);
-  return { items, subtotal, discount: d, tax, total: subtotal - d + tax };
+  const d = cents(discount);
+  const valid = $("#discount").validity.valid && d >= 0 && d < subtotal;
+  return { items, subtotal, discount: d, vat: data.vat, ...desglosar(valid ? subtotal - d : 0, data.vat) };
 }
 function cart() {
   $("#basket").innerHTML =
-    `<div class="row"><h3>Pedido</h3>${basket.size ? act("clear", "", "Vaciar", "link") : ""}</div><div class="lines">${[...basket].map(([id, q]) => `<div class="line"><b>${e(product(id).title)}</b><div>${act("minus", id, "−", "step")} <span>${q}</span> ${act("add", id, "+", "step")}</div><b>${money(product(id).price * q)}</b></div>`).join("") || "<p>Elige un producto para comenzar.</p>"}</div>
- <label class="row">Descuento ($) <input type="number" min="0" step=".01" id="discount" value="${e(discount)}"></label>
- <div id="numbers"></div>${act("charge", "", "Cobrar", "solid")}<small>Simulación · Sin cobros reales</small>`;
+    `<div class="row"><h3>Pedido</h3>${act("clear", "", "Vaciar", "link")}</div><div class="lines"></div>
+ <p class="row">Subtotal con IVA <b id="subtotal"></b></p>
+ <label class="row">Descuento manual ($) <input type="number" inputmode="decimal" min="0" step=".01" id="discount" value="${e(discount)}"></label>
+ <div id="numbers" aria-live="polite"></div>${act("charge", "", "Cobrar", "solid")}<small>Simulación · Sin cobros reales</small>`;
   $("#discount").oninput = (event) => {
     discount = event.target.value;
     updateTotal();
   };
+  orderLines();
+}
+function orderLines() {
+  $("[data-action=clear]").hidden = !basket.size;
+  $(".lines").innerHTML =
+    [...basket]
+      .map(
+        ([id, q]) =>
+          `<div class="line"><b>${e(product(id).title)} ${offerBadge(product(id))}</b><div>${act("minus", id, "−", "step")} <span>${q}</span> ${act("add", id, "+", "step")}</div><b>${money(product(id).price * q)}</b></div>`,
+      )
+      .join("") || "<p>Elige un producto para comenzar.</p>";
   updateTotal();
 }
 function updateTotal() {
   const t = totals();
   const missing = shortage(basket);
-  const valid = t.total > 0 && t.discount >= 0 && !missing;
+  const valid = t.total > 0 && !missing;
+  $("#subtotal").textContent = money(t.subtotal);
   $("#numbers").innerHTML =
-    `<p class="row">Subtotal <b>${money(t.subtotal)}</b></p><p class="row">IVA (${data.vat} %) <b>${money(Math.max(0, t.tax))}</b></p><p class="row amount">Total <b>${money(Math.max(0, t.total))}</b></p>`;
+    basket.size && !t.total
+      ? '<p class="status warn">Usa hasta dos decimales y un descuento menor al subtotal.</p>'
+      : `<p class="row">Base imponible <b>${money(t.base)}</b></p>
+       <p class="row">IVA incluido (${t.vat} %) <b>${money(t.iva)}</b></p>
+       <p class="row amount">Total <b>${money(t.total)}</b></p>`;
   const charge = $("[data-action=charge]");
   charge.disabled = !valid;
   charge.textContent = valid
@@ -219,7 +301,7 @@ function updateTotal() {
       `<p class="status warn">Falta ${e(missing.title.toLowerCase())}. Reduce la cantidad del pedido.</p>`,
     );
   $("#jump").hidden = !basket.size;
-  $("#jump").textContent = "Ver pedido · " + money(Math.max(0, t.total));
+  $("#jump").textContent = t.total ? "Ver pedido · " + money(t.total) : "Revisar descuento";
 }
 function shortage(quantities) {
   const needed = new Map();
@@ -245,11 +327,17 @@ function charge() {
   modal(
     "Cobrar " + money(t.total),
     `<form><p>Pago de prueba. Usa datos ficticios.</p>
- ${field("customer", "Cliente ficticio", "", "placeholder='Consumidor final' maxlength=60")}
+ ${field("customer", "Nombre ficticio (opcional)", "", "placeholder='Consumidor final' maxlength=60 autocomplete=off")}
+ <label id="documento-demo" hidden>Identificación generada para la prueba
+   <select name="documentKind" disabled>
+     <option value="cedula">Cédula ficticia</option>
+     <option value="ruc">RUC ficticio</option>
+   </select>
+ </label>
  <label>Medio de pago<select name="method"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></label>
  <div id="payment"></div>${submit("Confirmar pago")}</form>`,
     async (fields) => {
-      const b = { items: t.items, discount: t.discount, total: t.total, ...fields };
+      const b = { items: t.items, discount: t.discount, total: t.total, vat: t.vat, ...fields };
       if (b.method === "Efectivo") b.cash = cents(fields.cash);
       const fingerprint = JSON.stringify(b);
       if (retry?.fingerprint !== fingerprint) retry = { fingerprint, id: crypto.randomUUID() };
@@ -277,6 +365,13 @@ function charge() {
       await showInvoice(result.number);
     },
   );
+  const customer = $("[name=customer]", inside);
+  const documentKind = $("[name=documentKind]", inside);
+  customer.oninput = () => {
+    const value = customer.value.trim().toLowerCase();
+    const anonymous = !value || value === "consumidor final";
+    $("#documento-demo", inside).hidden = documentKind.disabled = anonymous;
+  };
   const method = $("[name=method]");
   method.onchange = () => {
     $(".error").textContent = "";
@@ -311,6 +406,7 @@ function charge() {
 function dashboard() {
   const low = data.supplies.filter((s) => s.stock <= s.minimum);
   const total = data.payments.reduce((sum, p) => sum + p.amount, 0);
+  const tax = data.payments.reduce((sum, p) => sum + p.tax, 0);
   const unitsLeader = data.top[0]?.qty || 1;
   const chartRow = (label, value, fraction, detail = "") =>
     `<li><div class="dato-grafico"><span>${e(label)}</span><strong>${e(value)}</strong></div>
@@ -319,10 +415,10 @@ function dashboard() {
   view.innerHTML =
     heading("Resumen del día", act("refresh", "", "Actualizar")) +
     `<p>${data.day} · Hora de Ibarra</p><div class="metrics">
- <div>Ventas netas<b>${money(total)}</b></div>
+ <div>Total cobrado<b>${money(total)}</b><small>Incluye ${money(tax)} de IVA</small></div>
  <div>Comprobantes vigentes<b>${data.payments.reduce((a, r) => a + r.n, 0)}</b></div>
  <div>Insumos por reponer<b>${low.length}</b></div>
- <div>IVA <b>${data.vat}% ${admin() ? act("vat", "", "Cambiar", "link") : ""}</b></div></div>
+ <div>IVA vigente <b>${data.vat}% ${admin() ? act("vat", "", "Cambiar", "link") : ""}</b></div></div>
  <div class="reports"><section aria-labelledby="titulo-medios"><h3 id="titulo-medios">Por medio de pago</h3>
  ${
    data.payments.length
@@ -353,6 +449,146 @@ function dashboard() {
    ["Insumo", "Disponible", "Mínimo"],
    low.map((s) => `<tr><td>${e(s.title)}</td><td>${s.stock} ${e(s.unit)}</td><td>${s.minimum}</td></tr>`),
  )}</section></div>`;
+}
+const pickupStatus = {
+  preparing: "En preparación",
+  ready: "Listo para retirar",
+  collected: "Entregado",
+  voided: "Anulado",
+};
+const pending = (p) => p.status === "preparing" || p.status === "ready";
+function pickupCount() {
+  const count = (data.pickups || []).filter(pending).length;
+  return count
+    ? ` <span class="pickup-count">${count}<span class="sr-only"> ${count === 1 ? "pendiente" : "pendientes"}</span></span>`
+    : "";
+}
+function pickupLines(order) {
+  return `<ul class="pickup-lines">${order.lines
+    .map(
+      (l) =>
+        `<li><b>${e(l.qty)} ×</b> <div>${e(l.title)}${l.description ? `<small>${e(l.description)}</small>` : ""}</div></li>`,
+    )
+    .join("")}</ul>`;
+}
+function pickupRow(order) {
+  const ready = order.status === "ready";
+  const action = ready ? "Entregar pedido" : "Marcar listo";
+  return `<article class="pickup-row" data-status="${e(order.status)}">
+    <div class="pickup-info">
+      <h3>Pedido ${seq(order.number)}</h3>
+      <span class="status ${order.status === "preparing" ? "warn" : ""}">${e(pickupStatus[order.status])}</span>
+      <div>Retiro · <time datetime="${e(order.pickupAt)}">${stamp(order.pickupAt)}</time></div>
+    </div>
+    ${pickupLines(order)}
+    <div class="pickup-actions">
+      <div class="row"><b>${money(order.total)}</b>${act("invoice", order.number, "Ver comprobante", "link")}</div>
+      ${pending(order) ? act("pickup", order.number, action, "solid") : ""}
+    </div>
+  </article>`;
+}
+function pickupList() {
+  const list = data.pickups || [];
+  const open = list.filter(pending);
+  const history = list.filter((p) => !pending(p));
+  const expanded = $(".pickup-history")?.open;
+  const active = document.activeElement?.closest(".pickup-row button");
+  $('#tabs [data-id="Retiros"]').innerHTML = "Retiros" + pickupCount();
+  $("#pickup-list").innerHTML =
+    (open.map(pickupRow).join("") || '<p class="pickup-empty">No hay pedidos pendientes de retiro.</p>') +
+    (history.length
+      ? `<details class="pickup-history" ${expanded ? "open" : ""}><summary>Entregados y anulados (${history.length})</summary>${history.map(pickupRow).join("")}</details>`
+      : "");
+  if (active) {
+    const target = all(".pickup-row button").find(
+      (b) => b.dataset.id === active.dataset.id && b.dataset.action === active.dataset.action,
+    );
+    (target?.offsetWidth ? target : $("[data-action=syncPickups]")).focus({ preventScroll: true });
+  }
+}
+function pickups() {
+  view.innerHTML =
+    heading("Retiros", act("syncPickups", "", "Actualizar", "solid")) +
+    '<p id="pickup-note" role="status"></p><div id="pickup-list"></div>';
+  pickupList();
+}
+async function syncPickups(manual = false) {
+  const snapshot = data;
+  const version = refreshVersion;
+  const ready = () =>
+    snapshot &&
+    data === snapshot &&
+    version === refreshVersion &&
+    tab === "Retiros" &&
+    !document.hidden &&
+    !inFlight &&
+    !sheet.open &&
+    $("#pickup-list");
+  if (checkingPickups || !ready()) return;
+  checkingPickups = true;
+  try {
+    const orders = await api("pickups");
+    if (!ready()) return;
+    const note = $("#pickup-note");
+    note.textContent = "";
+    if (JSON.stringify(orders) !== JSON.stringify(data.pickups)) {
+      data.pickups = orders;
+      pickupList();
+    }
+    if (manual) message("Retiros actualizados");
+  } catch (err) {
+    if (!ready()) return;
+    if (err.status === 401) report(err);
+    else $("#pickup-note").textContent = "No se pudo actualizar la lista. Se reintentará en unos segundos.";
+  } finally {
+    checkingPickups = false;
+  }
+}
+function confirmPickup(id) {
+  const order = data.pickups.find((p) => p.number === Number(id));
+  if (!order || !pending(order)) return;
+  const deliver = order.status === "ready";
+  const instructions = deliver
+    ? "Pide al cliente el código de seis dígitos que aparece en su pedido."
+    : "Comprueba que el pedido esté completo. El cliente podrá ver que está listo para retirar.";
+  modal(
+    "Pedido " + seq(order.number),
+    `<form><p>Retiro · ${stamp(order.pickupAt)}</p>${pickupLines(order)}
+      <p>${instructions}</p>
+      ${deliver ? field("code", "Código de retiro", "", 'inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"') : ""}
+      ${submit(deliver ? "Confirmar entrega" : "Confirmar que está listo")}</form>`,
+    async ({ code }) => {
+      const status = deliver ? "collected" : "ready";
+      try {
+        await api("pickupState", { number: order.number, status, code });
+      } catch (err) {
+        if (err.status === 409 || err.status === 404) {
+          sheet.close();
+          await refresh();
+          message("El pedido cambió en otra caja. Revisa la lista actualizada.");
+          return;
+        }
+        if (deliver) $("[name=code]", inside)?.select();
+        throw err;
+      }
+      channel?.postMessage("retiros");
+      if (!sheet.open || tab !== "Retiros" || !data) return;
+      sheet.close();
+      // Solo actualizar tras la confirmación del servidor. Una consulta anterior
+      // no debe volver a mostrar el pedido como pendiente.
+      data = {
+        ...data,
+        pickups: data.pickups.map((p) => (p.number === order.number ? { ...p, status } : p)),
+      };
+      pickupList();
+      message(deliver ? "Pedido entregado" : "Pedido listo para retirar");
+    },
+  );
+  if (deliver) {
+    const code = $("[name=code]", inside);
+    code.focus();
+    sheet.addEventListener("close", () => (code.value = ""), { once: true });
+  }
 }
 function bills() {
   view.innerHTML =
@@ -388,7 +624,8 @@ async function showInvoice(number) {
   modal(
     "Comprobante " + seq(i.number),
     `<p>Rosinelda · Documento interno de prueba sin validez tributaria</p>
- <p>${stamp(i.created)} · ${e(i.username)}<br>${e(i.customer)}</p>
+ ${i.issuerRuc ? `<p>RUC ficticio del emisor · ${e(i.issuerRuc)}</p>` : ""}
+ <p>${stamp(i.created)} · ${e(i.username)}<br>${e(i.customer)}${i.customerDocument ? "<br>" + e(i.customerDocument) : ""}</p>
  ${rows(
    ["Detalle", "Cant.", "P. unit.", "Importe"],
    i.lines.map(
@@ -396,9 +633,10 @@ async function showInvoice(number) {
        `<tr><td>${e(l.title)}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${money(l.qty * l.price)}</td></tr>`,
    ),
  )}
- <p class="row">Subtotal <b>${money(i.subtotal)}</b></p>
- <p class="row">Descuento <b>−${money(i.discount)}</b></p>
- <p class="row">IVA ${i.rate}% <b>${money(i.tax)}</b></p>
+ <p class="row">Subtotal ${i.taxIncluded ? "con" : "sin"} IVA <b>${money(i.subtotal)}</b></p>
+ ${i.discount ? `<p class="row">Descuento <b>−${money(i.discount)}</b></p>` : ""}
+ <p class="row">Base imponible <b>${money(i.base)}</b></p>
+ <p class="row">${i.taxIncluded ? "IVA incluido" : "IVA"} (${i.rate} %) <b>${money(i.tax)}</b></p>
  <p class="row amount">Total · ${i.method}<b>${money(i.total)}</b></p>
  ${i.cash != null ? `<p>Recibido ${money(i.cash)} · Vuelto ${money(i.cash - i.total)}</p>` : ""}
  ${i.method === "Transferencia" ? `<p>Referencia ${e(i.reference)}</p>` : ""}
@@ -435,10 +673,10 @@ function catalog() {
   view.innerHTML =
     heading("Catálogo", admin() ? act("product", "", "Nuevo producto", "solid") : "") +
     rows(
-      ["Producto", "Categoría", "Precio base", "Porciones", "Visibilidad", ""],
+      ["Producto", "Categoría", "Precio con IVA", "Porciones", "Visibilidad", ""],
       data.products.map(
         (p) =>
-          `<tr><td><div class="mini">${img(p)}${e(p.title)}</div></td><td>${e(p.category)}</td><td>${money(p.price)}</td><td>${available(p)}</td><td>${p.active ? status(p.public ? "Público" : "Solo caja") : status("Inactivo", false)}</td><td>${admin() ? act("product", p.id, "Editar") : ""}</td></tr>`,
+          `<tr><td><div class="mini">${img(p)}${e(p.title)}</div></td><td>${e(p.category)}</td><td>${p.percent ? `<del>${money(p.regularPrice)}</del> ` : ""}${money(p.price)} ${offerBadge(p)}</td><td>${available(p)}</td><td>${p.active ? status(p.public ? "Público" : "Solo caja") : status("Inactivo", false)}</td><td>${admin() ? act("product", p.id, "Editar") : ""}</td></tr>`,
       ),
     );
 }
@@ -462,7 +700,8 @@ function editProduct(id) {
  ${field("title", "Nombre", p.title, "required maxlength=48")}
  <div class="pair">${field("category", "Categoría", p.category, "list=cats required maxlength=28")}
  <datalist id="cats">${[...new Set(data.products.map((p) => p.category))].map((c) => option(c, c)).join("")}</datalist>
- ${field("price", "Precio base sin IVA ($)", (p.price / 100).toFixed(2), "type=number min=.01 step=.01 required max=1000")}</div>
+ ${field("price", "Precio regular con IVA ($)", ((p.regularPrice ?? p.price) / 100).toFixed(2), "type=number min=.01 step=.01 required max=1000")}</div>
+ ${p.percent ? '<p class="precio-oferta" aria-live="polite"></p>' : ""}
  ${field("description", "Descripción", p.description, "required maxlength=180")}
  <label>Foto del Drive<select name="image">${[...photos].map(([file, n]) => option(file, n, p.image)).join("")}</select></label>
  <div class="pair">${check("active", "Activo", p.active)}${check("public", "En el sitio público", p.public)}</div>
@@ -484,15 +723,24 @@ function editProduct(id) {
           .filter((r) => r.qty > 0),
       }),
   );
+  if (p.percent) {
+    const price = $("[name=price]", inside);
+    price.oninput = () => {
+      $(".precio-oferta", inside).textContent = price.validity.valid
+        ? `Con la oferta del ${p.percent} % se cobrará ${money(precioConDescuento(cents(price.value), p.percent))}.`
+        : "";
+    };
+    price.oninput();
+  }
 }
 function promotions() {
   view.innerHTML =
     heading("Promociones", admin() ? act("promo", "", "Nueva promoción", "solid") : "") +
     rows(
-      ["Título", "Producto", "Estado", ""],
+      ["Título", "Producto", "Descuento", "Estado", ""],
       data.promos.map(
         (p) =>
-          `<tr><td>${e(p.title)}</td><td>${e(product(p.product)?.title)}</td><td>${p.active && product(p.product)?.active && product(p.product)?.public ? status("Visible") : status("Oculta", false)}</td><td>${admin() ? act("promo", p.id, "Editar") : ""}</td></tr>`,
+          `<tr><td>${e(p.title)}</td><td>${e(product(p.product)?.title)}</td><td>${offerBadge(p) || "Sin descuento"}</td><td>${p.active && product(p.product)?.active && product(p.product)?.public ? status("Visible") : status("Oculta", false)}</td><td>${admin() ? act("promo", p.id, "Editar") : ""}</td></tr>`,
       ),
     );
 }
@@ -504,13 +752,27 @@ function editPromo(id) {
  ${field("title", "Título", p.title, "required maxlength=60")}
  ${field("description", "Descripción", p.description, "required maxlength=180")}
  <label>Producto<select name="product">${data.products
-   .filter((p) => p.public)
+   .filter((r) => r.public || r.id === p.product)
    .map((r) => option(r.id, r.title, p.product))
    .join("")}</select></label>
+ ${field("percent", "Descuento por unidad (%)", p.percent ?? 0, "type=number min=0 max=99 step=1 required")}
+ <p class="precio-oferta" aria-live="polite"></p>
  ${check("active", "Activa", p.active)}
  ${submit()}</form>`,
-    (f) => save("promo", { ...f, id: Number(id), active: !!f.active }),
+    (f) => save("promo", { ...f, id: Number(id), percent: Number(f.percent), active: !!f.active }),
   );
+  const percent = $("[name=percent]", inside);
+  const selection = $("[name=product]", inside);
+  const preview = () => {
+    const item = product(selection.value);
+    const price = item?.regularPrice ?? item?.price;
+    $(".precio-oferta", inside).textContent =
+      item && percent.validity.valid && percent.valueAsNumber
+        ? `Precio con oferta e IVA incluido · ${money(precioConDescuento(price, percent.valueAsNumber))} en lugar de ${money(price)}.`
+        : "Usa 0 para publicar un anuncio sin cambiar el precio.";
+  };
+  percent.oninput = selection.onchange = preview;
+  preview();
 }
 document.addEventListener("click", async (event) => {
   const b = event.target.closest("[data-action]");
@@ -544,6 +806,12 @@ document.addEventListener("click", async (event) => {
         break;
       case "refresh":
         await refresh();
+        break;
+      case "syncPickups":
+        await syncPickups(true);
+        break;
+      case "pickup":
+        confirmPickup(id);
         break;
       case "earlier": {
         b.disabled = true;
@@ -583,7 +851,7 @@ document.addEventListener("click", async (event) => {
       case "vat":
         modal(
           "Configurar IVA",
-          `<form>${field("vat", "Porcentaje", data.vat, "required type=number min=0 max=100")}${submit()}</form>`,
+          `<form><p>La tasa cambia el desglose de las próximas ventas. Los precios finales y los comprobantes anteriores se mantienen.</p>${field("vat", "IVA incluido (%)", data.vat, "required type=number min=0 max=100")}${submit()}</form>`,
           (f) => save("vat", { vat: Number(f.vat) }),
         );
         break;
@@ -608,9 +876,14 @@ if (channel)
       login();
       return refresh().catch(report);
     }
-    if (data && !sheet.open) refresh().catch(report);
+    if (!data || document.hidden || sheet.open || inFlight) return;
+    if (tab === "Retiros") syncPickups();
+    else if (evento === "retiros") return;
+    else if (tab === "Caja") syncRegister(evento === "inventario");
+    else refresh().catch(report);
   };
 document.addEventListener("visibilitychange", () => {
+  watchChanges();
   if (document.visibilityState !== "visible" || !data || inFlight) return;
   if (sheet.open) {
     api("session")
@@ -618,7 +891,9 @@ document.addEventListener("visibilitychange", () => {
         if (!loggedIn) login();
       })
       .catch(report);
-  } else refresh().catch(report);
+  } else if (tab === "Caja") syncRegister(true);
+  else if (tab === "Retiros") syncPickups();
+  else refresh().catch(report);
 });
 addEventListener("pageshow", (ev) => {
   if (ev.persisted) location.reload();

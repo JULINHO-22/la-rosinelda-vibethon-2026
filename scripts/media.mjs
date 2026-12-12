@@ -30,7 +30,13 @@ async function subir(filename) {
 }
 
 try {
-  const archivos = [...(await useDb(archivosDeMarcaYCarta))];
+  const archivos = await useDb(async (db) => {
+    const requeridos = await archivosDeMarcaYCarta(db);
+    if (process.argv.includes("--faltantes")) {
+      for (const { filename } of await db.all("SELECT filename FROM media")) requeridos.delete(filename);
+    }
+    return [...requeridos];
+  });
   const registros = [];
   for (let i = 0; i < archivos.length; i += 4) {
     const grupo = archivos.slice(i, i + 4);
@@ -42,7 +48,7 @@ try {
       });
     }
   }
-  if (!soloBlob) await batch(registros);
+  if (!soloBlob && registros.length) await batch(registros);
   console.log(
     archivos.length +
       (soloBlob

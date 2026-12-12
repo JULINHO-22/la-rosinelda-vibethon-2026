@@ -15,6 +15,19 @@ export function iniciarContacto(contact, vista) {
     } else if (campo === "email") {
       enlace.href = "mailto:" + valor;
       etiqueta.textContent = valor;
+    } else if (campo === "facebook" || campo === "instagram") {
+      let url;
+      try {
+        url = new URL(valor);
+      } catch {
+        continue;
+      }
+      if (url.protocol !== "https:" || ![campo + ".com", "www." + campo + ".com"].includes(url.hostname))
+        continue;
+      const perfil = enlace.querySelector("[data-perfil]");
+      const usuario = url.pathname.match(/^\/([a-zA-Z0-9._]+)\/?$/)?.[1];
+      if (perfil && usuario && usuario !== "profile.php") perfil.textContent = "@" + usuario;
+      enlace.href = url.href;
     } else {
       enlace.href = valor;
     }

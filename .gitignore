@@ -1,6 +1,13 @@
 node_modules/
 .env*
 !.env.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.otf
+.npmrc
 .vercel/
 .data/
 dist/

@@ -427,10 +427,7 @@ li .save,
   height: 44px;
   width: 44px;
 }
-.save[aria-pressed="true"] .icon {
-  fill: currentColor;
-}
-li .save[aria-pressed="true"] {
+li .save.en-pedido {
   color: var(--red);
 }
 .cinema {

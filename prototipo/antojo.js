@@ -1,0 +1,335 @@
+import { $, all, money } from "./shared.js";
+import { abrirFicha } from "./catalogo.js";
+import { opciones, dibujarHelado, dibujarMuestra } from "./dibujo.js";
+import { saboresDelLocal } from "./sabores.js";
+
+const flecha = '<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>';
+const bolsa = '<svg class="icon" aria-hidden="true"><use href="#sumar-bolsa"/></svg>';
+const reposo = matchMedia("(prefers-reduced-motion: reduce)");
+const clave = "rosinelda.creaciones-v2";
+const sabores = Object.fromEntries(opciones.map((color, i) => [color, saboresDelLocal[i]]));
+const nombres = (h) => h.sabores.map((s) => sabores[s]).join(" · ");
+// Los identificadores del pedido enlazan cada receta con su cantidad guardada.
+const anteriores = { chocolate: "naranja", frutilla: "rosa", vainilla: "crema" };
+const ids = new Map(Object.entries(anteriores).map(([id, color]) => [color, id]));
+const identificar = (h) =>
+  [h.base, ...h.sabores.map((s) => ids.get(s) ?? s), h.salsa ? "con" : "sin"].join("-");
+function recuperar() {
+  try {
+    const actuales = localStorage.getItem(clave);
+    const datos = JSON.parse(actuales ?? localStorage.getItem("rosinelda.creaciones-v1"));
+    if (actuales === null && Array.isArray(datos)) {
+      // La primera versión guardaba nombres. Solo se recuperan las equivalencias conocidas.
+      for (const h of datos) {
+        if (Array.isArray(h?.sabores)) h.sabores = h.sabores.map((s) => anteriores[s]);
+      }
+    }
+    if (Array.isArray(datos))
+      return datos.filter(
+        (x) =>
+          x &&
+          ["cono", "vaso"].includes(x.base) &&
+          typeof x.salsa === "boolean" &&
+          Array.isArray(x.sabores) &&
+          x.sabores.length > 0 &&
+          x.sabores.length <= 3 &&
+          x.sabores.every((s) => opciones.includes(s)),
+      );
+  } catch {}
+  return [];
+}
+const descripcion = (h) => nombres(h) + (h.salsa ? " + salsa de chocolate" : "");
+const nombre = (h) =>
+  (h.base === "vaso" ? "Vasito" : "Cono") +
+  " de " +
+  h.sabores.length +
+  (h.sabores.length === 1 ? " bola" : " bolas");
+
+function activarMarca(src) {
+  const top = $("#top");
+  const img = new Image();
+  img.src = src("rosinelda_logo_Color.svg");
+  img.alt = "Rosinelda desde 1988";
+  const pie = document.createElement("a");
+  pie.className = "marca-pie";
+  pie.href = "/";
+  pie.append(img);
+  $(".pie-canales").prepend(pie);
+  const cambiar = () => {
+    top.classList.toggle("fijada", scrollY > 1);
+  };
+  cambiar();
+  addEventListener("scroll", cambiar, { passive: true });
+  all('a[href="#top"]').forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      top.focus({ preventScroll: true });
+      scrollTo({ top: 0, behavior: reposo.matches ? "instant" : "smooth" });
+    }),
+  );
+}
+
+function presentarSencillos(data, src, logo) {
+  const lugar = $(".viaje");
+  const palo = data.products.find((p) => p.id === "paletas");
+  if (!lugar || !palo || document.body.dataset.view !== "home") return;
+  const seccion = document.createElement("section");
+  seccion.className = "simples";
+  seccion.setAttribute("aria-label", "Helados sencillos");
+  seccion.innerHTML = `
+    <button class="simples-palo" type="button" aria-haspopup="dialog">
+       <img alt="" loading="lazy">
+       <span class="simples-texto"><small>Para llevar</small><strong>Heladitos<br>de palo</strong><span>Ver fotos y video ${flecha}</span></span>
+    </button>
+    <button class="simples-crear" type="button" data-crear aria-haspopup="dialog" disabled>
+       <span class="simples-texto"><small>Cono o vasito</small><strong>Crea tu<br>helado</strong><span>Elegir sabores ${flecha}</span></span>
+       <span class="simples-dibujo"></span>
+    </button>`;
+  lugar.after(seccion);
+  // Reservar el espacio desde el principio y construir la ilustración solo al acercarse a ella.
+  const ilustrar = new IntersectionObserver(
+    ([entrada]) => {
+      if (!entrada.isIntersecting) return;
+      ilustrar.disconnect();
+      $(".simples-dibujo", seccion).innerHTML = dibujarHelado(
+        { base: "cono", sabores: ["naranja", "azul", "rosa"], salsa: false },
+        logo,
+      );
+    },
+    { rootMargin: "25% 0px" },
+  );
+  ilustrar.observe(seccion);
+  const foto = $(".simples-palo img", seccion);
+  foto.src = src(palo.image);
+  $(".simples-palo", seccion).onclick = () => abrirFicha(palo);
+  if (!window.gsap || !window.ScrollTrigger || navigator.connection?.saveData) return;
+  gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+    for (const [i, boton] of all("button", seccion).entries()) {
+      gsap.fromTo(
+        i ? $(".simples-dibujo", boton) : foto,
+        { scale: i ? 0.84 : 1.16, rotation: i ? -17 : 0, yPercent: i ? 14 : -5 },
+        {
+          scale: i ? 1.11 : 1.09,
+          rotation: i ? 11 : 0,
+          yPercent: i ? -6 : 3,
+          ease: "none",
+          scrollTrigger: { trigger: boton, start: "top bottom", end: "bottom 20%", scrub: 0.42 },
+        },
+      );
+    }
+  });
+  ScrollTrigger.refresh();
+}
+
+function crearTaller(logo, precios) {
+  const { sabor, cono, chocolate } = precios;
+  const costo = (h) =>
+    (h.base === "cono" ? cono : sabor) + sabor * (h.sabores.length - 1) + (h.salsa ? chocolate : 0);
+  let guardados = recuperar();
+  const armarLista = () => {
+    const detail = guardados.map((h) => ({
+      id: identificar(h),
+      title: nombre(h),
+      creation: { base: h.base, sabores: h.sabores.map((s) => sabores[s]), salsa: h.salsa },
+      price: costo(h),
+      description: descripcion(h),
+    }));
+    document.dispatchEvent(new CustomEvent("combinaciones", { detail }));
+    const porId = new Map(guardados.map((h) => [identificar(h), h]));
+    for (const mini of all("#combinaciones .lista-dibujo")) {
+      const h = porId.get(mini.dataset.id);
+      if (h) mini.innerHTML = dibujarHelado(h, logo, true);
+    }
+  };
+  function conservar() {
+    try {
+      localStorage.setItem(clave, JSON.stringify(guardados));
+    } catch {}
+    armarLista();
+  }
+  document.addEventListener("quitar-combinacion", (event) => {
+    guardados = guardados.filter((h) => identificar(h) !== event.detail);
+    conservar();
+  });
+  addEventListener("storage", (e) => {
+    if (e.key === clave) {
+      guardados = recuperar();
+      armarLista();
+    }
+  });
+  armarLista();
+
+  const panel = document.createElement("dialog");
+  panel.id = "taller";
+  panel.setAttribute("aria-labelledby", "taller-titulo");
+  panel.innerHTML = `
+    <div class="taller-vista">
+      <div class="taller-luz"></div>
+      <img alt="Rosinelda desde 1988" class="taller-logo">
+      <div class="taller-sombra"></div>
+      <div class="taller-figura" role="img"></div>
+      <span class="taller-receta" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="taller-cerrar" aria-label="Cerrar creador de helados" autofocus><svg class="icon" aria-hidden="true"><use href="#x"/></svg></button>
+    <div class="taller-editor">
+      <h2 id="taller-titulo">Crea tu helado</h2>
+      <p>Precios de demostración con IVA incluido</p>
+      <fieldset><legend>Elige la base</legend>
+        <div class="taller-bases">
+          <button data-base="cono">Cono <small>${money(cono)}</small></button>
+          <button data-base="vaso">Vasito <small>${money(sabor)}</small></button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Elige tus sabores · Hasta 3 bolas</legend>
+        <div class="taller-sabores" aria-hidden="true">${saboresDelLocal.map((s) => `<span>${s}</span>`).join("")}</div>
+        <div class="taller-capas"></div>
+        <button type="button" class="taller-mas">＋ Añadir una bola <small>+ ${money(sabor)}</small></button>
+      </fieldset>
+      <label class="taller-extra"><input type="checkbox"> Salsa de chocolate <small>+ ${money(chocolate)}</small></label>
+    </div>
+    <div class="taller-pie">
+      <div aria-live="polite" aria-atomic="true"><small>Total final</small><strong></strong></div>
+      <button class="taller-guardar">${bolsa} <span>Añadir al pedido</span></button>
+    </div>`;
+  document.body.append(panel);
+  const dibujo = $(".taller-figura", panel),
+    extra = $(".taller-extra input", panel),
+    capas = $(".taller-capas", panel),
+    mas = $(".taller-mas", panel),
+    boton = $(".taller-guardar", panel);
+  $(".taller-logo", panel).src = logo;
+  const helado = { base: "cono", sabores: [opciones[0]], salsa: false };
+  const similares = () => guardados.some((h) => identificar(h) === identificar(helado));
+  const movimiento = (nodo, keyframes) => {
+    if (nodo && !reposo.matches)
+      nodo.animate(keyframes, { duration: 360, easing: "cubic-bezier(.18,.75,.27,1)" });
+  };
+  function actualizar(efecto) {
+    dibujo.innerHTML = dibujarHelado(helado, logo);
+    dibujo.setAttribute("aria-label", nombre(helado) + ". " + descripcion(helado));
+    $(".taller-receta", panel).textContent = nombres(helado);
+    panel.dataset.base = helado.base;
+    panel.dataset.sabor = helado.sabores.at(-1);
+    for (const b of all(".taller-bases button", panel))
+      b.setAttribute("aria-pressed", b.dataset.base === helado.base);
+    mas.hidden = helado.sabores.length >= 3;
+    $(".taller-pie strong", panel).textContent = money(costo(helado));
+    const incluido = similares();
+    $("span", boton).textContent = incluido ? "Ver mi pedido" : "Añadir al pedido";
+    $("use", boton).setAttribute("href", incluido ? "#en-bolsa" : "#sumar-bolsa");
+    const bola = all(".helado-bola", dibujo)[efecto];
+    if (bola)
+      movimiento(bola, [
+        { opacity: 0.4, transform: "translateY(-58px)" },
+        { transform: "translateY(6px)", opacity: 1, offset: 0.78 },
+        { transform: "translateY(0px)" },
+      ]);
+    else if (efecto === "salsa" && extra.checked)
+      movimiento($(".helado-salsa", dibujo), [
+        { clipPath: "inset(0 0 95% 0)" },
+        { clipPath: "inset(0 0 0 0)" },
+      ]);
+    else
+      movimiento(dibujo, [
+        { opacity: 0.68, transform: "scale(.92) rotate(-4deg)" },
+        { opacity: 1, transform: "none" },
+      ]);
+  }
+  function filas() {
+    capas.replaceChildren(
+      ...helado.sabores.map((actual, i) => {
+        const fila = document.createElement("div");
+        fila.className = "taller-fila";
+        fila.setAttribute("role", "radiogroup");
+        fila.setAttribute("aria-label", `Sabor de la bola ${i + 1}`);
+        fila.innerHTML = `<span aria-hidden="true">${i + 1}</span>
+       ${opciones
+         .map(
+           (s) => `<label title="${sabores[s]}">
+         <input type="radio" name="bola-${i}" value="${s}" aria-label="${sabores[s]}" ${s === actual ? "checked" : ""}>
+         ${dibujarMuestra(s)}
+       </label>`,
+         )
+         .join("")}
+       <button type="button" aria-label="Quitar bola ${i + 1}">−</button>`;
+        fila.onchange = (event) => {
+          helado.sabores[i] = event.target.value;
+          actualizar(i);
+        };
+        const menos = $("button", fila);
+        menos.hidden = helado.sabores.length === 1;
+        menos.onclick = () => {
+          helado.sabores.splice(i, 1);
+          filas();
+          actualizar();
+          mas.focus({ preventScroll: true });
+        };
+        return fila;
+      }),
+    );
+  }
+  for (const b of all(".taller-bases button", panel))
+    b.onclick = () => {
+      helado.base = b.dataset.base;
+      actualizar();
+    };
+  mas.onclick = () => {
+    if (helado.sabores.length >= 3) return;
+    helado.sabores.push(opciones.find((s) => !helado.sabores.includes(s)));
+    filas();
+    actualizar(helado.sabores.length - 1);
+    all("input:checked", capas).at(-1).focus();
+  };
+  extra.onchange = () => {
+    helado.salsa = extra.checked;
+    actualizar("salsa");
+  };
+  boton.onclick = () => {
+    if (!similares()) {
+      guardados.push(structuredClone(helado));
+      conservar();
+    }
+    panel.close();
+    $(".favorites").click();
+  };
+  $(".taller-cerrar", panel).onclick = () => panel.close();
+  panel.onclick = (event) => {
+    if (event.target !== panel) return;
+    const r = panel.getBoundingClientRect();
+    if (
+      event.clientX < r.left ||
+      event.clientX > r.right ||
+      event.clientY < r.top ||
+      event.clientY > r.bottom
+    )
+      panel.close();
+  };
+  const abrir = () => {
+    filas();
+    panel.showModal();
+    $(".taller-editor", panel).scrollTop = 0;
+    actualizar();
+  };
+  for (const b of all("[data-crear]")) {
+    b.disabled = false;
+    b.onclick = abrir;
+  }
+  if (location.hash === "#crear-helado") abrir();
+}
+
+export function iniciarAntojo(data, src) {
+  activarMarca(src);
+  const logo = src("rosinelda_logo_Color.svg");
+  presentarSencillos(data, src, logo);
+  const slot = $("#crear-helado-slot");
+  if (slot)
+    slot.innerHTML =
+      '<button type="button" class="crear-accion" data-crear aria-haspopup="dialog" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M7 12 12 22 17 12M6 8C2 8 3 13 7 12L10 11Q12 15 14 11L17 12C21 13 22 8 18 8M6 8a6 6 0 0 1 12 0"/></svg>Crea tu helado</button>';
+  const precios = data.scoopPrices || {};
+  if (["sabor", "cono", "chocolate"].every((k) => Number.isInteger(precios[k]) && precios[k] > 0)) {
+    crearTaller(logo, precios);
+  } else {
+    for (const b of all("[data-crear]")) b.hidden = true;
+  }
+}

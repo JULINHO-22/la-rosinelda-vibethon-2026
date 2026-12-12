@@ -74,6 +74,35 @@
 .pie-redes {
   gap: 8px;
 }
+.red-icono {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+}
+.pie-redes [data-perfil]:not(:empty) {
+  display: block;
+  font-size: 0.86em;
+}
+.postal-acciones .postal-red {
+  min-height: 46px;
+  gap: 0.43em;
+}
+.postal-enlaces {
+  flex-wrap: wrap;
+}
+@media (max-width: 1020px) {
+  .red-invitacion {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .red-salida {
+    transition: transform 180ms ease-out;
+  }
+  a:is(:hover, :focus-visible) .red-salida {
+    transform: translate(2px, -2px);
+  }
+}
 #contacto a {
   width: fit-content;
   max-width: 100%;

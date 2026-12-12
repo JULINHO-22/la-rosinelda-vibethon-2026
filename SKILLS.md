@@ -4,6 +4,8 @@
 
 ## Cuándo usar cada skill
 
+El 11 de diciembre se instalaron y verificaron cuatro guías oficiales de GreenSock para la portada de prueba. Usar `gsap-core` para transformaciones y preferencias de movimiento, `gsap-scrolltrigger` para el avance reversible ligado al scroll, `gsap-timeline` para sincronizar los planos y `gsap-performance` para controlar el coste de animación y detener el video fuera de pantalla. [Revisión instalada](https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills)
+
 | Momento | Skill | Estado y aplicación |
 | --- | --- | --- |
 | Dirección visual | `frontend-design` | Ya disponible. Define la jerarquía, tipografía y relación entre fotos, información comercial e interfaz. Parte del material de Rosinelda y del Vibe Pack. |

@@ -1,8 +1,8 @@
 # La Rosinelda · VibeThon 2026
 
-Aplicación de demostración para la heladería, frutería y cafetería de Ibarra. Los visitantes pueden explorar la carta, guardar favoritos y recorrer videos de los productos. Caja y administración comparten catálogo, precios, recetas e inventario a través de la misma API.
+Aplicación de demostración para la heladería, frutería y cafetería de Ibarra. Los visitantes pueden explorar la carta, ver los videos y armar un pedido de prueba para retirar en el local. Caja y administración comparten catálogo, precios, recetas e inventario a través de la misma API.
 
-Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. En móvil se abren desde «Menú». En el catálogo los precios muestran «+ IVA» cuando corresponde y la ficha indica el total por unidad con la tasa configurada en caja. El equipo y el jurado autorizado reciben el acceso al panel publicado por un canal privado. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
+Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. En móvil se abren desde «Menú». Los precios de demostración ya incluyen IVA. La misma cifra se muestra en la carta y se cobra en caja. El equipo y el jurado autorizado reciben el acceso al panel publicado por un canal privado. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
 
 [![Cartel interactivo de la Copa Rosinelda con selector de tres copas](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
 
@@ -12,15 +12,14 @@ El participante grabará el pitch definitivo sobre la aplicación publicada. El 
 
 ## Probar en local
 
-Se necesita Node.js 24 y npm. En la raíz del repositorio, ejecutar en orden:
+Se necesita Node.js 24 y npm. Para reproducir la versión de Vercel en el equipo local, ejecutar estos comandos.
 
 ```sh
 npm ci
-npm run seed
-npm start
+npm run prototipo
 ```
 
-Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://127.0.0.1:4174/catalogo) o [el acceso del equipo](http://127.0.0.1:4174/gestion). Las tres copas de portada se pueden elegir por foto, teclado o deslizamiento. En cada cartel se puede pasar la lupa sobre la foto original de la copa con el ratón. «Ver de cerca» amplía su película de dos planos en el centro del cartel. Las letras y las cintas del fondo acompañan el cambio de copa. El control de pausa detiene el fondo y el video. Si el dispositivo solicita movimiento reducido, se muestra la fotografía hasta que la persona decida reproducirlo. Las tres categorías de inicio enlazan su filtro y los enlaces de producto señalan la tarjeta correspondiente. En la carta, pasar el ratón por una foto reproduce un avance breve y silencioso del video. Al salir vuelve la foto elegida. El botón «Video» abre el reproductor con controles y mantiene el clip al retirar el puntero. En pantallas táctiles, con movimiento reducido o con ahorro de datos, el video se inicia con ese botón. La ficha reúne sus fotos y el mismo video. La rueda, el gesto vertical y la barra permiten elegir un momento.
+Abrir [el inicio](http://127.0.0.1:4175/), [la carta](http://127.0.0.1:4175/catalogo) o [el acceso del equipo](http://127.0.0.1:4175/gestion). En la portada, elegir una de las tres copas con las flechas, el teclado o un gesto horizontal. Desplazarse hacia abajo o pulsar «Ver de cerca» para ver el video de esa copa. Con movimiento reducido o ahorro de datos la reproducción es manual. En la carta, pasar el ratón sobre una foto reproduce un avance silencioso. Al salir vuelve la foto. El botón «Video» abre el reproductor con controles.
 
 **Credenciales del jurado para la instalación local.** Este entorno crea su propia base y permite repetir el recorrido con los dos roles. Las cuentas de producción usan claves independientes.
 
@@ -29,19 +28,28 @@ Abrir [el inicio](http://127.0.0.1:4174/), [la carta con fotos y videos](http://
 | `admin` | `DemoAdmin26!` | Venta, consulta y administración de productos, recetas, promociones, IVA y stock. Puede anular comprobantes. |
 | `caja` | `DemoCaja26!` | Venta y consulta del catálogo, inventario, resumen y comprobantes. |
 
-El servidor local guarda los datos en `.data/rosinelda.db`. Cerrar el servidor antes de repetir la semilla sobre ese archivo. La semilla conserva ventas y existencias previas. Para probar cambios de manera aislada, ejecutar `npm test`, que abre una base en memoria. `npm run build` genera la versión estática en `dist/`. Las rutas API necesitan el servidor local o las funciones de Vercel.
+El servidor local guarda los datos en `.data/parallax.db`. Cerrar el servidor antes de repetir la semilla sobre ese archivo. La semilla conserva ventas y existencias previas. Para probar cambios de manera aislada, ejecutar `npm test`, que abre una base en memoria. `npm run build` genera la versión estática en `dist/`. Las rutas API necesitan el servidor local o las funciones de Vercel.
+
+La versión local y la publicada incluyen dos ofertas de demostración. Banana Split pasa de USD 4,75 a USD 3,80 con el 20 % y Copa Tropical de USD 4,25 a USD 3,83 con el 10 %. Se pueden editar o desactivar en Gestión → Promociones. El importe con descuento se calcula en la API y se vuelve a comprobar al cobrar. El administrador puede cambiar la tasa de IVA sin alterar el precio final.
+
+### Pedido anticipado para retirar
+
+1. En [Crea tu helado](http://127.0.0.1:4175/catalogo#crear-helado), añadir un cono de tres bolas con salsa. Añadir una Copa Tropical desde la carta. En **Mi pedido**, seleccionar ambas líneas y comprobar USD 8,13 con IVA. La ficha de producto también permite pedir una unidad directamente.
+2. Elegir **Pedir para retirar** y 15, 30 o 60 minutos de espera simulada. La tarjeta B rechaza el intento sin crear una venta. La tarjeta A aprueba la simulación y genera un comprobante y un código de retiro de seis dígitos. Sin datos personales, cobros ni encargos reales.
+3. Abrir **Gestión → Retiros** con caja o administración. Revisar la hora y los sabores. Marcar el pedido como listo. El cliente puede consultar el estado y el código en **Mi pedido → Mis pedidos** desde el navegador donde pagó. Se guardan referencias de los últimos diez pedidos.
+4. Elegir **Entregar pedido**, ingresar el código que muestra el cliente y confirmar. El personal no ve el código en su lista. La aplicación evita la doble entrega. El administrador puede anular el comprobante con un motivo y restituir las existencias.
 
 ## Recorrido reproducible para la demo
 
 Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el cliente con los registros que deja una venta.
 
-1. Abrir la ficha de la **Copa Tropical**, cambiar de foto y entrar a su video. Guardar el producto y volver a abrir Favoritos.
-2. En otra pestaña, entrar a **Gestión → Caja** y añadir dos **Copas Rosinelda** a USD 4,50. Aplicar USD 0,25 de descuento. El subtotal es USD 9,00, el IVA del 15 % es USD 1,31 y el total es **USD 10,06**.
-3. En **Cobrar**, elegir **Tarjeta → Prueba B**. El intento queda rechazado y el pedido sigue abierto. Elegir **Efectivo** e ingresar USD 15,00. El vuelto es **USD 4,94**. Abrir el comprobante numerado con su detalle.
+1. Abrir la ficha de la **Copa Tropical**, cambiar de foto y entrar a su video. Añadir el producto y abrir **Mi pedido**.
+2. En otra pestaña, entrar a **Gestión → Caja** y añadir dos **Copas Rosinelda** a USD 4,50. Aplicar USD 0,25 de descuento sobre USD 9,00. El total es **USD 8,75**, compuesto por USD 7,61 de base y USD 1,14 de IVA incluido al 15 %.
+3. En **Cobrar**, elegir **Tarjeta → Prueba B**. El intento queda rechazado y el pedido sigue abierto. Elegir **Efectivo** e ingresar USD 15,00. El vuelto es **USD 6,25**. Se puede dejar «Consumidor final» o escribir un nombre de prueba para generar una cédula o RUC ficticios. Verificar el comprobante e imprimirlo.
 4. Consultar **Resumen** e **Inventario**. La venta consume seis bolas de helado, 240 g de fruta y 50 g de frutilla. Como administrador, anular el comprobante con un motivo y comprobar la restitución de los mismos insumos.
 5. Como administrador, editar el precio de un producto o el contenido de una promoción. Abrir la página pública correspondiente y comprobar el nuevo valor. Los datos de caja y del escaparate proceden de las mismas tablas.
 
-El panel privado muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido grabado en producción. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
+El panel privado muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido antiguo de producción, cuando todavía se añadía el IVA al subtotal. Conserva sus importes originales. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
 
 ## Tecnología y datos
 
@@ -60,24 +68,29 @@ erDiagram
     sales ||--|{ sale_lines : contiene
     sales o|--|| payments : aprueba
     sales ||--|| invoices : genera
+    invoices ||--o| invoice_demo : identifica
+    invoices ||--o| pickups : retiro
+    promotions ||--o| promotion_discounts : descuenta
     supplies ||--o{ movements : cambia
     sales o|--o{ movements : causa
 ```
 
 `settings` guarda el IVA y `media` relaciona nombres de archivo con sus URL en Blob. Una aprobación guarda venta, líneas, pago, comprobante y salidas de inventario en una sola transacción. Las líneas conservan nombre y precio de venta. Cada intento tiene un identificador que permite reintentar sin duplicar el cobro. La anulación usa los movimientos originales aunque luego se edite la receta. [Esquema SQL](scripts/schema.sql) · [Operaciones de tienda](lib/shop.mjs) · [Pruebas](tests/venta.test.mjs)
 
+`promotion_discounts` guarda el porcentaje por oferta. `catalog_revision` permite a las cajas abiertas detectar cambios de precio entre dispositivos. `invoice_demo` conserva las identificaciones ficticias generadas para comprobantes nuevos. Antes de desplegar sobre una base existente hay que aplicar la inicialización actualizada mediante `scripts/seed.mjs` en el entorno correspondiente. Para añadir las dos ofertas de demostración a una instalación nueva, pasar la opción `--ofertas-demo`. Repetir la carga respeta los cambios hechos desde Gestión. `pickups` guarda la hora, el estado y el detalle del retiro asociado al comprobante. `web` es un identificador contable interno y carece de acceso al panel.
+
 La ficha pública del local vive en `store_contact`. La instalación inicial la carga con el resto de los datos. Para actualizar una instalación anterior basta cargar las variables de la base de destino y ejecutar `node scripts/contacto.mjs`. El proceso crea la ficha si falta y conserva los datos existentes. El pie de página, la ayuda ilustrada de Nela y Visítanos usan el mismo contacto. El visor de Google Maps carga en Visítanos y el enlace de indicaciones abre el marcador de la heladería. [Migración de contacto](scripts/contacto.mjs) · [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos#mapa)
 
 ## Marca y uso de IA
 
-El logotipo se conserva en el SVG entregado por el participante. La paleta, los controles y las dos interfaces siguen la guía visual recibida el 11 de diciembre. El prototipo de esta máquina sirve Myriad Pro Bold desde `.data/MyriadPro-Bold.otf`. Para reproducirlo con el archivo entregado, copiarlo a esa ruta y arrancar el servidor. La publicación usa Myriad Pro Bold cuando está instalada en el dispositivo y Open Sans Bold como respaldo incluido. El OTF queda fuera del repositorio y del build mientras se confirma el permiso de distribución web. [SVG original](catalogo/assets/rosinelda_logo_Color.svg) · [Estilos de marca](catalogo/marca.css) · [Licencia de Open Sans](catalogo/assets/open-sans-LICENSE.txt)
+El logotipo se conserva en el SVG entregado por el participante. La paleta, los controles y las dos interfaces siguen la guía visual recibida el 11 de diciembre. El prototipo de esta máquina sirve Myriad Pro Bold desde `.data/MyriadPro-Bold.otf`. Para reproducirlo con el archivo entregado, copiarlo a esa ruta y arrancar el servidor. La publicación usa Myriad Pro Bold cuando está instalada en el dispositivo y Open Sans Bold como respaldo incluido. El OTF queda fuera del repositorio y del build mientras se confirma el permiso de distribución web. [SVG original](catalogo/assets/rosinelda_logo_Color.svg) · [Estilos de marca](catalogo/marca.css) · [Licencia de Open Sans](catalogo/assets/open-sans-LICENSE.txt) La [mascota de Nela](catalogo/assets/nela-mascota.webp) es una ilustración original generada con IA para el asistente del prototipo. La marca oficial de la heladería se conserva por separado. La página enlaza a [Facebook de Rosinelda](https://www.facebook.com/rosineldaec) según [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148).
 
 Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos compartidos para el reto. La portada combina tres recortes transparentes de las fotos originales, de 780 × 1150 px, con tres montajes de dos planos reales, recortados a 1056 × 1040 px y exportados a 30 fps. Los tres destacados de la cabecera de la carta cambian al seleccionar una categoría y dan acceso a las fichas. Seis tarjetas permiten recorrer fotos alternativas. La portada ilustrada «El placer de saborear» se ve completa en Visítanos y enlaza sus seis productos con la carta. La versión ampliable conserva los 3417 × 1300 px del original del Drive. Los 20 clips se exportaron a 1920 × 1080 desde el video de origen. Las fotografías de categoría, las frutas de Promociones y los carteles de Visítanos también son del Drive. La composición de la copa en el acceso de gestión fue adaptada con ImageGen a partir de una foto original. Codex se usó para implementar la interfaz y el backend, organizar los medios y preparar las pruebas. Los guiones de venta verifican totales y movimientos en la base. [Material de Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
 ## Publicación y comprobación
 
 1. Asociar un proyecto de Vercel, una base Turso y un store público de Vercel Blob a la entrega. Configurar `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` para el servidor y el build. El proceso de carga de medios también requiere `BLOB_READ_WRITE_TOKEN`. [Nombres de las variables](.env.example)
-2. En la terminal de aprovisionamiento, definir también `ROSINELDA_ADMIN_PASSWORD` y `ROSINELDA_CASHIER_PASSWORD` con dos claves privadas distintas. Ejecutar `npm run seed` y `npm run media`. La carga registra las URLs en Turso y reconoce archivos ya subidos por su contenido.
+2. En la terminal de aprovisionamiento, definir también `ROSINELDA_ADMIN_PASSWORD` y `ROSINELDA_CASHIER_PASSWORD` con dos claves privadas distintas. Para habilitar los pedidos simulados, definir también `ROSINELDA_RETIROS=demo` tanto al inicializar como en el servidor. Al omitirla se desactivan los pedidos desde la web. Ejecutar `npm run seed -- --ofertas-demo` y `npm run media`. La carga registra las URLs en Turso y reconoce archivos ya subidos por su contenido.
 3. Desplegar con la configuración incluida. El build de Vercel comprueba las referencias a Blob y el backend consulta Turso Cloud. [Configuración de Vercel](vercel.json)
 4. Repetir el recorrido anterior en la URL pública. Comprobar los enlaces desde una ventana sin sesión y grabar el video sobre el despliegue verificado.
 

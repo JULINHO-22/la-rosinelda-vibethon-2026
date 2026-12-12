@@ -1,23 +1,38 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { archivosDeMarcaYCarta } from "./recursos.mjs";
+import { esMedioPublico } from "../lib/media.mjs";
+import { paginasPublicas, recursosPublicos, recursoPublico } from "../prototipo/vista.mjs";
 
 const media = new Map();
 if (process.env.VERCEL || process.env.TURSO_DATABASE_URL) {
   const { useDb } = await import("../lib/db.mjs");
   await useDb(async (db) => {
-    for (const row of await db.all("SELECT filename,url FROM media")) media.set(row.filename, row.url);
+    for (const row of await db.all("SELECT filename,url FROM media")) {
+      if (!esMedioPublico(row.url)) throw Error("URL de medio no pública");
+      media.set(row.filename, row.url);
+    }
     for (const name of await archivosDeMarcaYCarta(db)) {
       if (!media.has(name)) throw Error("Falta subir a Vercel Blob con npm run media: " + name);
     }
   });
 }
 await mkdir("dist/assets", { recursive: true });
+await mkdir("dist/prototipo", { recursive: true });
+const conMedios = (html) => html.replace(/\/assets\/([\w.-]+)/g, (local, file) => media.get(file) || local);
 for (const name of await readdir("catalogo")) {
-  if (!/\.(css|js|html)$/.test(name)) continue;
+  if (!/\.(css|js|html)$/.test(name) || name === "index.html" || recursosPublicos.includes("/" + name))
+    continue;
   let content = await readFile("catalogo/" + name, "utf8");
-  if (name.endsWith(".html"))
-    content = content.replace(/\/assets\/([\w.-]+)/g, (local, file) => media.get(file) || local);
+  if (name.endsWith(".html")) content = conMedios(content);
   await writeFile("dist/" + name, content);
+}
+for (const ruta of paginasPublicas) {
+  const { contenido } = await recursoPublico(ruta);
+  await writeFile("dist" + (ruta === "/" ? "/index" : ruta) + ".html", conMedios(contenido));
+}
+for (const ruta of recursosPublicos) {
+  const { contenido } = await recursoPublico(ruta);
+  await writeFile("dist" + ruta, contenido);
 }
 for (const name of await readdir("catalogo/assets")) {
   const fallbackFont = name.startsWith("open-sans-");

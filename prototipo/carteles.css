@@ -1,0 +1,346 @@
+/* Una misma lista mantiene los precios, los filtros y el botón de pedido de cada producto. */
+.catalog.carta-estudio .catalog-tools {
+  margin-bottom: 12px;
+}
+.carta-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: var(--width);
+  margin: 0 auto clamp(18px, 1.65vw, 27px);
+}
+.carta-vistas {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  padding: 3px;
+  background: #eadcce99;
+  border-radius: 30px;
+}
+.carta-vistas::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: var(--tinta);
+  z-index: -1;
+  border-radius: inherit;
+}
+.carta-vistas:has(:last-child[aria-pressed="true"])::before {
+  transform: translateX(100%);
+}
+.carta-vistas button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(100px, 8.5vw, 125px);
+  gap: 7px;
+  min-height: 40px;
+  font-size: 16px;
+  color: var(--tinta);
+  border-radius: inherit;
+}
+.carta-vistas button[aria-pressed="true"] {
+  color: var(--crema);
+}
+.carta-vistas .icon {
+  width: 18px;
+  height: 18px;
+}
+#crear-helado-slot:empty,
+.cartel-original {
+  display: none;
+}
+.catalog.carta-estudio .products.modo-carteles li:has(.cartel-original) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: start;
+  row-gap: 6px;
+}
+.catalog.carta-estudio .modo-carteles .card-art:has(.cartel-original) {
+  grid-column: 1/-1;
+  aspect-ratio: 4/5;
+  border-radius: 8px;
+  background: #e7d7c5;
+  box-shadow: 0 5px 16px #58091617;
+}
+.modo-carteles .card-art:has(.cartel-original) > :not(.cartel-original) {
+  display: none;
+}
+.modo-carteles .cartel-original,
+.modo-carteles .cartel-original img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.modo-carteles .cartel-original {
+  cursor: zoom-in;
+}
+.modo-carteles .cartel-original:focus-visible {
+  outline: 3px solid var(--amarillo);
+  outline-offset: -4px;
+}
+.catalog.carta-estudio .products.modo-carteles li:has(.cartel-original) .open {
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  gap: 4px;
+  padding: 4px 2px;
+}
+.catalog.carta-estudio .products.modo-carteles .label {
+  font-size: clamp(17px, 1.7vw, 25px);
+}
+.catalog.carta-estudio .products.modo-carteles .label svg {
+  display: inline-block;
+  rotate: -40deg;
+  margin-left: 5px;
+  width: 0.75em;
+  height: 0.75em;
+}
+.catalog.carta-estudio .products.modo-carteles li:has(.cartel-original) .save {
+  position: static;
+  align-self: start;
+  background: white;
+  border: 1px solid var(--ribete);
+}
+.ficha-medios {
+  display: flex;
+  padding: 12px clamp(12px, 4vw, 24px) 0;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ficha-medios .angles {
+  padding: 0;
+  align-items: center;
+}
+.ficha-ver-cartel {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 48px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 12px;
+  background: white;
+  color: #52081c;
+  border: 1px solid var(--borde);
+  font-size: 16px;
+}
+.ficha-ver-cartel:hover {
+  border-color: var(--cereza);
+}
+.ficha-ver-cartel img {
+  width: 28px;
+  height: 35px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+.ficha-ver-cartel .icon {
+  width: 16px;
+  height: 16px;
+}
+#visor-carteles {
+  width: min(94vw, max(285px, calc((100dvh - 135px) * 0.8)));
+  max-width: 96vw;
+  max-height: none;
+  overflow: visible;
+  border-radius: 0;
+  color: var(--nata);
+  background: none;
+}
+#visor-carteles::backdrop {
+  background: radial-gradient(ellipse at 47% 46%, #7d112df0, #26040ff7 78%);
+}
+#visor-carteles :focus-visible {
+  outline-color: var(--amarillo);
+}
+.visor-mandos,
+.visor-navegacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.visor-mandos {
+  margin-bottom: 10px;
+}
+.visor-cuenta {
+  margin-right: auto;
+}
+.visor-navegacion {
+  margin-top: 12px;
+}
+.visor-navegacion span {
+  text-align: center;
+  line-height: 1.05;
+  font-size: clamp(18px, 2.2vw, 24px);
+}
+.visor-mandos button,
+.visor-navegacion button {
+  display: inline-flex;
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 40px;
+  background: #fff1;
+  border: 1px solid #fffa;
+}
+.visor-mandos .visor-zoom,
+.visor-mandos .visor-ficha {
+  gap: 7px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+.visor-mandos .visor-ficha {
+  background: var(--nata);
+  color: #52081c;
+}
+.visor-navegacion button:disabled {
+  visibility: hidden;
+}
+.visor-zoom .icon {
+  width: 16px;
+  height: 16px;
+}
+.visor-navegacion button:first-child .icon {
+  rotate: 180deg;
+}
+.visor-marco {
+  height: min(calc(94vw * 1.25), 100dvh - 135px);
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  border-radius: 5px;
+  user-select: none;
+}
+.visor-marco img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.visor-marco.ampliado {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+  scrollbar-width: thin;
+}
+.visor-marco.ampliado img {
+  width: 200%;
+  height: auto;
+  max-width: none;
+}
+@media (max-width: 670px) {
+  .carta-vistas button {
+    font-size: 14px;
+    width: 84px;
+    gap: 4px;
+  }
+  .carta-vistas .icon {
+    width: 15px;
+    height: 15px;
+  }
+  .catalog.carta-estudio .catalog-tools {
+    margin-bottom: 8px;
+  }
+  .catalog.carta-estudio .products.modo-carteles .label {
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+}
+@media (max-width: 375px) {
+  .carta-vistas button {
+    width: 65px;
+  }
+  .carta-vistas .icon {
+    display: none;
+  }
+  .ficha-medios .angles,
+  .ficha-medios {
+    gap: 5px;
+  }
+  .ficha-medios .angles button:not(.angle-film) {
+    width: 46px;
+  }
+  .ficha-ver-cartel {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  .ficha-ver-cartel .icon {
+    display: none;
+  }
+}
+@media (max-width: 375px), (max-height: 500px) {
+  .visor-mandos {
+    gap: 5px;
+  }
+  .visor-mandos .visor-zoom,
+  .visor-mandos .visor-ficha {
+    gap: 4px;
+    padding: 0 9px;
+    font-size: 15px;
+  }
+  .visor-cuenta {
+    font-size: 15px;
+  }
+}
+@media (max-width: 500px) {
+  .catalog.carta-estudio .products.modo-carteles li:has(.cartel-original) {
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+  }
+  .catalog.carta-estudio .products.modo-carteles li:has(.cartel-original) .open {
+    gap: 5px;
+    min-height: 48px;
+  }
+  .catalog.carta-estudio .products.modo-carteles li:has(.cartel-original) .save {
+    position: absolute;
+    top: auto;
+    bottom: 0;
+    right: 0;
+    width: 42px;
+    height: 42px;
+  }
+  .catalog.carta-estudio .products.modo-carteles .open strong {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+  }
+}
+@media (hover: hover) {
+  .visor-mandos button:hover,
+  .visor-navegacion button:hover {
+    color: #52081c;
+    background: var(--nata);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carta-vistas::before {
+    transition: transform 260ms cubic-bezier(0.18, 0.8, 0.2, 1);
+  }
+  .modo-carteles .card-art {
+    transition:
+      translate 0.32s ease,
+      rotate 0.32s ease;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .modo-carteles .card-art:has(.cartel-original:hover) {
+    translate: 0 -5px;
+    rotate: -1deg;
+  }
+  .modo-carteles li:nth-child(even) .card-art:has(.cartel-original:hover) {
+    rotate: 1deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #visor-carteles[open] {
+    animation: none;
+  }
+}
