@@ -413,13 +413,14 @@ body[data-view] #top.fijada .logo {
 .taller-sabores,
 .taller-fila {
   display: grid;
-  grid-template-columns: 26px repeat(5, minmax(0, 1fr)) 38px;
+  grid-template-columns: 26px 1.25fr 0.85fr 0.8fr 1.15fr 0.95fr 38px;
   align-items: center;
   gap: 5px;
   margin-bottom: 6px;
 }
 .taller-sabores {
-  font-size: clamp(12px, 3.9cqi, 15px);
+  font-size: clamp(12px, 3.65cqi, 15px);
+  letter-spacing: -0.015em;
   color: var(--caramelo);
   text-align: center;
 }
@@ -446,14 +447,15 @@ body[data-view] #top.fijada .logo {
 @container (max-width: 385px) {
   .taller-fila,
   .taller-sabores {
-    grid-template-columns: 21px 1.16fr 0.95fr 0.86fr 1.1fr 1fr 33px;
+    grid-template-columns: 21px 1.28fr 0.83fr 0.76fr 1.17fr 0.96fr 33px;
     gap: 3px;
   }
 }
-@container (max-width: 305px) {
+@container (max-width: 317px) {
   .taller-fila,
   .taller-sabores {
-    grid-template-columns: 17px 1.2fr 0.9fr 0.84fr 1.1fr 1fr 28px;
+    grid-template-columns: 17px 1.3fr 0.81fr 0.73fr 1.2fr 0.96fr 28px;
+    gap: 2px;
   }
   .taller-sabores {
     letter-spacing: -0.025em;

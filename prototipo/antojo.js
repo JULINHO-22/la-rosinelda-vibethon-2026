@@ -339,7 +339,22 @@ function crearTaller(logo, precios, disponibles) {
     b.disabled = false;
     b.onclick = () => abrir(b.dataset.sabor);
   }
-  if (location.hash === "#crear-helado") abrir(new URLSearchParams(location.search).get("sabor"));
+  // Un enlace dentro de la carta puede cambiar solo el fragmento, sin recargar la página.
+  const abrirDesdeEnlace = () => {
+    if (location.hash !== "#crear-helado") {
+      if (panel.open) panel.close();
+      return;
+    }
+    if (panel.open) return;
+    $("#detail[open]")?.close();
+    abrir(new URLSearchParams(location.search).get("sabor"));
+  };
+  panel.addEventListener("close", () => {
+    if (location.hash === "#crear-helado" && !panel.open)
+      history.replaceState(history.state, "", location.pathname + location.search);
+  });
+  addEventListener("hashchange", abrirDesdeEnlace);
+  abrirDesdeEnlace();
 }
 
 export function iniciarAntojo(data, src) {
