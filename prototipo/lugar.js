@@ -1,4 +1,5 @@
-import { $, all } from "./shared.js";
+import { $, all, money } from "./shared.js";
+import { abrirFicha } from "./catalogo.js";
 
 // Tres planos de cordillera para que el horizonte se desplace detrás de las postales.
 const paisaje = `
@@ -15,20 +16,22 @@ const paisaje = `
       1492 91 1590 70V420H-110Z"/>
   </svg>`;
 
-const fotos = [
-  ["waffles", "Waffles con helado y fresas"],
-  ["desayuno", "Desayuno con café, huevos, pan y jugo"],
-  ["copa-rosinelda", "Copa Rosinelda con fruta, helado y una frutilla"],
-];
-
 function iniciarPostales(album, productos, src) {
+  const destacados = ["waffles", "desayuno", "copa-rosinelda"]
+    .map((id) => productos.find((p) => p.id === id))
+    .filter(Boolean);
+  const fotos = [...new Set([...destacados, ...productos])].slice(0, 3);
+  if (!fotos.length) {
+    album.innerHTML = '<a href="/catalogo">Ver la carta</a>';
+    return;
+  }
   album.innerHTML = `
-    <div class="lugar-pila" aria-hidden="true"></div>
+    <button type="button" class="lugar-pila" aria-haspopup="dialog">
+      <span class="lugar-cta">Ver ficha <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+      <span class="lugar-plato" aria-live="polite" aria-atomic="true"><strong></strong><small></small></span>
+    </button>
     <div class="lugar-sello">Desde <b>1988</b></div>
     <figcaption>
-      <a aria-live="polite" aria-atomic="true"><span></span>
-        <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
-      </a>
       <button type="button" aria-label="Foto anterior">
         <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
       </button>
@@ -37,28 +40,27 @@ function iniciarPostales(album, productos, src) {
       </button>
     </figcaption>`;
   const pila = $(".lugar-pila", album);
-  const enlace = $("a", album);
-  const [anterior, siguiente] = all("button", album);
-  const postales = fotos.map(([id, descripcion]) => {
+  const [anterior, siguiente] = all("figcaption button", album);
+  anterior.hidden = siguiente.hidden = fotos.length < 2;
+  const postales = fotos.map((producto) => {
     const imagen = new Image();
-    imagen.src = src(id + ".webp");
-    imagen.alt = descripcion;
+    imagen.src = src(producto.image);
+    imagen.alt = "";
     imagen.draggable = false;
-    pila.append(imagen);
+    pila.insertBefore(imagen, $(".lugar-cta", pila));
     return imagen;
   });
   let actual = 0;
   function mostrar(paso) {
     actual = (actual + paso + postales.length) % postales.length;
-    const [id, descripcion] = fotos[actual];
-    const producto = productos.find((p) => p.id === id);
+    const producto = fotos[actual];
     postales.forEach((imagen, i) => {
       imagen.dataset.orden = (i - actual + postales.length) % postales.length;
     });
-    $("span", enlace).textContent = producto?.title || descripcion.split(" con ")[0];
-    enlace.setAttribute("aria-label", producto ? "Ver en la carta. " + descripcion : descripcion);
-    if (producto) enlace.href = "/catalogo?producto=" + id;
-    else enlace.removeAttribute("href");
+    const precio = money(producto.price) + " · Demo";
+    $(".lugar-plato strong", album).textContent = producto.title;
+    $(".lugar-plato small", album).textContent = precio;
+    pila.setAttribute("aria-label", "Ver ficha de " + producto.title + ", " + precio);
   }
   mostrar(0);
   anterior.onclick = () => mostrar(-1);
@@ -70,22 +72,28 @@ function iniciarPostales(album, productos, src) {
     }
   };
   let origen;
+  let arrastre;
   pila.onpointerdown = (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     origen = event.clientX;
+    arrastre = false;
     pila.setPointerCapture(event.pointerId);
   };
   pila.onpointermove = (event) => {
     if (!pila.hasPointerCapture(event.pointerId)) return;
     const distancia = Math.max(-100, Math.min(100, event.clientX - origen));
+    if (Math.abs(distancia) > 9) arrastre = true;
     pila.style.setProperty("--arrastre", distancia + "px");
   };
   pila.onlostpointercapture = () => pila.style.removeProperty("--arrastre");
   pila.onpointerup = (event) => {
     if (!pila.hasPointerCapture(event.pointerId)) return;
     const distancia = event.clientX - origen;
+    if (Math.abs(distancia) > 9) arrastre = true;
     if (Math.abs(distancia) > 35) mostrar(distancia > 0 ? -1 : 1);
-    else if (Math.abs(distancia) < 6) mostrar(1);
+  };
+  pila.onclick = (event) => {
+    if (!event.detail || !arrastre) abrirFicha(fotos[actual]);
   };
 }
 

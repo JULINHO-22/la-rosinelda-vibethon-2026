@@ -178,6 +178,7 @@ body[data-view] header .favorites {
 }
 #chat[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 #chat::backdrop {
@@ -232,6 +233,7 @@ body[data-view] header .favorites {
 .chat-mensajes {
   position: relative;
   overflow: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   padding: 18px;
   scrollbar-width: thin;
@@ -286,14 +288,17 @@ body[data-view] header .favorites {
   justify-content: center;
   align-items: center;
   padding: 8px 14px;
-  min-height: 42px;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border-radius: 24px;
   background: transparent;
   color: var(--vino);
   border: 1px solid #8b11294d;
 }
 .chat-enlace {
-  margin: 7px 4px 0 0;
+  margin: 10px 4px 0 0;
+  max-width: calc(100% - 4px);
   font-size: 15px;
   gap: 8px;
   background: #fff;
@@ -324,10 +329,13 @@ body[data-view] header .favorites {
 }
 .chat-producto span {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .chat-producto strong {
-  font: 700 18px/1.02 var(--display);
+  font: 700 18px/1.15 var(--display);
   display: block;
+  margin-bottom: 3px;
 }
 .chat-producto small {
   color: var(--vino);
@@ -335,12 +343,13 @@ body[data-view] header .favorites {
 }
 .chat-nota {
   display: block;
-  margin: 5px 5px 0;
+  margin: 8px 5px 0;
   font-size: 13px;
   color: var(--caramelo);
 }
 .chat-form {
   padding: 12px 15px max(15px, env(safe-area-inset-bottom));
+  border-top: 1px solid #61340e1a;
 }
 .chat-campo {
   display: flex;
@@ -397,7 +406,7 @@ body[data-view] header .favorites {
 @media (max-width: 520px) {
   #chat {
     --separacion: 8px;
-    height: min(630px, var(--alto-visible, 100dvh) - 16px);
+    height: min(700px, var(--alto-visible, 100dvh) - 16px);
     width: calc(100vw - 16px);
   }
   .chat-mensajes {

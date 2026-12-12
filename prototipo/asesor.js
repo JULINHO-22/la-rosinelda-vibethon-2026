@@ -98,7 +98,7 @@ function terminos(frase) {
   for (const palabra of frase.split(" ")) {
     if (
       palabra.length < 3 ||
-      /^(una|del|los|que|por|con|las|para|tienen|rosinelda|copas?|helados?|heladeria|quiero|quisiera|puedo|sus|son|cuales|cual)$/.test(
+      /^(una|del|los|que|por|con|las|para|hay|tienen|rosinelda|copas?|helados?|heladeria|quiero|quisiera|puedo|sus|son|cuales|cual)$/.test(
         palabra,
       )
     )
@@ -144,7 +144,11 @@ function entrenar() {
 }
 const clasificar = entrenar();
 const opciones = ["Ayúdame a elegir", "Ver promociones", "Cómo llegar"];
-const consultas = ["¿Qué lleva?", "¿Cuánto cuesta?", "Otra opción"];
+const masOpciones =
+  /\b(mas (opciones|ideas|alternativas|recomendaciones|productos|sugerencias)|que mas|otr[ao]s?|diferentes?|distint[ao]s?|alternativas?)\b/;
+const varias = /\b(opciones|alternativas|otr[oa]s|ideas|que mas|recomendaciones|sugerencias)\b/;
+const esPaleta = /\b(paletas?|helados? (de |en |con )?(palo|palito)s?)\b/;
+const esDesayuno = /\b(desayunos?|desayunar)\b/;
 const sabores = {
   chocolate: /\b(chocolates?|choco)\b/,
   frutilla: /\b(fresas?|frutillas?)\b/,
@@ -180,15 +184,19 @@ function intencion(q) {
   if (/\b(llegar|llego|direccion|ubicacion|mapa|quiero ir)\b/.test(q)) return "ubicacion";
   if (/\b(promos?|promociones?|promocion|ofertas?|descuentos?)\b/.test(q)) return "promos";
   if (/\b(precio|cuesta|vale|valor|total|iva|costaria|costara|cuanto sale)\b/.test(q)) return "precio";
+  if (masOpciones.test(q)) return "otra";
   if (/\b(compartir|para dos|para 2)\b/.test(q)) return "compartir";
   if (/\d/.test(q)) return "sugerencia";
   return clasificar(q);
 }
 export function crearAsesor(
-  { products, promos, contact, pickupEnabled, flavors },
+  { products, promos, contact, pickupEnabled, flavors, scoopPrices },
   { norm, money, hayTaller = () => false },
 ) {
   let anteriores = [];
+  const vistos = new Set();
+  const descartados = new Set();
+  const gruposDescartados = new Set();
   let presupuesto = Infinity;
   let preferencia = [];
   let familia;
@@ -204,6 +212,45 @@ export function crearAsesor(
     nombre: norm(p.title),
     texto: norm(p.title + " " + p.description),
   }));
+  const contiene = (texto, nombre) => (" " + texto + " ").includes(" " + nombre + " ");
+  function buscarFicha(texto) {
+    return (
+      fichas.find((f) => contiene(texto, f.nombre)) ||
+      fichas.find((f) =>
+        (f.p.id === "paletas" && esPaleta.test(texto)) ||
+        (f.p.id === "desayuno" && esDesayuno.test(texto)) ||
+        (f.nombre.startsWith("copa ") && f.nombre !== "copa rosinelda" && contiene(texto, f.nombre.slice(5))),
+      )
+    );
+  }
+  const deFamilia = (f, categoria) =>
+    norm(f.p.category) === categoria || (categoria === "helados" && /\bhelados?\b/.test(f.texto));
+  const descartada = (f) =>
+    descartados.has(f.p) || [...gruposDescartados].some((grupo) => deFamilia(f, grupo));
+  // Una negativa limita también las siguientes propuestas, hasta que se pida lo contrario.
+  // Distinguir «no quiero la copa Tropical» de «no quiero copas» y «no quiero esa».
+  function excluir(frase) {
+    const ficha = buscarFicha(frase);
+    if (ficha) {
+      descartados.add(ficha.p);
+      return;
+    }
+    const grupos = Object.keys(categorias).filter((c) => categorias[c].test(frase));
+    const gustos = Object.values(sabores).filter((reg) => reg.test(frase));
+    if (!grupos.length && !gustos.length) {
+      anteriores.forEach((p) => descartados.add(p));
+      return;
+    }
+    grupos.forEach((grupo) => gruposDescartados.add(grupo));
+    if (grupos.includes(familia)) familia = undefined;
+    preferencia = preferencia.filter((reg) => !gustos.includes(reg));
+    for (const f of fichas) if (gustos.some((reg) => reg.test(f.texto))) descartados.add(f.p);
+  }
+  function recordar(lista) {
+    anteriores = lista;
+    lista.forEach((p) => vistos.add(p));
+    return lista;
+  }
   const canales = [];
   if (contact?.email) canales.push([contact.email, "mailto:" + contact.email]);
   if (contact?.facebook) canales.push(["Facebook", contact.facebook]);
@@ -215,23 +262,54 @@ export function crearAsesor(
     enlaces,
   });
   return (pregunta) => {
-    const q = norm(pregunta)
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-    const contiene = (nombre) => (" " + q + " ").includes(" " + nombre + " ");
-    const ficha =
-      fichas.find((f) => contiene(f.nombre)) ||
-      fichas.find(
-        (f) => f.nombre.startsWith("copa ") && f.nombre !== "copa rosinelda" && contiene(f.nombre.slice(5)),
-      );
-    const tipo = intencion(q.replace(ficha?.nombre || "", "").trim());
+    const normal = norm(pregunta);
+    const original = normal.replace(/[^a-z0-9]+/g, " ").trim();
     // No deducir restricciones alimentarias, disponibilidad ni modos de pago de una foto.
     if (
-      /\b(alerg\w*|intoler\w*|lactosa|gluten|vegan\w*|celiac\w*|diabet\w*|sin|contaminacion|mani|nueces|azucar)\b/.test(
-        q,
+      /\b(alerg\w*|intoler\w*|lactosa|gluten|vegan\w*|celiac\w*|diabet\w*|sin(?! (?:las? |los? )?(?:copas?|bebidas?|paletas?)\b)|contaminacion|mani|nueces|azucar)\b/.test(
+        original,
       )
     )
       return respuesta(tiposDeContacto.ingredientes, [], opciones, canales);
+    if (/^(olvida (todo|mis preferencias)|empezar de nuevo|todas las opciones)$/.test(original)) {
+      descartados.clear();
+      gruposDescartados.clear();
+      vistos.clear();
+      anteriores = [];
+      presupuesto = Infinity;
+      familia = undefined;
+      preferencia = [];
+      return respuesta(
+        "Podemos elegir de toda la carta. ¿Qué te apetece?",
+        [],
+        ["Copas", "Desayunos", "Paletas"],
+        carta,
+      );
+    }
+    // Separar «no quiero copas, prefiero café» antes de clasificar la petición positiva.
+    let rechazo = false;
+    const q = normal
+      .replace(/\bno (?:quiero|quisiera|me gustan?|me apetecen?)\b/g, "no")
+      .replace(/\b(pero|prefiero|mejor|quiero|me gustan?|solo|dame|dime|recomiendame|busco|hasta|por menos de|y)\b/g, ",$1")
+      .replace(
+        /\b(?:no (?!se\b|tengo\b)|nada de |sin |excepto |salvo |menos (?!de\b)|descarta |evita |aparte de |ademas de )([^,;.!?]+)/g,
+        (_, frase) => {
+          rechazo = true;
+          for (const parte of frase.split(/\bni\b/)) excluir(parte.trim());
+          return " ";
+        },
+      )
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    const ficha = buscarFicha(q);
+    const tipo = intencion(q.replace(ficha?.nombre || "", "").trim());
+    if (pickupEnabled && /\b(estado|listo|seguimiento|consultar mi pedido)\b/.test(q))
+      return respuesta(
+        "Abre «Mi pedido» y luego «Mis pedidos» en este navegador. Elige tu pedido para ver si está listo. El estado se actualiza solo. «Consultar estado» vuelve a comprobarlo. Solo el equipo puede cambiarlo.",
+        [],
+        ["¿Cómo llego al local?"],
+        [["Abrir mi pedido", "#favoritos"]],
+      );
     if (pickupEnabled && /\b(envios?|domicilio|delivery|reparto)\b/.test(q)) {
       return respuesta(
         "La demostración permite retirar en el local. Para saber si la heladería ofrece entregas, consulta con el equipo.",
@@ -244,7 +322,7 @@ export function crearAsesor(
       pickupEnabled &&
       (tipo === "pedidos" ||
         tipo === "favoritos" ||
-        /\b(pedir|pagar|retiro|retirar|recoger|pedidos?|comprar|reservar)\b/.test(q))
+        (tipo !== "otra" && /\b(pedir|pagar|retiro|retirar|recoger|pedidos?|comprar|reservar)\b/.test(q)))
     ) {
       if (ficha)
         return respuesta(
@@ -264,13 +342,49 @@ export function crearAsesor(
       return respuesta(tiposDeContacto[tipo], [], opciones, canales);
     const pideSabores = /\bsabores?\b/.test(q);
     const aliasRompasa = nombres.includes("rompasa") && /\bron pasas?\b/.test(q);
-    const saborConocido = nombres.some(contiene) || aliasRompasa;
+    const saborConocido = nombres.some((nombre) => contiene(q, nombre)) || aliasRompasa;
     const saborNoRegistrado =
       !saborConocido &&
       q.match(
         /\b(pistacho|menta|mora|limon|coco|maracuya|mango|oreo|caramelo|naranjilla|guanabana|taxo|chirimoya|nutella|arandano|naranja|chicle|rompasa|ron pasas?|vainilla)\b/,
       );
-    const consultaBola = /\b(helados?|bolas?|conos?|vasitos?|tienen|hay|venden)\b/.test(q);
+    const consultaBola = /\b(helados?|bolas?|conos?|vasitos?)\b/.test(q) ||
+      (tipo !== "otra" && !/\bcon\b/.test(q) && /\b(tienen|hay|venden)\b/.test(q));
+    const creador = [["Crea tu helado", "/catalogo#crear-helado"]];
+    const consultaPaleta =
+      esPaleta.test(q) ||
+      (!ficha && anteriores[0]?.id === "paletas" && pideSabores &&
+        !/\b(conos?|vasitos?|bolas?|creador)\b/.test(q));
+    if (!ficha && (esPaleta.test(q) || esDesayuno.test(q)))
+      return respuesta("Ese producto no aparece en la carta actual.", [], ["Dame otras opciones"], carta);
+    if (consultaPaleta && (pideSabores || saborConocido || saborNoRegistrado)) {
+      const paleta = ficha?.p || anteriores[0];
+      return respuesta(
+        "La carta no especifica los sabores de las paletas. Consulta al local o elige sabores en un cono o vasito.",
+        recordar([paleta]),
+        ["Sabores del cono", "Contacto"],
+        hayTaller() ? creador : [],
+      );
+    }
+    if (
+      !ficha &&
+      !saborNoRegistrado &&
+      tipo === "precio" &&
+      /\b(conos?|vasitos?|bolas?)\b/.test(q) &&
+      hayTaller() &&
+      disponibles.length &&
+      [scoopPrices?.cono, scoopPrices?.sabor, scoopPrices?.chocolate].every((n) => Number.isInteger(n) && n > 0)
+    ) {
+      const { cono, sabor, chocolate } = scoopPrices;
+      return respuesta(
+        "Con una bola, el cono cuesta " + money(cono) + " y el vasito " + money(sabor) +
+          ". Cada bola adicional cuesta " + money(sabor) + " y la salsa de chocolate " + money(chocolate) +
+          ". Puedes elegir hasta tres bolas. Precios de demostración con IVA incluido.",
+        [],
+        ["¿Qué sabores tienen para el cono?"],
+        creador,
+      );
+    }
     if (
       !ficha &&
       !saborNoRegistrado &&
@@ -286,10 +400,10 @@ export function crearAsesor(
           carta,
         );
       return respuesta(
-        "Sabores disponibles para tu helado: " + listaSabores + ".",
+        "Para tu cono o vasito puedes elegir entre " + listaSabores + ".",
         [],
         ["Ver la carta", "Contactar al local"],
-        hayTaller() ? [["Crea tu helado", "/catalogo#crear-helado"]] : carta,
+        hayTaller() ? creador : carta,
       );
     }
     if (
@@ -306,9 +420,9 @@ export function crearAsesor(
         "Arma un cono o vasito de una a tres bolas. Puedes elegir entre " +
           listaSabores +
           ". El precio de demostración ya incluye IVA.",
-        products.filter((p) => p.id === "paletas"),
+        [],
         ["Ver la carta"],
-        [["Crea tu helado", "/catalogo#crear-helado"]],
+        creador,
       );
     if (tipo === "ubicacion" && contact?.address)
       return respuesta(
@@ -323,9 +437,9 @@ export function crearAsesor(
     if (tipo === "promos" || tipo === "compartir") {
       const activas = promos
         .filter((o) => tipo === "promos" || /compart|para dos/.test(norm(o.title + " " + o.description)))
-        .map((o) => ({ oferta: o, p: products.find((p) => p.id === o.product) }))
-        .filter((o) => o.p);
-      anteriores = activas.map((o) => o.p);
+        .map((o) => ({ oferta: o, p: fichas.find((f) => f.p.id === o.product && !descartada(f))?.p }))
+        .filter((o) => o.p && (!ficha || o.p === ficha.p));
+      recordar(activas.map((o) => o.p));
       presupuesto = Infinity;
       preferencia = [];
       familia = undefined;
@@ -382,14 +496,17 @@ export function crearAsesor(
       gustos.push({ test: (texto) => texto.includes(saborNoRegistrado[0]) });
     }
     const categoria = Object.keys(categorias).find((c) => categorias[c].test(q));
+    const indice = /\b(segund[ao]|2da)\b/.test(q) ? 1 : /\b(primer[ao]?|1ra)\b/.test(q) ? 0 : -1;
     const anterior = anteriores[0];
-    const otra = tipo === "otra" || /\b(otr[ao]s?|diferente|segunda)\b/.test(q);
+    const otra = rechazo || tipo === "otra" || masOpciones.test(q);
     const explicito = categoria || gustos.length || barato || cifra;
     const producto =
-      ficha?.p || (!explicito && !otra && (tipo === "precio" || tipo === "detalle") ? anterior : null);
+      ficha?.p || anteriores[indice] ||
+      (!explicito && !otra && (tipo === "precio" || tipo === "detalle") ? anterior : null);
     if (producto) {
-      if (producto !== anterior) {
-        anteriores = [producto];
+      if (ficha || producto !== anterior) {
+        descartados.delete(producto);
+        recordar([producto]);
         presupuesto = Infinity;
         preferencia = [];
         familia = norm(producto.category);
@@ -398,6 +515,19 @@ export function crearAsesor(
         money(producto.price) +
         " por unidad, IVA incluido." +
         (producto.percent ? " Ya incluye el " + producto.percent + " % de descuento de demostración." : "");
+      if (producto.id === "desayuno")
+        return respuesta(
+          producto.title + ". " + producto.description + " " + valor,
+          [producto],
+          ["Otras opciones de cafetería"],
+          [["Ver " + producto.category, "/catalogo?categoria=" + encodeURIComponent(producto.category)]],
+        );
+      if (producto.id === "paletas")
+        return respuesta(
+          producto.title + ". " + valor + " Consulta al local qué sabores hay disponibles.",
+          [producto],
+          ["Sabores de paletas", "Ver la carta"],
+        );
       return respuesta(
         producto.title + ". " + (tipo === "precio" ? valor : producto.description),
         [producto],
@@ -409,16 +539,18 @@ export function crearAsesor(
         return respuesta(
           "¿Qué producto tienes en mente?",
           [],
-          products.slice(0, 3).map((p) => p.title),
+          fichas.filter((f) => !descartada(f)).slice(0, 3).map((f) => f.p.title),
           carta,
         );
-      if (tipo === "carta")
+      if (tipo === "carta") {
+        const familias = [...new Set(fichas.filter((f) => !descartada(f)).map((f) => f.p.category))];
         return respuesta(
-          "Tenemos " + products.length + " opciones en la carta. ¿Qué te apetece?",
+          "Puedes abrir la carta completa o elegir una categoría.",
           [],
-          ["Copas", "Frutería", "Cafetería"],
+          familias.length ? familias.slice(0, 3) : ["Todas las opciones"],
           carta,
         );
+      }
       if (tipo === "gracias") return respuesta("¡Con gusto! Aquí estoy si necesitas algo más.");
       if (tipo === "saludo" || tipo === "sugerencia")
         return respuesta(
@@ -432,46 +564,48 @@ export function crearAsesor(
         ["Ver la carta", "Contactar al local"],
       );
     }
-    const continuar =
-      (otra || (barato && /\b(uno|algo|una|opcion) mas\b/.test(q)) || /^y\b/.test(q)) && anterior;
+    const continuar = otra || (barato && /\bmas\b/.test(q)) || /^y\b/.test(q);
+    if (!continuar) vistos.clear();
     if (gustos.length || !continuar) preferencia = gustos;
     if (categoria || !continuar) familia = categoria;
     presupuesto = Math.min(
       limite,
       continuar ? presupuesto : Infinity,
-      barato && continuar ? anterior.price - 1 : Infinity,
+      barato && continuar && anterior ? anterior.price - 1 : Infinity,
     );
-    let lista;
-    if (otra && anteriores.length > 1 && !explicito) {
-      lista = anteriores.slice(1);
-    } else {
-      lista = fichas
-        .filter(
-          ({ p, texto }) =>
-            (!familia ||
-              norm(p.category) === familia ||
-              (familia === "helados" && /\bhelados?\b/.test(texto))) &&
-            preferencia.every((reg) => reg.test(texto)) &&
-            p.price <= presupuesto &&
-            !(otra && p === anterior),
-        )
-        .map((f) => f.p);
-      if (barato || (otra && anterior)) lista.sort((a, b) => a.price - b.price);
-    }
+    if (categoria && !otra) gruposDescartados.delete(categoria);
+    const lista = fichas
+      .filter((f) =>
+        (!familia || deFamilia(f, familia)) &&
+        preferencia.every((reg) => reg.test(f.texto)) &&
+        f.p.price <= presupuesto &&
+        !descartada(f) &&
+        !(otra && vistos.has(f.p)),
+      )
+      .map((f) => f.p);
+    if (barato) lista.sort((a, b) => a.price - b.price);
     if (!lista.length) {
       anteriores = [];
       return respuesta(
-        "No encontré una opción que coincida en la carta. Prueba con otro sabor o presupuesto.",
+        "No encontré más opciones con esas preferencias. ¿Quieres volver a ver toda la carta?",
         [],
-        ["Ver la carta", "Ayúdame a elegir", "Contactar al local"],
+        ["Todas las opciones", "Contactar al local"],
         carta,
       );
     }
-    anteriores = lista;
+    const mostrarDos = (rechazo && lista.length > 2) || varias.test(q);
+    const seleccion = recordar(lista.slice(0, mostrarDos ? 2 : 1));
+    const hayMas = lista.length > seleccion.length;
+    if (seleccion.length > 1)
+      return respuesta(
+        rechazo ? "¿Te apetecen estas alternativas?" : "Aquí tienes dos opciones más.",
+        seleccion,
+        hayMas ? ["Más opciones", "Ver la carta"] : ["Ver la carta"],
+      );
     return respuesta(
       "Te sugiero " + lista[0].title + ". " + lista[0].description,
-      lista.slice(0, 1),
-      lista.length > 1 ? consultas.slice(1) : ["¿Cuánto cuesta?", "Ver la carta"],
+      seleccion,
+      ["¿Cuánto cuesta?", hayMas ? "Otra opción" : "Ver la carta"],
     );
   };
 }

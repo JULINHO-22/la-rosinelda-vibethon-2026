@@ -7,7 +7,7 @@ const sugerencias = {
   home: ["¿Qué me recomiendas?", "¿Qué promociones tienen?", "¿Cómo llego al local?"],
   catalogo: ["Quiero algo con chocolate", "¿Qué hay por menos de $4?", "¿Qué sabores tienen?"],
   promociones: ["¿Qué promociones tienen?", "¿Algo para compartir?", "¿Cómo llego al local?"],
-  visitanos: ["¿Cómo llego al local?", "Quiero hablar con alguien", "Ver la carta"],
+  visitanos: ["¿Cómo llego al local?", "¿Qué hay para desayunar?", "Quiero hablar con alguien"],
 };
 function crear(tag, clase, texto) {
   const nodo = document.createElement(tag);
@@ -116,10 +116,8 @@ export function iniciarAyuda(data, abrirFicha) {
     }
     grupo.append(fila);
     log.append(grupo);
-    if (panel.open) {
-      const desde = grupo.previousElementSibling;
-      log.scrollTop = desde ? desde.offsetTop - 12 : 0;
-    }
+    // Mostrar la respuesta completa cuando cabe y, si es larga, empezar por su primera línea.
+    if (panel.open) log.scrollTop = Math.max(0, grupo.offsetTop - 10);
   }
   function consultar(texto) {
     if (!texto) return;
@@ -128,8 +126,9 @@ export function iniciarAyuda(data, abrirFicha) {
     entrada.value = "";
     enviar.disabled = true;
     mensaje(responder(texto));
-    if (!movil.matches) entrada.focus({ preventScroll: true });
-    else if (document.activeElement !== entrada) log.focus({ preventScroll: true });
+    // Al enviar en móvil, dar espacio a las fichas y sus acciones cerrando el teclado.
+    if (movil.matches) entrada.blur();
+    else entrada.focus({ preventScroll: true });
   }
   function reiniciar() {
     responder = crearAsesor(data, { norm, money, hayTaller: () => Boolean($("#taller")) });

@@ -34,10 +34,18 @@ La versión local y la publicada incluyen dos ofertas de demostración. Banana S
 
 ### Pedido anticipado para retirar
 
-1. En [Crea tu helado](http://127.0.0.1:4175/catalogo#crear-helado), añadir un cono de tres bolas con salsa. Añadir una Copa Tropical desde la carta. En **Mi pedido**, seleccionar ambas líneas y comprobar USD 8,13 con IVA. La ficha de producto también permite pedir una unidad directamente.
+1. En [Crea tu helado](http://127.0.0.1:4175/catalogo#crear-helado), añadir un cono de tres bolas con salsa. Añadir una Copa Tropical desde la carta. En **Mi pedido**, seleccionar ambas líneas y comprobar USD 8,13 con IVA. También se puede pedir desde la ficha y escribir las unidades antes de simular el pago.
 2. Elegir **Pedir para retirar** y 15, 30 o 60 minutos de espera simulada. La tarjeta B rechaza el intento sin crear una venta. La tarjeta A aprueba la simulación y genera un comprobante y un código de retiro de seis dígitos. Sin datos personales, cobros ni encargos reales.
-3. Abrir **Gestión → Retiros** con caja o administración. Revisar la hora y los sabores. Marcar el pedido como listo. El cliente puede consultar el estado y el código en **Mi pedido → Mis pedidos** desde el navegador donde pagó. Se guardan referencias de los últimos diez pedidos.
+3. Abrir **Gestión → Retiros** con caja o administración. Revisar la hora y los sabores. Marcar el pedido como listo. El cliente puede consultar el estado y el código en **Mi pedido → Mis pedidos** desde el navegador donde pagó. Al abrir el detalle, la aplicación consulta el estado cada 6,5 segundos mientras la pestaña está visible. **Consultar estado** solicita otra lectura. Solo caja o administración pueden marcar un retiro como listo o entregado. Se guardan referencias de los últimos diez pedidos.
 4. Elegir **Entregar pedido**, ingresar el código que muestra el cliente y confirmar. El personal no ve el código en su lista. La aplicación evita la doble entrega. El administrador puede anular el comprobante con un motivo y restituir las existencias.
+
+En **Mi pedido** y al preparar el retiro, los botones y el campo numérico controlan las unidades de cada producto. Cada cono o vasito admite de una a tres bolas. `POST /api/tienda?op=availability` valida la selección completa con las recetas, las existencias compartidas, el posible regalo y el máximo de 99 unidades por producto de caja. Cada máximo supone que el resto del pedido se mantiene. Si hay que reducir varias cantidades, se puede aceptar el ajuste propuesto o editar cada línea. Cuando falta un producto se puede desmarcar en **Mi pedido**. Consultar no reserva existencias. La operación de pago vuelve a validar la disponibilidad dentro de la transacción.
+
+### Explorar la carta
+
+- En **Visítanos**, deslizar las fotos o usar las flechas. Pulsar la foto o el nombre para abrir la ficha con el precio de demostración. **Desayuno** enlaza a los demás productos de Cafetería.
+- Buscar «paletas» o «helados de palo» para ver la misma ficha. El material disponible no confirma los sabores de paletas. La selección de sabores corresponde a conos y vasitos.
+- Probar con Nela «No quiero las copas» y después «Dime qué más opciones». El asistente usa el catálogo activo y conserva las exclusiones en la conversación actual. **Reiniciar conversación** borra esas preferencias. El reconocimiento de intenciones es local y tiene límites ante frases complejas.
 
 ### Sabores, sellos y ventas
 

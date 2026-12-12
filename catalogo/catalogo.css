@@ -592,6 +592,62 @@ dialog p {
 dialog .primary {
   font-size: 18px;
 }
+#detail .info {
+  padding: clamp(18px, 4vw, 26px);
+}
+#detail .info p {
+  margin: 12px 0;
+  line-height: 1.4;
+}
+.detail-options {
+  font-size: 16px;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+.detail-options > span {
+  display: block;
+  color: var(--caramelo);
+}
+.detail-options a {
+  display: inline-flex;
+  gap: 0.4em;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cereza);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.detail-options a:hover {
+  color: var(--cacao);
+}
+#detail .detail-price:has(+ .detail-options:not([hidden])) {
+  margin-bottom: 6px;
+}
+.detail-options > span:not([hidden]) {
+  padding-top: 6px;
+}
+@media (max-width: 375px), (max-height: 650px) {
+  #detail #name {
+    font-size: clamp(26px, 8vw, 33px);
+    margin-top: 6px;
+  }
+  #detail .info {
+    padding: 14px 16px 18px;
+  }
+  #detail .info p {
+    margin-block: 8px;
+    font-size: 16px;
+  }
+  #detail .detail-price {
+    margin-top: 10px;
+    padding-block: 8px;
+    font-size: 15px;
+    column-gap: 8px;
+  }
+  #detail .detail-total {
+    font-size: 16px;
+  }
+}
 .info,
 #saved {
   padding: 32px;

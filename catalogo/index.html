@@ -219,7 +219,7 @@
                 <span><span data-direccion></span><small data-ciudad></small></span>
               </address>
               <div class="postal-acciones">
-                <a class="postal-mapa" href="#mapa">Ver en el mapa <span aria-hidden="true">↓</span></a>
+                <a class="postal-mapa" href="#mapa">Ver en el mapa <svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg></a>
                 <a
                   class="postal-red"
                   data-canal="facebook"
@@ -229,7 +229,7 @@
                 >
                   <svg class="red-icono" aria-hidden="true"><use href="#red-facebook" /></svg>
                   <span><span class="red-invitacion">Síguenos en </span>Facebook</span>
-                  <span class="red-salida" aria-hidden="true">↗</span>
+                  <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
                 </a>
                 <a class="postal-telefono" data-canal="phone" hidden>
                   <svg class="icon" aria-hidden="true"><use href="#telefono" /></svg>
@@ -244,9 +244,9 @@
               lojanos.
             </p>
             <div class="postal-enlaces">
-              <a href="#contacto">Contáctanos <span aria-hidden="true">↓</span></a>
+              <a href="#contacto">Contáctanos <svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg></a>
               <a data-canal="sourceUrl" hidden target="_blank" rel="noopener"
-                >Visit Ibarra <span aria-hidden="true">↗</span></a
+                >Visit Ibarra <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg></a
               >
             </div>
           </div>
@@ -258,7 +258,7 @@
               <p data-direccion></p>
             </div>
             <a data-canal="directionsUrl" hidden target="_blank" rel="noopener" class="mapa-ruta">
-              Abrir Google Maps <span aria-hidden="true">↗</span>
+              Abrir Google Maps <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
             </a>
           </div>
           <figure class="croquis">
@@ -393,16 +393,16 @@
           <a data-canal="facebook" hidden target="_blank" rel="noopener noreferrer">
             <svg class="red-icono" aria-hidden="true"><use href="#red-facebook" /></svg>
             <span>Facebook <small data-perfil></small></span>
-            <span class="red-salida" aria-hidden="true">↗</span>
+            <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
           </a>
           <a data-canal="instagram" hidden target="_blank" rel="noopener"
-            >Instagram <span aria-hidden="true">↗</span></a
+            >Instagram <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg></a
           >
           <span id="nela-pie-slot"></span>
         </div>
         <div class="pie-navegacion">
-          <a href="/visitanos#mapa">Ubicación del local <span aria-hidden="true">↗</span></a>
-          <a href="#top">Volver arriba <span aria-hidden="true">↑</span></a>
+          <a href="/visitanos#mapa">Ubicación del local <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg></a>
+          <a href="#top">Volver arriba <svg class="icon up" aria-hidden="true"><use href="#arrow" /></svg></a>
         </div>
       </div>
     </footer>
@@ -433,6 +433,10 @@
         <div class="detail-price">
           <span class="detail-base"></span>
           <strong class="detail-total"></strong>
+        </div>
+        <div class="detail-options" hidden>
+          <span></span>
+          <a><span></span><svg class="icon" aria-hidden="true"><use href="#arrow" /></svg></a>
         </div>
         <button class="pill primary save">
           <svg aria-hidden="true" class="icon"><use href="#sumar-bolsa" /></svg><span></span>

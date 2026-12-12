@@ -100,6 +100,7 @@
 /* Los marcos y el pie se mueven como una sola foto, también al cambiar de producto. */
 .lugar-album {
   grid-area: fotos;
+  container-type: inline-size;
   justify-self: center;
   margin: 0;
   position: relative;
@@ -108,6 +109,7 @@
   aspect-ratio: 1.04;
   isolation: isolate;
   rotate: 4deg;
+  --pie-foto: max(15%, 54px);
 }
 .lugar-pila,
 .lugar-pila img {
@@ -121,9 +123,12 @@
   cursor: pointer;
   user-select: none;
 }
+.lugar-pila:active {
+  transform: none;
+}
 .lugar-pila img {
   background: var(--nata);
-  padding: 3.4% 3.4% max(15%, 48px);
+  padding: 3.4% 3.4% var(--pie-foto);
   box-shadow:
     1px 6px 13px #3e0c1230,
     4px 18px 38px #3e0c1226;
@@ -170,41 +175,70 @@
 }
 .lugar-album figcaption {
   position: absolute;
-  inset: auto 3.4% 0;
-  height: max(15.6%, 48px);
+  inset: auto 3.4% 0 auto;
+  height: var(--pie-foto);
   display: flex;
   align-items: center;
   color: var(--cacao);
 }
-.lugar-album a,
-.lugar-album button {
+.lugar-cta,
+.lugar-album figcaption button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(16px, 1.65vw, 27px);
+}
+.lugar-album figcaption button {
+  flex: none;
   min-height: 44px;
   min-width: 44px;
-}
-.lugar-album a {
-  margin-right: auto;
-  gap: 0.32em;
-  letter-spacing: -0.03em;
-}
-.lugar-album a svg {
-  flex: none;
-  width: 0.85em;
-  rotate: -45deg;
-}
-.lugar-album a:not([href]) svg {
-  display: none;
-}
-.lugar-album button {
   border-radius: 50%;
 }
-.lugar-album :is(a, button):hover {
+.lugar-plato {
+  position: absolute;
+  inset: auto calc(3.4% + 88px) 0 4.4%;
+  height: var(--pie-foto);
+  display: grid;
+  align-content: center;
+  color: var(--cacao);
+  text-align: left;
+  font-size: clamp(14px, 6.25cqi, 24px);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.lugar-plato strong,
+.lugar-plato small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lugar-plato small {
+  color: var(--cereza);
+  font-size: max(14px, 0.74em);
+  font-variant-numeric: tabular-nums;
+}
+.lugar-cta {
+  position: absolute;
+  bottom: calc(var(--pie-foto) + 5%);
+  right: 8%;
+  gap: 0.32em;
+  font-size: clamp(14px, 1.25vw, 20px);
+  color: var(--cacao);
+  background: var(--nata);
+  padding: 0.4em 0.8em;
+  border-radius: 2em;
+  box-shadow: 0 2px 9px #3e0c1245;
+}
+.lugar-cta svg {
+  width: 1em;
+}
+.lugar-pila:is(:hover, :focus-visible) .lugar-cta {
+  background: var(--amarillo);
+}
+.lugar-album figcaption button:hover {
   color: var(--cereza);
 }
-.lugar-album button:first-of-type svg {
+.lugar-album figcaption button:first-of-type svg {
   rotate: 180deg;
 }
 .lugar-album :focus-visible {
@@ -281,7 +315,7 @@
   }
 }
 
-@media (max-width: 1040px) and (orientation: portrait), (max-width: 639px) {
+@media (max-width: 1040px) and (orientation: portrait), (max-width: 559px) {
   .lugar.escena-interior {
     grid-template-areas: "titulo" "fotos" "datos";
     grid-template-columns: minmax(0, 1fr);
@@ -305,7 +339,7 @@
   }
   .lugar-album {
     width: min(64vw, 34svh, 445px);
-    min-width: 205px;
+    min-width: 221px;
   }
   .lugar-sello {
     font-size: clamp(12px, 1.65svh, 18px);
@@ -334,10 +368,6 @@
   .lugar-datos .postal-mapa {
     padding-inline: 1.1em;
   }
-  .lugar-album a,
-  .lugar-album button {
-    font-size: clamp(16px, 2.5vw, 22px);
-  }
   .visit .mapa-cabecera h2,
   .visit .archivo-casa h3 {
     font-size: min(11vw, 75px);
@@ -358,14 +388,14 @@
     margin-top: 12px;
   }
 }
-@media (min-width: 640px) and (max-height: 575px) and (orientation: landscape) {
+@media (min-width: 560px) and (max-height: 575px) and (orientation: landscape) {
   .lugar.escena-interior {
     min-height: 100svh;
     padding-block: calc(var(--alto-menu) + 4svh) 9svh;
   }
   .lugar-album {
     width: min(32vw, 59svh);
-    min-width: 204px;
+    min-width: 218px;
   }
   .lugar-titulo strong {
     font-size: min(16vw, 29svh);
@@ -378,5 +408,28 @@
   }
   .lugar-datos .postal-acciones a {
     font-size: 15px;
+  }
+}
+@media (max-width: 375px), (max-width: 700px) and (orientation: landscape) {
+  .lugar-datos .postal-acciones {
+    gap: 8px;
+  }
+  .lugar-datos .postal-mapa {
+    padding-inline: 0.75em;
+  }
+}
+@media (min-width: 560px) and (max-width: 639px) and (orientation: landscape) {
+  .lugar-album {
+    min-width: 210px;
+  }
+  .lugar-cta {
+    padding: 0.35em 0.6em;
+  }
+  .lugar-datos .postal-red .red-salida,
+  .lugar-datos .postal-mapa .down {
+    display: none;
+  }
+  .lugar-datos small {
+    display: none;
   }
 }

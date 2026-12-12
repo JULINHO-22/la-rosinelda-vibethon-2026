@@ -26,7 +26,7 @@ export function iniciarCartel(products, reduced) {
     const flecha = document.createElement("span");
     flecha.className = "cartel-flecha";
     flecha.setAttribute("aria-hidden", "true");
-    flecha.textContent = "↗";
+    flecha.innerHTML = '<svg class="icon red-salida"><use href="#arrow"/></svg>';
     enlace.append(nombre, flecha);
     enlaces.append(enlace);
   }

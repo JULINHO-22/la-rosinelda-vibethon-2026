@@ -156,6 +156,22 @@
 .postal-enlaces {
   flex-wrap: wrap;
 }
+.postal-mapa svg.down {
+  rotate: 90deg;
+}
+.red-salida {
+  rotate: -45deg;
+}
+.icon.red-salida,
+.postal-acciones .icon.down,
+.postal-enlaces .icon.down,
+#contacto .icon.up,
+#contacto .icon.red-salida {
+  width: 1em;
+  height: 1em;
+  color: inherit;
+  flex: none;
+}
 @media (max-width: 1020px) {
   .red-invitacion {
     display: none;

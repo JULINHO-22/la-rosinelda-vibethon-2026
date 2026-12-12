@@ -41,6 +41,85 @@ const flavors = ["Chocolate", "Chicle", "Fresa", "Rompasa", "Vainilla"].map((tit
 const iniciar = (datos = {}) =>
   crearAsesor({ products, contact, promos, flavors, vat: 15, ...datos }, { money, norm });
 
+const ampliada = [
+  ...products,
+  { id: "paletas", title: "Helados de palo", price: 175, category: "Helados", description: "Por unidad." },
+  { id: "desayuno", title: "Desayuno", price: 515, category: "Cafetería", description: "Pan y huevos." },
+];
+
+test("Nela entiende el rechazo de las copas y muestra alternativas distintas entre turnos", () => {
+  for (const frase of [
+    "No quiero las copas",
+    "No me gustan las copas",
+    "Mejor algo que no sea una copa",
+    "Todo menos copas",
+    "Algo sin copas",
+  ]) {
+    const pedir = iniciar({ products: ampliada, pickupEnabled: true });
+    const primera = pedir(frase);
+    const segunda = pedir("Dime qué más opciones");
+    const ids = [...primera.productos, ...segunda.productos].map((x) => x.producto.id);
+    assert.deepEqual(ids, ["frozen", "cafe", "paletas", "desayuno"], frase);
+    assert.equal(pedir("¿Qué más puedo pedir?").productos.length, 0);
+    assert.equal(pedir("¿Hay promociones?").productos.length, 0);
+    assert.equal(pedir("Ahora quiero una copa").productos[0].producto.id, "amor");
+  }
+});
+test("Las exclusiones se aplican a productos, sabores y a las opciones con presupuesto", () => {
+  const pedir = iniciar({ products: ampliada });
+  const idea = pedir("No quiero la Copa Amor, prefiero otra copa");
+  assert.deepEqual(idea.productos.map((x) => x.producto.id), ["mix"]);
+  const ideas = pedir("No quiero copas ni chocolate, hasta $4");
+  assert.deepEqual(ideas.productos.map((x) => x.producto.id), ["paletas"]);
+  assert.equal(pedir("Otra opción").productos.length, 0);
+  pedir("Todas las opciones");
+  assert.equal(pedir("Quiero algo con chocolate").productos[0].producto.id, "amor");
+  assert.equal(pedir("Algo sin leche").productos.length, 0);
+  assert.equal(pedir("No quiero copas").productos[0].producto.id, "frozen");
+  assert.equal(pedir("Dime qué más opciones").productos[0].producto.id, "cafe");
+  assert.equal(pedir("No quiero las copas me gustan las paletas").productos[0].producto.id, "paletas");
+});
+test("Los precios del cono, vasito y salsa se consultan en los datos del creador", () => {
+  const scoopPrices = { cono: 185, sabor: 130, chocolate: 25 };
+  const pedir = crearAsesor(
+    { products, contact, promos, flavors, scoopPrices },
+    { money, norm, hayTaller: () => true },
+  );
+  assert.match(pedir("¿Cuánto cuesta el cono?").texto, /\$1,85.*\$1,30.*\$0,25.*IVA incluido/);
+  assert.doesNotMatch(iniciar()("¿Cuánto cuesta el cono?").texto, /\$/);
+});
+test("Nela distingue sabores de paletas y del creador, sin inventar disponibilidad", () => {
+  const pedir = crearAsesor({ products: ampliada, contact, promos, flavors }, { money, norm, hayTaller: () => true });
+  assert.equal(pedir("¿Qué precio tiene la paleta?").productos[0].importe, "$1,75");
+  for (const q of ["¿Qué sabores hay?", "¿Hay paletas de fresa?", "¿Qué sabores de helados de palo hay?"]) {
+    const r = pedir(q);
+    assert.match(r.texto, /no especifica los sabores/);
+    assert.doesNotMatch(r.texto, /Fresa|Chicle|Rompasa/i);
+    assert.equal(r.productos[0].producto.id, "paletas");
+  }
+  assert.match(pedir("¿Qué sabores tienen para el cono?").texto, /Fresa/);
+  assert.equal(pedir("Quiero un vasito").productos.length, 0);
+  assert.equal(iniciar()("Paletas").productos.length, 0);
+});
+test("El desayuno usa la ficha y el precio actual de la carta, con acceso a la categoría", () => {
+  const pedir = iniciar({ products: ampliada });
+  for (const q of ["Desayunos", "¿Qué hay para desayunar?", "Precio del desayuno"]) {
+    const r = pedir(q);
+    assert.match(r.texto, /Pan y huevos.*\$5,15.*IVA incluido/);
+    assert.equal(r.productos[0].producto.id, "desayuno");
+    assert.equal(r.enlaces[0][1], "/catalogo?categoria=Cafeter%C3%ADa");
+  }
+  assert.equal(pedir("Otras opciones de cafetería").productos[0].producto.id, "cafe");
+  assert.equal(pedir("¿Hay promoción de desayuno?").productos.length, 0);
+  assert.equal(iniciar()("Desayunos").productos.length, 0);
+});
+test("La consulta de estado responde con instrucciones sin inventar un estado del pedido", () => {
+  const pedir = iniciar({ pickupEnabled: true });
+  const r = pedir("¿Qué hace actualizar estado?");
+  assert.match(r.texto, /«Mis pedidos».*«Consultar estado».*Solo el equipo/);
+  assert.equal(r.enlaces[0][1], "#favoritos");
+});
+
 test("El asesor respeta el presupuesto final y recuerda el sabor al pedir otra opción", () => {
   const pedir = iniciar();
   const idea = pedir("Algo de chocolate por menos de $4");

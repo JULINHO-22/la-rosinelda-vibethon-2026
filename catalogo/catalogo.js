@@ -57,6 +57,10 @@ try {
 if (data) {
   const { products, promos, media } = data;
   const src = (name) => asset(media, name);
+  // El segundo archivo original de las paletas repite el mismo encuadre con otra compresión.
+  const paletas = products.find((p) => p.id === "paletas");
+  if (paletas?.image === "paletas.webp" && paletas.photos)
+    paletas.photos = paletas.photos.filter((foto) => foto !== "paletas-dos.webp");
   $(".logo img").src = src("rosinelda_logo_Color.svg");
   $("#loading").hidden = true;
   page.hidden = false;
@@ -163,6 +167,26 @@ if (data) {
   });
   window.addEventListener("pagehide", stopFilm);
 
+  function showOptions(product) {
+    const box = $(".detail-options", detail);
+    const note = $("span", box);
+    const link = $("a", box);
+    const isPop = product.id === "paletas";
+    const hasMore = products.some((p) => p.id !== product.id && p.category === product.category);
+    note.hidden = !isPop;
+    note.textContent = isPop
+      ? "Elige la cantidad en Mi pedido. Consulta los sabores de paletas disponibles en el local."
+      : "";
+    link.hidden = isPop ? !$("#taller") : !hasMore;
+    $("span", link).textContent = isPop
+      ? "Elegir sabores de cono o vasito"
+      : "Ver más de " + product.category;
+    link.href = isPop
+      ? "/catalogo#crear-helado"
+      : "/catalogo?" + new URLSearchParams({ categoria: product.category });
+    box.hidden = note.hidden && link.hidden;
+  }
+
   function openProduct(product, index = 0) {
     stopFilm();
     const photo = $(".detail-photo", detail);
@@ -211,6 +235,7 @@ if (data) {
     }
     $("h2", detail).textContent = product.title;
     $("p", detail).textContent = product.description;
+    showOptions(product);
     const button = $(".save", detail);
     button.dataset.id = product.id;
     button.onclick = () => toggle(product);
@@ -457,15 +482,22 @@ if (data) {
     }
     reduced.addEventListener("change", syncHeaderMotion);
     navigator.connection?.addEventListener("change", syncHeaderMotion);
+    // Los carteles del local usan otros nombres para estos dos productos.
+    const aliases = new Map([
+      ["paletas", "paletas heladitos de palo helado de palo"],
+      ["desayuno", "desayunos"],
+    ]);
+    const searchable = products.map((p) =>
+      norm([p.title, p.description, p.category, aliases.get(p.id)].join(" ")),
+    );
     const filter = () => {
       previews.detener();
       updateCategoryGallery();
       let count = 0;
+      const query = norm(input.value);
       all(".products li").forEach((item, i) => {
         const p = products[i];
-        item.hidden =
-          (current !== "Todos" && p.category !== current) ||
-          !norm(p.title + " " + p.description).includes(norm(input.value));
+        item.hidden = (current !== "Todos" && p.category !== current) || !searchable[i].includes(query);
         count += Number(!item.hidden);
         if (item.hidden && activeFilm && item.contains(activeFilm.slot)) stopFilm();
       });
