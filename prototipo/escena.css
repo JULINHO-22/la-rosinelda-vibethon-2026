@@ -533,7 +533,8 @@ body[data-view="home"] {
     height: min(54%, 67vw);
   }
   .rotulo h1 {
-    font-size: 23vw;
+    /* Reservar espacio para la escala animada también con Open Sans. */
+    font-size: 20.5vw;
   }
   .rotulo {
     top: 19%;
@@ -555,7 +556,6 @@ body[data-view="home"] {
     margin-bottom: 1.2em;
   }
   .rotulo h1 {
-    font-size: 23vw;
     letter-spacing: -0.05em;
   }
   .copa {
