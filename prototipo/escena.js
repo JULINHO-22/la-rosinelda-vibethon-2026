@@ -18,7 +18,7 @@ function crearSeleccion(productos, src) {
   $(".seleccion").hidden = !contenedor.childElementCount;
 }
 
-function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
+function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
   const escena = $(".escenario");
   const vitrina = $(".vitrina");
   const titulo = $("h1", vitrina);
@@ -29,8 +29,6 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
   const elementos = [];
   const botones = [];
   let actual = 0;
-  let gesto;
-  let bloquearClick = false;
   let distancia;
 
   function medir() {
@@ -77,7 +75,6 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
       });
       alElegir(product, avance);
     }
-    gsap.to(titulo, { x: 0, duration: mover ? 0.28 : 0, ease: "power3.out", overwrite: "auto" });
     gsap.to(estado, { posicion, duration: mover ? 0.4 : 0, ease: "power3.out", onUpdate: dibujar });
     if (cambio && mover) {
       gsap.fromTo(
@@ -111,9 +108,8 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
       foto.src = src(producto.image);
     };
     foto.src = src("recorte-" + producto.id + ".webp");
-    el.onclick = (event) => {
-      if (event.detail && bloquearClick) return;
-      if (indice(actual) === i) $(".acercar").click();
+    el.onclick = (e) => {
+      if (indice(actual) === i) abrir(e);
       else boton.click();
     };
     elementos.push(el);
@@ -123,11 +119,9 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
   for (const b of all(".retroceder", escena)) b.onclick = () => elegir(actual - 1);
   for (const b of all(".avanzar", escena)) b.onclick = () => elegir(actual + 1);
   const detalle = $(".primer-plano", escena);
-  const desplazar = gsap.quickSetter(titulo, "x", "px");
-  const plano = $(".encuadre", detalle);
   document.addEventListener("keydown", (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey || $("dialog[open]")) return;
-    if (e.key === "Escape" && gesto) return cancelar();
+    if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || $("dialog[open]")) return;
+    if (escena.classList.contains("arrastrando")) return;
     if (e.key === "Escape" && !detalle.inert) return $(".regresar").click();
     if (e.target !== document.body && !escena.contains(e.target)) return;
     if (total < 2 || window.scrollY > escena.offsetHeight / 2) return;
@@ -137,40 +131,54 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
     }
   });
 
-  // El navegador conserva el desplazamiento vertical y el zoom. Solo capturamos
-  // el puntero si la primera intención es claramente horizontal.
+  new ResizeObserver(medir).observe(vitrina);
+  medir();
+  elegir(0, false);
+}
+
+// La distancia recorrida controla la cámara. Solo una intención horizontal
+// clara captura el puntero. El scroll vertical y el gesto de pinza son nativos.
+function activarGesto(escena, empezar, avanzar, terminar) {
+  let gesto;
+  let bloquearClick = false;
   let frame = 0;
-  function arrastrar() {
+  let temporizador;
+  let ultimaRueda = -Infinity;
+  let ruedaResuelta = false;
+
+  function dibujar() {
     frame = 0;
-    if (!gesto?.horizontal || !permiteMovimiento()) return;
-    const desplazamiento = gesto.fraccion * distancia;
-    if (gesto.detalle) {
-      plano.style.transform = "translate3d(" + desplazamiento * 0.26 + "px,0,0)";
-      return;
-    }
-    estado.posicion = actual - gesto.fraccion;
-    desplazar(desplazamiento * 0.45);
-    dibujar();
+    if (gesto?.horizontal) avanzar(Math.min(1, Math.abs(gesto.dx) / gesto.recorrido));
   }
-  function finalizar(paso) {
-    if (!gesto) return;
+  function mover(dx) {
+    if (!gesto.horizontal) {
+      gesto.horizontal = true;
+      gesto.recorrido = Math.min(360, escena.clientWidth * 0.43);
+      escena.classList.add("arrastrando");
+      empezar();
+    }
+    gesto.dx = dx;
+    if (!frame) frame = requestAnimationFrame(dibujar);
+  }
+  function finalizar(cancelado = false) {
     const anterior = gesto;
     gesto = null;
+    clearTimeout(temporizador);
     cancelAnimationFrame(frame);
     frame = 0;
-    if (!anterior.horizontal) return;
+    if (!anterior?.horizontal) return;
     escena.classList.remove("arrastrando");
-    plano.style.transform = "";
-    elegir(actual + paso);
+    const umbral = Math.min(anterior.rueda ? 48 : 84, anterior.recorrido * 0.32);
+    terminar(!cancelado && Math.abs(anterior.dx) >= umbral);
   }
-  function cancelar() {
-    finalizar(0);
-  }
+  const cancelar = () => finalizar(true);
   escena.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || e.button !== 0 || total < 2) return;
+    if (!e.isPrimary) return cancelar();
+    if (e.button !== 0) return;
+    if (gesto) cancelar();
     bloquearClick = false;
-    if (e.target.closest("a,button:not(.copa)")) return;
-    gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, detalle: !detalle.inert };
+    if (e.target.closest("a,button:not(.copa,.acercar)")) return;
+    gesto = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   escena.addEventListener("pointermove", (e) => {
     if (gesto?.id !== e.pointerId) return;
@@ -180,49 +188,65 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
       if (Math.abs(dx) < Math.abs(dy) * 1.3) return cancelar();
       escena.setPointerCapture(e.pointerId);
-      escena.classList.add("arrastrando");
-      gsap.killTweensOf(estado);
-      gsap.killTweensOf(titulo, "x");
-      gesto.horizontal = bloquearClick = true;
+      bloquearClick = true;
     }
-    gesto.fraccion = gsap.utils.clamp(-1, 1, dx / distancia);
-    if (!frame) frame = requestAnimationFrame(arrastrar);
+    mover(dx);
   });
   escena.addEventListener("pointerup", (e) => {
     if (gesto?.id !== e.pointerId) return;
-    const dx = e.clientX - gesto.x;
-    finalizar(Math.abs(dx) >= Math.min(70, distancia * 0.22) ? -Math.sign(dx) : 0);
+    gesto.dx = e.clientX - gesto.x;
+    finalizar();
   });
+  escena.addEventListener("click", (e) => {
+    if (bloquearClick && e.detail) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   for (const evento of ["pointercancel", "lostpointercapture"]) {
     escena.addEventListener(evento, (e) => {
-      if (e.pointerId === gesto?.id && (evento === "pointercancel" || e.target === escena)) cancelar();
+      if (gesto?.id === e.pointerId && (evento === "pointercancel" || e.target === escena)) cancelar();
     });
   }
-  window.addEventListener("pointerup", cancelar);
+  window.addEventListener("pointerup", (e) => {
+    if (gesto?.id === e.pointerId) cancelar();
+  });
   window.addEventListener("blur", cancelar);
-  // Una elección por gesto de trackpad, incluida la inercia del sistema.
-  let ultimo = -Infinity, suma = 0, decidido = false;
-  escena.addEventListener("wheel", (e) => {
-    if (total < 2 || e.ctrlKey || e.metaKey || gesto) return;
-    if (e.timeStamp - ultimo > 180) {
-      suma = 0;
-      decidido = false;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && gesto?.horizontal) {
+      e.preventDefault();
+      cancelar();
     }
-    ultimo = e.timeStamp;
-    if (decidido) return;
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) {
-      if (Math.abs(e.deltaY) > 3) decidido = true;
+  }, true);
+
+  // Una ráfaga del panel táctil incluye inercia. Confirmar una sola vez al
+  // soltar, o antes si se ha recorrido el ancho de la transición.
+  escena.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || e.metaKey || (gesto && !gesto.rueda)) return;
+    if (e.timeStamp - ultimaRueda > 190) ruedaResuelta = false;
+    ultimaRueda = e.timeStamp;
+    if (ruedaResuelta) return;
+    if (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) {
+      if (Math.abs(e.deltaY) > 3) {
+        if (gesto?.rueda) cancelar();
+        ruedaResuelta = true;
+      }
       return;
     }
-    suma += e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? distancia : 1);
-    if (Math.abs(suma) >= 38) {
-      decidido = true;
-      elegir(actual + Math.sign(suma));
-    }
+    const delta = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+    if (!delta) return;
+    gesto ??= { rueda: true, dx: 0 };
+    const dx = gesto.dx + delta * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 360 : 1);
+    gesto.dx = dx;
+    if (gesto.horizontal || Math.abs(dx) > 6) mover(dx);
+    clearTimeout(temporizador);
+    const confirmar = () => {
+      ruedaResuelta = true;
+      finalizar();
+    };
+    if (Math.abs(dx) >= gesto.recorrido) confirmar();
+    else temporizador = setTimeout(confirmar, 110);
   }, { passive: true });
-  new ResizeObserver(medir).observe(vitrina);
-  medir();
-  elegir(0, false);
 }
 
 export function iniciarPortada(productos, src) {
@@ -280,41 +304,101 @@ export function iniciarPortada(productos, src) {
   }
   // El primer plano se prepara solo al pedirlo. Deslizar la carta o cambiar
   // de copa en la vitrina no descarga ni decodifica ninguna película.
-  function mostrarProducto() {
-    soltarVideo();
+  let ficha;
+  function prepararFicha() {
+    if (ficha === producto) return;
+    ficha = producto;
     $("h2", cerca).textContent = producto.title;
     $("p", cerca).textContent = producto.description;
     $(".descubrir", cerca).href = "/catalogo?" + new URLSearchParams({ producto: producto.id });
     $("source", cerca).srcset = src("escena-" + producto.id + "-movil.webp");
     $("picture img", cerca).src = src("escena-" + producto.id + ".webp");
     verVideo.hidden = !producto.clip;
-    actualizarMovimiento();
   }
   function seleccionar(p, paso) {
     producto = p;
     if (cerca.inert) return;
-    mostrarProducto();
+    soltarVideo();
+    prepararFicha();
+    actualizarMovimiento();
     if (puedeAnimar()) {
       gsap.fromTo(".texto-copa h2, .texto-copa p", { x: Math.sign(paso) * 36, opacity: 0.55 },
         { x: 0, opacity: 1, duration: 0.28, ease: "power2.out", overwrite: true });
     }
   }
-  function verPlano(detalle) {
-    vitrina.inert = detalle;
-    cerca.inert = !detalle;
-    pausa.hidden = detalle;
-    acercar.setAttribute("aria-expanded", String(detalle));
-    cerca.classList.toggle("en-detalle", detalle);
-    reproducir = detalle && puedeAnimar() && !navigator.connection?.saveData;
-    if (detalle) mostrarProducto();
-    else {
-      soltarVideo();
+  // Esta línea de tiempo nunca se vincula al desplazamiento de la página.
+  // El recorte se acerca primero. El cartel y la película comparten encuadre.
+  const camara = gsap.timeline({
+    paused: true,
+    defaults: { ease: "none" },
+    onUpdate() {
+      // El fundido termina aunque se detenga el gesto entre los dos encuadres.
+      const progreso = this.progress();
+      if (progreso > 0.61 || progreso < 0.55)
+        cerca.classList.toggle("en-foco", progreso > 0.61);
+    },
+  })
+    .to(".copas", { scale: 1.94, rotation: 3, duration: 0.8 }, 0)
+    .to(".frutas", { scale: 1.56, yPercent: -18, opacity: 0, duration: 0.55 }, 0)
+    .to(".rotulo h1", { yPercent: -44, scale: 1.1, duration: 0.5 }, 0)
+    .to(".rotulo", { opacity: 0, duration: 0.38 }, 0)
+    .to([".mandos", ".pasos", pausa], { opacity: 0, duration: 0.28 }, 0)
+    .fromTo(".encuadre", { scale: 1.12 }, { scale: 1, duration: 0.65 }, 0.35)
+    .fromTo(".texto-copa", { opacity: 0 }, { opacity: 1, duration: 0.28 }, 0.65)
+    .fromTo(".barra-detalle", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 0.82);
+  let origen;
+  let base;
+  let animacion;
+  const detalleAbierto = () => vitrina.inert;
+  function verPlano(detalle, enfocar = false) {
+    animacion?.kill();
+    escena.classList.remove("en-video");
+    if (detalle !== detalleAbierto()) {
+      if (detalle) {
+        origen = vitrina.contains(document.activeElement) ? document.activeElement : acercar;
+        prepararFicha();
+      }
+      vitrina.inert = detalle;
+      cerca.inert = !detalle;
+      pausa.hidden = detalle;
+      acercar.setAttribute("aria-expanded", String(detalle));
+      cerca.classList.toggle("en-detalle", detalle);
+      reproducir = detalle && puedeAnimar() && !navigator.connection?.saveData;
       actualizarMovimiento();
     }
-    (detalle ? $("h2", cerca) : acercar).focus({ preventScroll: true });
+    const destino = detalle ? 1 : 0;
+    const recorrido = Math.abs(destino - camara.progress());
+    const acabar = () => {
+      if (!detalle) soltarVideo();
+      escena.classList.toggle("en-video", detalle);
+      if (enfocar) (detalle ? $("h2", cerca) : origen || acercar).focus({ preventScroll: true });
+    };
+    if (!puedeAnimar() || recorrido < 0.001) {
+      camara.progress(destino, false);
+      acabar();
+      return;
+    }
+    animacion = gsap.to(camara, {
+      progress: destino,
+      duration: (detalle ? 0.68 : 0.52) * Math.sqrt(recorrido),
+      ease: recorrido > 0.95 ? "power1.inOut" : "power2.out",
+      onComplete: acabar,
+    });
   }
-  acercar.onclick = () => verPlano(true);
-  $(".regresar").onclick = () => verPlano(false);
+  activarGesto(escena,
+    () => {
+      animacion?.kill();
+      base = camara.progress();
+      escena.classList.remove("en-video");
+      if (!detalleAbierto()) prepararFicha();
+    },
+    (avance) => {
+      if (puedeAnimar()) camara.progress(base + ((detalleAbierto() ? 0 : 1) - base) * avance);
+    },
+    (confirmado) => verPlano(confirmado ? !detalleAbierto() : detalleAbierto()),
+  );
+  acercar.onclick = (e) => verPlano(true, e.detail === 0);
+  $(".regresar").onclick = (e) => verPlano(false, e.detail === 0);
   verVideo.onclick = () => {
     reproducir = video.paused;
     actualizarMovimiento();
@@ -325,7 +409,7 @@ export function iniciarPortada(productos, src) {
     $("path", pausa).setAttribute("d", pausado ? "M5 3v14l12-7Z" : "M4 3h4v14H4zm8 0h4v14h-4z");
     actualizarMovimiento();
   };
-  crearCarrusel(disponibles, src, seleccionar, puedeAnimar);
+  crearCarrusel(disponibles, src, seleccionar, puedeAnimar, acercar.onclick);
   for (const img of all("[data-fruta]")) img.src = src("escena-fruta-" + img.dataset.fruta + ".webp");
   // Una franja cubierta por la cabecera fija no justifica decodificar el vídeo.
   const umbralVisible = 0.1;
