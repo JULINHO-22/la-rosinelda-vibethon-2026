@@ -115,6 +115,8 @@ for (const dispositivo of dispositivos) {
     await page.locator("#who").waitFor();
     assert.equal(await page.locator("#who").textContent(), "Cajero");
     assert.equal(await page.locator("#tabs .selected").innerText(), "Caja");
+    assert.equal(await page.locator('#tabs [data-id="Catálogo"]').isVisible(), false);
+    await page.locator("#tabs summary").click();
     await page.locator('#tabs [data-id="Catálogo"]').click();
     await page.getByText(/Solo consulta/).first().waitFor();
     assert.equal(await page.locator('[data-action="product"],input[type=file]').count(), 0);
@@ -155,7 +157,7 @@ for (const dispositivo of dispositivos) {
     const form = page.locator("#inside form");
     assert.equal(await form.locator('input[type=file]').count(), 2);
     await form.locator("[name=title]").fill("Copa de prueba");
-    await form.locator("[name=category]").fill("Copas");
+    await form.locator("[name=category]").selectOption("Copas");
     await form.locator("[name=description]").fill("Prueba aislada de la galería");
     await form.locator("[name=price]").fill("2.00");
     await form.locator("[name=qty-helado]").fill("1");
@@ -188,6 +190,83 @@ for (const dispositivo of dispositivos) {
     assert.equal(edited.image, item.image);
   });
 }
+
+for (const dispositivo of dispositivos) {
+  test(dispositivo.nombre + " · Cafetería filtra, propone la sección y permite retirar y recuperar un producto", async (t) => {
+    const page = await abrir(t, dispositivo);
+    await page.goto("/gestion");
+    await page.fill("#signin [name=username]", "admin");
+    await page.fill("#signin [name=password]", process.env.ROSINELDA_ADMIN_PASSWORD);
+    await page.click("#signin [type=submit]");
+    await page.locator("#who").waitFor();
+    const cafe = page.locator('[data-action="section"][data-id="Cafetería"]');
+    assert.equal(await cafe.count(), 1);
+    await cafe.click();
+    const list = page.locator("#product-results");
+    assert.equal(await list.locator('[data-id="copa-amor"]').count(), 0);
+    assert.ok(await list.locator("tbody tr").count() > 1);
+    await page.getByRole("button", { name: "Nuevo producto" }).click();
+    assert.equal(await page.locator("#inside select[name=category]").inputValue(), "Cafetería");
+    await page.locator(".closeSheet").click();
+    await page.fill("#catalog-search", "desayuno");
+    assert.equal(await list.locator("tbody tr").count(), 1);
+    const products = async () => (await (await page.request.get("/api/tienda?op=catalog")).json()).products;
+    const before = await cuentas();
+    for (const [label, active] of [["Retirar", false], ["Reactivar", true]]) {
+      await list.getByRole("button", { name: label, exact: true }).click();
+      await page.locator("#inside button[type=submit]").click();
+      await page.locator("#sheet").waitFor({ state: "hidden" });
+      assert.equal((await products()).some((p) => p.id === "desayuno"), active);
+      await page.locator("#catalog-status").selectOption(active ? "active" : "inactive");
+      await list.locator('[data-action=product][data-id=desayuno]').waitFor();
+    }
+    assert.deepEqual(await cuentas(), before);
+  });
+}
+
+test("Caja cobra e imprime una factura y solo administración puede anularla", async (t) => {
+  const page = await abrir(t, dispositivos[1]);
+  await page.goto("/gestion");
+  async function login(username, password) {
+    await page.fill("#signin [name=username]", username);
+    await page.fill("#signin [name=password]", password);
+    await page.click("#signin [type=submit]");
+    await page.locator("#who").waitFor();
+  }
+  await login("caja", process.env.ROSINELDA_CASHIER_PASSWORD);
+  const before = await cuentas();
+  await page.click('#categories [data-id="Cafetería"]');
+  await page.locator('.tiles [data-id=desayuno]').waitFor();
+  await page.click('#categories [data-id="Conos"]');
+  await page.click('.tiles [data-id=cono]');
+  await page.click('[data-action=charge]');
+  await page.selectOption("#inside [name=method]", "Tarjeta");
+  await page.selectOption("#inside [name=card]", "prueba-no");
+  await page.click("#inside [type=submit]");
+  await page.locator("#sheet .error").filter({ hasText: "Pago rechazado" }).waitFor();
+  assert.deepEqual(await cuentas(), { ...before, rechazos: 1 });
+  await page.selectOption("#inside [name=card]", "prueba-ok");
+  await page.click("#inside [type=submit]");
+  await page.getByText("Factura N.º 000001").waitFor();
+  assert.match(await page.locator("#inside").innerText(), /RUC ficticio del emisor/);
+  assert.equal(await page.locator('[data-action=void]').count(), 0);
+  assert.equal((await cuentas()).conos, before.conos - 1);
+  await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
+  await page.click("[data-action=print]");
+  assert.equal(await page.getAttribute("body", "data-printed"), "yes");
+  const pdf = await page.pdf({ format: "A4" });
+  assert.ok(pdf.length > 1000);
+  await page.click(".closeSheet");
+  await page.click("#logout");
+  await login("admin", process.env.ROSINELDA_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Facturas", exact: true }).click();
+  await page.click("[data-action=invoice]");
+  await page.click("[data-action=void]");
+  await page.fill("#inside [name=reason]", "Revisión de inventario");
+  await page.click("#inside [type=submit]");
+  await page.locator("#view").getByText("Anulado", { exact: true }).waitFor();
+  assert.deepEqual(await cuentas(), { ...before, ventas: 1, rechazos: 1, facturas: 1 });
+});
 
 async function abrirCreador(page) {
   await page.goto("/catalogo");

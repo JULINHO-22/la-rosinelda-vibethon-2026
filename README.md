@@ -15,7 +15,13 @@ Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. E
 | Administrador | `admin` | `admin1` |
 | Cajero | `caja` | `caja1` |
 
-Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador empieza en **Catálogo**, gestiona productos, precios, promociones, existencias, IVA y anulaciones. También puede vender. El cajero empieza en **Caja**, registra ventas y gestiona retiros. Las demás secciones son de consulta. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
+Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador empieza en **Catálogo**, gestiona productos, precios, promociones, existencias, IVA y anulaciones. También puede vender. El cajero empieza en **Caja**, registra ventas y gestiona retiros. En **Facturas** puede buscar e imprimir. En **Consultas** puede ver catálogo, inventario, promociones y resumen. Las pestañas del mismo navegador comparten sesión. Para comparar los dos perfiles a la vez, usa una ventana normal y otra privada. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
+
+### Gestión por sección
+
+Selecciona **Catálogo → Cafetería → Nuevo producto**. El formulario recuerda la sección. Puedes cambiarla o elegir **Crear sección**. Filtra por nombre y por estado. **Retirar** desactiva el producto en caja y en el sitio público, y conserva las ventas y la receta. Para recuperarlo, selecciona **Inactivos → Reactivar**. En el punto de venta, los botones de sección muestran solo productos activos.
+
+En **Facturas**, consulta el número secuencial, el pago, los importes y el consumo de inventario. Solo administración puede anular con motivo y devolver las cantidades originales. Las bases del VibeThon (páginas 2 a 4) exigen persistencia en Turso, pago simulado y comprobantes internos con datos ficticios, sin conexión al SRI.
 
 ### Fotos y videos de productos
 
@@ -86,7 +92,7 @@ Ese extra se cuenta una vez por bola elegida, incluida la primera del cono. El s
 - En **Caja**, añadir una copa y abrir **Sabores** para registrar las bolas elegidas. Los helados personalizados de la web registran automáticamente sus sabores. El gráfico de **Resumen** cuenta las bolas identificadas en ventas vigentes de hoy. El gráfico horario agrupa el importe de las ventas según la hora de Ibarra.
 - **Helado del día** destaca el sabor activo más vendido hoy o, si aún no hay datos suficientes, el de los últimos siete días. Sin sabores identificados, usa un helado o una copa con ventas y existencias. Si ninguno cumple, el destacado se oculta. El sitio público no muestra cifras de caja.
 - **Inventario** propone compras solo al llegar al mínimo. La cantidad sugerida repone hasta el mínimo más una reserva equivalente al mayor entre una unidad, el mínimo y dos días del consumo semanal promedio. Administración revisa y confirma la entrada.
-- **Comprobantes** incluye un QR imprimible generado en el servidor con `qrcode-generator`. Contiene un resumen de prueba con número, fecha, IVA, total y estado de emisión. No contiene datos del cliente ni códigos de tarjeta o retiro. Para conocer el estado actualizado de un documento impreso, consultarlo en Gestión.
+- **Facturas** incluye un QR imprimible generado en el servidor con `qrcode-generator`. Contiene un resumen de prueba con número, fecha, IVA, total y estado de emisión. No contiene datos del cliente ni códigos de tarjeta o retiro. Para conocer el estado actualizado de un documento impreso, consultarlo en Gestión.
 
 ## Recorrido reproducible para la demo
 
@@ -98,7 +104,7 @@ Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el 
 4. Consultar **Resumen** e **Inventario**. La venta consume seis bolas de helado, 240 g de fruta y 50 g de frutilla. Como administrador, anular el comprobante con un motivo y comprobar la restitución de los mismos insumos.
 5. Como administrador, editar el precio de un producto o el contenido de una promoción. Abrir la página pública correspondiente y comprobar el nuevo valor. Los datos de caja y del escaparate proceden de las mismas tablas.
 
-El panel de gestión muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido antiguo de producción, cuando todavía se añadía el IVA al subtotal. Conserva sus importes originales. Puede consultarse por número en Gestión → Comprobantes. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
+El panel de gestión muestra un resumen por medio de pago y un gráfico de unidades por producto, con los valores exactos al lado de cada barra. El comprobante **000001** corresponde al recorrido antiguo de producción, cuando todavía se añadía el IVA al subtotal. Conserva sus importes originales. Si falta el RUC de prueba en un comprobante antiguo, se muestra el único emisor registrado en la base, sin modificar la venta. Puede consultarse por número en Gestión → Facturas. Allí se ve el consumo de los tres insumos. Las ventas posteriores generan su propio comprobante. Los importes, recetas, promociones, cantidades disponibles, pagos y comprobantes son de demostración. Usar datos ficticios. El sitio de visita enlaza la ficha pública de la heladería. [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148)
 
 ## Tecnología y datos
 

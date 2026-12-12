@@ -76,7 +76,7 @@ test("Turso y API de tienda", async (t) => {
   });
   await t.test("solo administrador edita precios, inventario e IVA", async () => {
     await api("panel", null, "", 401);
-    for (const op of ["product", "stock", "vat", "promo", "void"]) await api(op, {}, caja, 403);
+    for (const op of ["product", "productState", "stock", "vat", "promo", "void"]) await api(op, {}, caja, 403);
     assert.equal((await api("catalog")).products.length, 21);
     assert.equal((await panel()).products.length, 24);
   });
@@ -187,6 +187,7 @@ test("Turso y API de tienda", async (t) => {
     assert.equal(bill.customer, "Consumidor final");
     assert.equal(bill.issuerRuc, "DEMO-0000000000001");
     assert.equal(bill.customerDocument, null);
+    await useDb((db) => db.run("DELETE FROM invoice_demo WHERE sale=?", bill.sale), true);
     assert.equal(bill.subtotal, 900);
     assert.equal(bill.discount, 25);
     assert.equal(bill.taxIncluded, true);
@@ -244,6 +245,9 @@ test("Turso y API de tienda", async (t) => {
     const cash = await api("invoice&number=2", null, caja);
     assert.equal(cash.cash - cash.total, 225);
     const receipt = await api("invoice&number=3", null, caja);
+    const legacy = await api("invoice&number=1", null, caja);
+    assert.equal(legacy.issuerRuc, receipt.issuerRuc);
+    assert.equal(legacy.total, 875);
     assert.equal(receipt.reference, "DEMO-999");
     assert.equal(receipt.customerDocument, "Cédula ficticia DEMO-0000000003");
     assert.equal(await stock(), 6);

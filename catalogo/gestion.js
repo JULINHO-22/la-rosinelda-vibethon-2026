@@ -5,6 +5,9 @@ import { tarjetaSellos } from "./club.js";
 import { mediaEditor, bindMedia, uploadMedia } from "./gestion-medios.js";
 let data,
   tab = "Caja",
+  section = "",
+  catalogSearch = "",
+  catalogStatus = "all",
   filter = "Todo",
   search = "",
   basket = new Map(),
@@ -118,6 +121,9 @@ function login() {
   retry = null;
   data = null;
   tab = "Caja";
+  section = catalogSearch = search = "";
+  catalogStatus = "all";
+  filter = "Todo";
 }
 const claveEquipo = $("#clave");
 const verClave = $("#ver-clave");
@@ -224,12 +230,18 @@ async function syncRegister(includeStock = false) {
     checkingRevision = false;
   }
 }
-async function save(op, body) {
+async function save(op, body, notice = "Cambios guardados") {
   await api(op, body);
+  if (op === "product") {
+    const name = body.category.trim().replace(/\s+/g, " ");
+    section = sectionNames().find((s) => norm(s) === norm(name)) || name;
+    catalogSearch = "";
+    catalogStatus = "all";
+  }
   sheet.close();
-  channel?.postMessage(["product", "promo", "vat", "flavor"].includes(op) ? "actualizar" : "inventario");
+  channel?.postMessage(["product", "productState", "promo", "vat", "flavor"].includes(op) ? "actualizar" : "inventario");
   await refresh();
-  message("Cambios guardados");
+  message(notice);
 }
 function render() {
   const tabs = {
@@ -241,18 +253,22 @@ function render() {
     Catálogo: catalog,
     Promociones: promotions,
   };
-  const order = admin()
-    ? ["Catálogo", "Inventario", "Promociones", "Resumen", "Comprobantes", "Caja", "Retiros"]
-    : Object.keys(tabs);
+  const navigation = (names) => names.map((t) => act("tab", t,
+    t === "Retiros" ? t + pickupCount() : t === "Comprobantes" ? "Facturas" : t,
+    t === tab ? "selected" : "")).join("");
+  const queries = ["Catálogo", "Inventario", "Promociones", "Resumen"];
   const readOnly = !admin() && !["Caja", "Retiros"].includes(tab);
   $("#permissions").innerHTML = admin()
-    ? "<b>Gestión completa</b><span>Edita productos, precios, promociones e inventario. También puedes vender y anular comprobantes.</span>"
+    ? "<b>Administración</b><span>Gestiona tu carta, inventario, promociones y facturas.</span>"
     : readOnly
       ? "<b>Solo consulta</b><span>Para hacer cambios en esta sección, entra como administrador.</span>"
-      : "<b>Turno de caja</b><span>Registra ventas y gestiona retiros. Las demás secciones son de solo consulta.</span>";
-  $("#tabs").innerHTML = order
-    .map((t) => act("tab", t, t === "Retiros" ? t + pickupCount() : t, t === tab ? "selected" : ""))
-    .join("");
+      : "<b>Turno de caja</b><span>Registra ventas, entrega pedidos y busca facturas.</span>";
+  $("#tabs").innerHTML = admin()
+    ? '<span class="nav-caption">Gestionar</span>' + navigation(["Catálogo", "Inventario", "Promociones", "Resumen", "Comprobantes"]) +
+      '<span class="nav-caption">Atender</span>' + navigation(["Caja", "Retiros"])
+    : navigation(["Caja", "Retiros", "Comprobantes"]) +
+      `<details ${queries.includes(tab) ? "open" : ""}><summary>Consultas</summary><div>${navigation(queries)}</div></details>`;
+  $("#tabs .selected").setAttribute("aria-current", "page");
   tabs[tab]();
 }
 function available(p) {
@@ -715,7 +731,8 @@ function confirmPickup(id) {
 }
 function bills() {
   view.innerHTML =
-    heading("Comprobantes", act("refresh", "", "Actualizar")) +
+    heading("Facturas", act("refresh", "", "Actualizar")) +
+    `<p>Comprobantes internos de demostración. ${admin() ? "Puedes consultar, imprimir o anular con motivo." : "Puedes consultar e imprimir."}</p>` +
     '<form class="buscar-factura"><label>Número de comprobante<input name="number" type="number" inputmode="numeric" min="1" step="1" required placeholder="000001"></label><button class="soft" type="submit">Buscar comprobante</button></form>' +
     rows(
       ["N.º", "Fecha", "Cliente", "Pago", "Total", "Estado", ""],
@@ -745,7 +762,7 @@ function bills() {
 async function showInvoice(number) {
   const i = await api("invoice&number=" + Number(number));
   modal(
-    "Comprobante " + seq(i.number),
+    "Factura N.º " + seq(i.number),
     `<p>Rosinelda · Documento interno de prueba sin validez tributaria</p>
  ${i.issuerRuc ? `<p>RUC ficticio del emisor · ${e(i.issuerRuc)}</p>` : ""}
  <p>${stamp(i.created)} · ${e(i.username)}<br>${e(i.customer)}${i.customerDocument ? "<br>" + e(i.customerDocument) : ""}</p>
@@ -797,26 +814,76 @@ function inventory() {
     ) +
     (data.hasEarlierMoves ? act("earlier", "", "Ver movimientos anteriores") : "");
 }
+function sectionNames() {
+  return [...new Set([...data.products, ...data.flavors].map((p) => p.category))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+}
 function catalog() {
-  view.innerHTML =
-    heading("Catálogo", admin() ? act("product", "", "Nuevo producto", "solid") : "") +
+  const names = sectionNames();
+  if (!names.includes(section)) section = "";
+  view.innerHTML = heading("Catálogo", admin() ? act("product", "", "Nuevo producto", "solid") : "") +
+    `<div class="catalog-tools">
+      <div class="sections" role="group" aria-label="Secciones del catálogo">
+        ${["", ...names].map((s) => `<button data-action="section" data-id="${e(s)}"
+          aria-pressed="${s === section}">${e(s || "Todas")}</button>`).join("")}
+      </div>
+      <div class="catalog-fields">
+        <input type="search" id="catalog-search" aria-label="Buscar en el catálogo" placeholder="Buscar producto o sabor" value="${e(catalogSearch)}">
+        <select id="catalog-status" aria-label="Estado del producto">
+          ${option("all", "Estado · Todos", catalogStatus)}
+          ${option("active", "Activos", catalogStatus)}
+          ${option("inactive", "Inactivos", catalogStatus)}
+        </select>
+      </div>
+    </div>
+    <p id="matches" role="status"></p>
+    <div id="product-results"></div>`;
+  $("#catalog-search").oninput = (ev) => { catalogSearch = ev.target.value; catalogResults(); };
+  $("#catalog-status").onchange = (ev) => { catalogStatus = ev.target.value; catalogResults(); };
+  catalogResults();
+}
+function catalogResults() {
+  const matches = (p) => (!section || section === p.category) &&
+    (catalogStatus === "all" || !!p.active === (catalogStatus === "active")) &&
+    norm(p.title + " " + p.category).includes(norm(catalogSearch));
+  const items = data.products.filter(matches);
+  const flavors = data.flavors.filter(matches);
+  $("#matches").textContent = (section || "Todas las secciones") + " · " +
+    items.length + (items.length === 1 ? " producto" : " productos") +
+    (flavors.length ? " · " + flavors.length + (flavors.length === 1 ? " sabor" : " sabores") : "");
+  const flavorList = flavors.length || (admin() && !section && !catalogSearch && catalogStatus === "all") ?
     `<section class="flavor-list">
       <div class="row"><h3>Sabores del helado</h3>${admin() ? act("flavor", "", "Nuevo sabor") : ""}</div>
-      <div class="flavor-choices">${data.flavors.map((f) => {
+      <div class="flavor-choices">${flavors.map((f) => {
         const name = `${img(f)}<span><b>${flavorDot(f.color)}${e(f.title)}</b>
           <small>${e(f.category)} · ${f.active ? "Activo" : "Inactivo"}</small>
           <strong>${money(f.price)} por bola</strong></span>`;
         return admin() ? act("flavor", f.id, name, "ficha-sabor") : `<div class="ficha-sabor">${name}</div>`;
       }).join("")}</div>
       <p>La bola base cuesta ${money(product("sabor").price)} con IVA. Los sabores con un precio mayor suman la diferencia por cada bola elegida.</p>
-    </section>` +
-    rows(
+    </section>` : "";
+  const actions = (p) => admin() ? `<div class="product-actions">${act("product", p.id, "Editar")}
+    ${act("toggleProduct", p.id, p.active ? "Retirar" : "Reactivar", "link")}</div>` : "";
+  const products = items.length ? rows(
       ["Producto", "Categoría", "Precio con IVA", "Porciones", "Visibilidad", ""],
-      data.products.map(
+      items.map(
         (p) =>
-          `<tr><td><div class="mini">${img(p)}${e(p.title)}</div></td><td>${e(p.category)}</td><td>${p.percent ? `<del>${money(p.regularPrice)}</del> ` : ""}${money(p.price)} ${offerBadge(p)}</td><td>${available(p)}</td><td>${p.active ? status(p.public ? "Público" : "Solo caja") : status("Inactivo", false)}</td><td>${admin() ? act("product", p.id, "Editar") : ""}</td></tr>`,
+          `<tr><td><div class="mini">${img(p)}${e(p.title)}</div></td><td>${e(p.category)}</td><td>${p.percent ? `<del>${money(p.regularPrice)}</del> ` : ""}${money(p.price)} ${offerBadge(p)}</td><td>${available(p)}</td><td>${p.active ? status(p.public ? "Público" : "Solo caja") : status("Inactivo", false)}</td><td>${actions(p)}</td></tr>`,
       ),
-    );
+    ) : "";
+  $("#product-results").innerHTML = (section ? flavorList + products : products + flavorList) ||
+    '<p>No hay coincidencias. Prueba otra sección o cambia los filtros.</p>' + act("section", "", "Ver todo");
+}
+function toggleProduct(id) {
+  const p = product(id);
+  const active = !p.active;
+  modal(active ? "Reactivar producto" : "Retirar producto",
+    `<form><h3>${e(p.title)}</h3><p>${active
+      ? (p.public ? "Volverá a aparecer en la carta y en caja." : "Volverá a estar disponible solo en caja.")
+      : "Dejará de aparecer en la carta y en caja. Se conservan la receta y las ventas anteriores. Puedes reactivarlo desde Inactivos."}</p>
+      ${submit(active ? "Confirmar reactivación" : "Confirmar retiro")}
+      <button type="button" class="link" data-action="cancel">Cancelar</button></form>`,
+    () => save("productState", { id, active }, active ? "Producto reactivado" : "Producto retirado · Puedes reactivarlo en Inactivos"));
 }
 function fotosDeCarta() {
   const photos = new Map(
@@ -876,7 +943,7 @@ function editFlavor(id) {
 function editProduct(id) {
   const p = product(id) || {
     title: "",
-    category: "",
+    category: section,
     description: "",
     price: 0,
     active: 1,
@@ -887,9 +954,12 @@ function editProduct(id) {
     id ? "Editar producto" : "Nuevo producto",
     `<form>
  ${field("title", "Nombre", p.title, "required maxlength=48")}
- <div class="pair">${field("category", "Categoría", p.category, "list=cats required maxlength=28")}
- <datalist id="cats">${[...new Set(data.products.map((p) => p.category))].map((c) => option(c, c)).join("")}</datalist>
+ <div class="pair"><label>Sección<select name="category" required>
+   ${option("", "Elige la sección", p.category)}
+   ${sectionNames().map((c) => option(c, c, p.category)).join("")}
+   <option value="__new_section__" data-new>+ Crear sección</option></select></label>
  ${field("price", "Precio regular con IVA ($)", ((p.regularPrice ?? p.price) / 100).toFixed(2), "type=number min=.01 step=.01 required max=1000")}</div>
+ <div id="new-section" hidden>${field("newCategory", "Nombre de la nueva sección", "", "maxlength=28 disabled required")}</div>
  ${p.percent ? '<p class="precio-oferta" aria-live="polite"></p>' : ""}
  ${field("description", "Descripción", p.description, "required maxlength=180")}
  ${mediaEditor(data, p, photos, option)}
@@ -907,7 +977,7 @@ function editProduct(id) {
       await save("product", {
         id,
         title: fields.title,
-        category: fields.category,
+        category: fields.newCategory ?? fields.category,
         description: fields.description,
         price: cents(fields.price),
         ...media,
@@ -918,6 +988,13 @@ function editProduct(id) {
     },
   );
   bindMedia(inside, sheet, data.media);
+  $("[name=category]", inside).onchange = (ev) => {
+    const create = ev.target.selectedOptions[0].hasAttribute("data-new");
+    $("#new-section", inside).hidden = !create;
+    const input = $("[name=newCategory]", inside);
+    input.disabled = !create;
+    if (create) input.focus();
+  };
   if (p.percent) {
     const price = $("[name=price]", inside);
     price.oninput = () => {
@@ -983,7 +1060,21 @@ document.addEventListener("click", async (event) => {
         break;
       case "filter":
         filter = id;
+        search = "";
         pos();
+        break;
+      case "section":
+        section = id;
+        catalogSearch = "";
+        catalogStatus = "all";
+        catalog();
+        $('.sections [aria-pressed="true"]').focus({ preventScroll: true });
+        break;
+      case "toggleProduct":
+        toggleProduct(id);
+        break;
+      case "cancel":
+        sheet.close();
         break;
       case "clear":
         basket.clear();
