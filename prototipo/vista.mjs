@@ -10,6 +10,8 @@ const archivos = new Map([
   ["/ayuda.js", "./chat.js"],
   ["/ayuda.css", "./chat.css"],
   ["/asesor.js", "./asesor.js"],
+  ["/modelo-nela.js", "./modelo-nela.js"],
+  ["/consultas-nela.js", "./consultas-nela.js"],
   ["/sabores.js", "./sabores.js"],
   ["/gsap.min.js", "../node_modules/gsap/dist/gsap.min.js"],
   ["/ScrollTrigger.min.js", "../node_modules/gsap/dist/ScrollTrigger.min.js"],

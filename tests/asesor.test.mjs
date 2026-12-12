@@ -202,3 +202,97 @@ test("Consultas del local y dudas que requieren confirmación", () => {
   assert.match(pedir("¿Cuál es su teléfono?").texto, /No tengo un teléfono confirmado/);
   assert.match(pedir("¿Quién ganó el mundial?").texto, /No tengo ese dato/);
 });
+
+test("Nela admite el presupuesto en palabras y lo conserva al precisar el sabor", () => {
+  const pedir = iniciar({ products: ampliada, pickupEnabled: true });
+  for (const [frase, limite] of [
+    ["Solo cuento con tres dólares y medio", 350],
+    ["Me gustaría algo por menos de cinco", 499],
+    ["No quiero gastar más de cuatro", 400],
+    ["¿Qué postre me alcanza con $3?", 300],
+    ["No tengo más de tres dólares con veinticinco", 325],
+  ]) {
+    const r = pedir(frase);
+    assert.ok(r.texto.includes(money(limite)), frase);
+    assert.ok(r.productos.length && r.productos.every((x) => x.producto.price <= limite), frase);
+  }
+  pedir("Solo tengo tres dólares");
+  assert.deepEqual(pedir("¿Y de chocolate?").productos.map((x) => x.producto.id), ["cafe"]);
+  assert.match(pedir("¿Y cuánto cuesta?").texto, /\$3,00.*IVA incluido/);
+  pedir.recordar(pedir.contexto());
+  assert.equal(pedir("Otra opción").productos.length, 0);
+  assert.match(pedir("Hasta dos dólares").texto, /No encontré.*\$2,00/);
+  pedir("Todas las opciones");
+  pedir("Quiero algo de chocolate");
+  assert.equal(pedir("Solo tengo tres dólares y medio").productos[0].producto.id, "frozen");
+  assert.match(pedir("¿Cuál me alcanza?").texto, /Cuánto quieres gastar/);
+  assert.match(pedir("3,50").texto, /\$3,50/);
+  assert.doesNotMatch(pedir("Tengo un pedido").texto, /máximo de/);
+});
+
+test("Las negaciones distinguen grupos, combinaciones y alternativas", () => {
+  const pedir = iniciar({ products: ampliada });
+  const idea = pedir("No me gustan los helados con chocolate, recomiéndame una copa");
+  assert.deepEqual(idea.productos.map((x) => x.producto.id), ["mix"]);
+  pedir("Todas las opciones");
+  const primera = pedir("No quiero copas y helados");
+  const segunda = pedir("Ninguno de esos, ¿algo distinto?");
+  assert.deepEqual([...primera.productos, ...segunda.productos].map((x) => x.producto.id), ["frozen", "cafe", "desayuno"]);
+  assert.deepEqual(pedir("Dime qué más opciones").productos, []);
+  pedir("Todas las opciones");
+  pedir("No quiero chocolate");
+  assert.match(pedir("Ahora sí quiero chocolate").texto, /Copa Amor/);
+});
+
+test("Nela reconoce erratas cercanas sin crear productos ni suponer qué sabor tiene la paleta", () => {
+  const pedir = iniciar({ products: ampliada });
+  assert.match(pedir("¿Tienen paletaz?").texto, /\$1,75/);
+  assert.match(pedir("¿De qué sabor es?").texto, /no especifica los sabores/);
+  assert.match(pedir("¿Y los sabores?").texto, /no especifica los sabores/);
+  assert.match(pedir("Quiero chicle").texto, /cono o vasito.*Chicle/);
+  for (const q of ["Quiero un desyuno", "Desayunoo", "¿Qué incluye el desayuon?"])
+    assert.match(pedir(q).texto, /Pan y huevos.*\$5,15/);
+  assert.equal(iniciar()("¿Tienen desyuno?").productos.length, 0);
+});
+
+test("Nela explica los pagos y sellos de prueba sin inventar un saldo ni un estado", () => {
+  const pedir = iniciar({ pickupEnabled: true });
+  for (const q of ["¿Qué es la tarjeta B?", "¿Por qué no pasó el pago?", "¿Puedo reintentar el pago?", "¿Me cobran?"]) {
+    const r = pedir(q);
+    assert.match(r.texto, /tarjeta A.*tarjeta B.*rechazo.*reintentar.*No hay cobros reales/);
+    assert.equal(r.enlaces[0][1], "#favoritos");
+    assert.equal(r.productos.length, 0);
+  }
+  for (const q of ["¿Cómo van mis sellos?", "¿Me toca un regalo por la décima?", "¿Ya puedo canjear mis puntos?"])
+    assert.match(pedir(q).texto, /Mis sellos.*décima.*una bola/);
+  for (const q of ["¿Ya prepararon lo que pedí?", "¿Dónde está mi código para recoger?", "¿Cómo actualizo el estado?"])
+    assert.match(pedir(q).texto, /Mis pedidos.*Consultar estado/);
+  assert.match(pedir("¿Cómo puedo pedir para retirar?").texto, /Pedir para retirar/);
+  assert.doesNotMatch(iniciar()("¿Qué es la tarjeta B?").texto, /aprueba/);
+});
+
+test("Las consultas externas al asesor recuerdan solo fichas actuales y conservan los precios de la carta", () => {
+  const pedir = iniciar({ products: ampliada });
+  pedir.recordar([{ producto: { id: "frozen", price: 1 } }, { id: "inexistente" }]);
+  assert.deepEqual(pedir.contexto(), [products[2]]);
+  pedir.contexto().pop();
+  assert.match(pedir("¿Y cuánto cuesta?").texto, /\$3,50/);
+  assert.ok(pedir("Dime más opciones").productos.every((x) => x.producto.id !== "frozen"));
+  pedir.recordar([products[0], products[1]]);
+  const duda = pedir("¿Qué lleva?");
+  assert.deepEqual(duda.sugerencias, ["Copa Amor", "Copa Mix"]);
+  assert.deepEqual(duda.productos, []);
+  assert.match(pedir("La segunda").texto, /Copa Mix/);
+  assert.match(pedir("¿A cuánto están las copas?").texto, /\$3,50.*\$4,75/);
+});
+
+test("El asesor se abstiene ante temas desconocidos, stock impreciso y datos alimentarios sin confirmar", () => {
+  const pedir = iniciar({ products: ampliada, pickupEnabled: true });
+  for (const q of ["Me llamo Esteban", "cuánto mide el Everest", "¿Me venden autos?", "No acepto términos"])
+    assert.match(pedir(q).texto, /No tengo ese dato/, q);
+  for (const q of ["¿Tiene leche?", "¿No tienen leche?", "No puedo consumir leche", "¿Lleva huevo?"])
+    assert.match(pedir(q).texto, /alérgenos/, q);
+  assert.match(pedir("¿Alcanza el stock para veinte personas?").texto, /Qué producto y cuántas unidades/);
+  assert.match(pedir("Estoy buscando algo rico").texto, /Prefieres/);
+  assert.match(pedir("¿En qué calle queda Rosinelda?").texto, /Calle de prueba/);
+});

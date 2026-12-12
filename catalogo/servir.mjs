@@ -2,12 +2,10 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import handler from "../api/tienda.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
-const preview = process.argv.includes("--parallax") ? await import("../prototipo/vista.mjs") : null;
-const port = Number(process.argv[2] ?? 4173);
 const prototypeFont = resolve(root, "../.data/MyriadPro-Bold.otf");
 const hasPrototypeFont = await stat(prototypeFont).then(
   (s) => s.isFile(),
@@ -24,7 +22,7 @@ const types = {
   ".mp4": "video/mp4",
 };
 
-const server = createServer(async (request, response) => {
+async function atender(request, response, preview) {
   try {
     const url = new URL(request.url, "http://localhost");
     const pathname = decodeURIComponent(url.pathname);
@@ -102,6 +100,16 @@ const server = createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end();
   }
-});
+}
 
-server.listen(port, "127.0.0.1", () => console.log(`Catálogo de Rosinelda en http://127.0.0.1:${port}/`));
+export async function crearServidor({ parallax = false } = {}) {
+  const preview = parallax ? await import("../prototipo/vista.mjs") : null;
+  return createServer((req, res) => atender(req, res, preview));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = await crearServidor({ parallax: process.argv.includes("--parallax") });
+  server.listen(Number(process.argv[2] ?? 4173), "127.0.0.1", () => {
+    console.log(`Catálogo de Rosinelda en http://127.0.0.1:${server.address().port}/`);
+  });
+}

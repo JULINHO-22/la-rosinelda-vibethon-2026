@@ -12,14 +12,14 @@ export const norm = (s) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-export async function api(op, body) {
+export async function api(op, body, signal) {
   let res, data;
   try {
     res = await fetch(
       "/api/tienda?op=" + op,
       body
-        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-        : { cache: "no-store" },
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal }
+        : { cache: "no-store", signal },
     );
     data = await res.json();
   } catch {

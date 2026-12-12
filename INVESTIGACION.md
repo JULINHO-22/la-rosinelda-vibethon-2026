@@ -2,6 +2,48 @@
 
 11 de diciembre de 2026. Investigación de referentes y herramientas para el VibeThon. Las reglas, la rúbrica y el estado oficial se mantienen en [PROYECTO.md](PROYECTO.md).
 
+## Nela y la IA local
+
+El 11 de diciembre de 2026 se evaluó la viabilidad y el 12 se incorporó la opción local. Los resultados de la prueba aislada de abajo corresponden al ensayo del día 11.
+
+### Qué permiten las bases
+
+La página 2 de las bases oficiales de VibeThon 2026 exige que la información operativa proceda de la base. La sección 4, página 3, indica que «La aplicación no consume APIs externas» y que «todos los datos provienen del backend propio del participante». Las páginas 4 y 5 piden explicar cómo se usó IA durante el desarrollo y permiten usar asistentes para construir el proyecto. Nela es un extra. Las bases no exigen un chat generativo ni autorizan por nombre un modelo concreto.
+
+El [chat](prototipo/chat.js) invoca en el navegador un [clasificador de intenciones](prototipo/modelo-nela.js) y [reglas de conversación](prototipo/asesor.js). El [catálogo](catalogo/catalogo.js) llega de la [ruta de la tienda](api/tienda.js), que lee Turso. Las frases de ejemplo sirven para interpretar la pregunta. Los importes, productos, promociones y sabores se consultan en los datos de la carta. Un precio o una disponibilidad pueden cambiar después de abrir la página.
+
+El 11 de diciembre, antes de integrar las consultas de inventario, probé ocho mensajes en la [carta publicada](https://la-rosinelda-vibethon-2026.vercel.app/catalogo) a 390 y 1440 px con Chrome y Playwright. Al cargar vi una petición de datos al propio dominio. En las dos conversaciones no observé solicitudes de datos, envío del mensaje de control ni conexiones de chat por WebSocket. Sí hubo cargas de imágenes de Vercel Blob, previsto en las bases. Tras cortar la conexión, Nela aún respondió una pregunta de precio con los datos ya cargados. La prueba cubre esas conversaciones y la versión revisada. La política de conexión de [Vercel](vercel.json) limita las conexiones de datos al mismo origen.
+
+### Alternativas evaluadas
+
+| Opción | Decisión y motivo |
+| --- | --- |
+| Clasificador pequeño en JavaScript y operaciones del proyecto | Preferida. Procesa español localmente, admite controles explícitos y funciona sin descargar un modelo grande. La [documentación sobre extracción de texto](https://scikit-learn.org/stable/modules/feature_extraction.html) explica las ventajas y límites de usar fragmentos de palabras para tolerar errores de escritura. |
+| Modelo semántico multilingüe en el navegador | Candidato para un ensayo posterior. [Transformers.js](https://huggingface.co/docs/transformers.js/en/custom_usage) permite alojar el modelo y WebAssembly en el proyecto y desactivar modelos remotos. Habría que incluir también el tokenizador y comprobar las conexiones. Solo los pesos de [MiniLM multilingüe cuantizado](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/tree/main/onnx) ocupan 118 MB. [Vercel](https://vercel.com/docs/limits) señala un límite de 100 MB para subir fuentes por CLI en Hobby. |
+| Gemma 4 local | Existe una versión de móvil. [Google](https://gemma.ai/models/gemma-4/) estima 0,84 GB de memoria para los pesos de E2B móvil de texto con LiteRT-LM, aparte del contexto y del entorno. Es una estimación de memoria, no del archivo de descarga ni del rendimiento en el navegador. Evitar depender de este modelo para la demo móvil. |
+| IA integrada en Chrome | La [Prompt API de Chrome](https://developer.chrome.com/docs/ai/prompt-api) depende del dispositivo y de la disponibilidad del modelo. No da cobertura uniforme a los clientes de la web. |
+| Vercel AI Gateway o una API generativa en la nube | Descartados. [AI Gateway](https://vercel.com/docs/ai-gateway/models-and-providers/provider-options) dirige solicitudes a proveedores. Pasar por una ruta de la tienda mantendría esa dependencia. |
+
+### Prueba aislada y límites
+
+Entrené una regresión logística multiclase en JavaScript con 64 ejemplos escritos para el ensayo. Los pesos ocupan 16 736 bytes, sin contar vocabulario, corpus ni código. Se comprobaron ocho intenciones con cuatro frases de prueba por intención, distintas de las usadas para entrenar. Hubo 28 aciertos, dos solicitudes de aclaración y dos clasificaciones incorrectas. En seis preguntas fuera de esas intenciones, cuatro se asignaron indebidamente a una clase. Los resultados coincidieron en Node y en Chrome sin conexión a 390 y 1440 px emulados. Es un ensayo pequeño con frases propias. Mide clasificación, no calidad de respuesta, rendimiento de teléfonos físicos ni mejora relativa frente al chat actual. Los archivos experimentales quedan locales, fuera de Git y de Vercel. Se reproduce desde la raíz con `node output/nela-local/prueba.mjs`.
+
+### Casos de la versión del 11 de diciembre
+
+| Pregunta observada | Comportamiento anterior | Objetivo de la mejora |
+| --- | --- | --- |
+| ¿Cuánto pago por tres paletas? | Informa el precio de una. | Reconocer la cantidad y multiplicar en centavos. Con el catálogo consultado resultan $3,75 con IVA. |
+| ¿Cuánto sale un cono de tres bolas con salsa? | Explica el desglose sin sumarlo. | Distinguir unidades y bolas. Sumar el cono con una bola, dos bolas adicionales y la salsa. El resultado de prueba fue $4,30. |
+| ¿Les quedan ocho paletas? | Describe las paletas. | Consultar `availability` en la API propia con identificador, cantidad y precio. La consulta de solo lectura aceptó ocho y rechazó 99. Revalidar al pagar. |
+| ¿Y si tengo solo tres dólares y medio? | No interpreta el presupuesto en palabras. | Convertir a 350 centavos y conservar las exclusiones del turno anterior. |
+| ¿Qué es la tarjeta B? | Respuesta genérica. | Explicar el rechazo de prueba, que no se crea la venta y que se puede reintentar. |
+
+### Implementación del 12 de diciembre
+
+El clasificador local usa palabras y grupos de tres letras extraídos de un conjunto de ejemplos escritos para la tarea. Cuando el vocabulario conocido o la confianza son insuficientes, deja la decisión a las reglas y a las preguntas de aclaración. El chat puede equivocarse al interpretar español informal. Una consulta sobre alérgenos remite al local. El modelo carece de permisos para modificar la base de datos.
+
+Los [cálculos](prototipo/consultas-nela.js) usan los datos del catálogo activo, incluidos los precios con promoción. La tienda comprueba existencias con `availability` y valida otra vez al pagar. Un clic explícito añade al pedido y la aprobación del pago sigue el flujo normal de la tienda. Las [pruebas de navegador](tests/ui/tienda.test.mjs) verifican el cuerpo de la consulta y la ausencia de envíos de la conversación. [Pruebas de interpretación](tests/asesor.test.mjs) · [Pruebas de operaciones](tests/consultas-nela.test.mjs)
+
 ## Investigación inicial
 
 Diseñar el sitio como un escaparate de La Rosinelda y la caja como una mesa de trabajo táctil. Unificar ambas superficies con el SVG, los tres colores y la interacción del Vibe Pack. Usar las fotografías del negocio para que el sitio tenga una identidad reconocible. En caja, dar prioridad a cantidades, disponibilidad y total.

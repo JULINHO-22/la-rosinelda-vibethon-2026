@@ -30,6 +30,14 @@ Abrir [el inicio](http://127.0.0.1:4175/), [la carta](http://127.0.0.1:4175/cata
 
 El servidor local guarda los datos en `.data/parallax.db`. Cerrar el servidor antes de repetir la semilla sobre ese archivo. La semilla conserva ventas y existencias previas. Para probar cambios de manera aislada, ejecutar `npm test`, que abre una base en memoria. `npm run build` genera la versión estática en `dist/`. Las rutas API necesitan el servidor local o las funciones de Vercel.
 
+### Pruebas automáticas
+
+Con Node 24 y las dependencias instaladas, ejecutar `npx playwright install chromium` una vez y después `npm run verificar`. Para repetir solo los recorridos en navegador, usar `npm run test:ui`. Se sirven las mismas pantallas que en la publicación, con inventario de prueba en memoria y sin acceso a la base de producción.
+
+[Verificar Rosinelda](https://github.com/JULINHO-22/la-rosinelda-vibethon-2026/actions/workflows/verificar.yml) ejecuta las pruebas y la compilación en cambios de código de `main`, solicitudes de incorporación y ejecuciones manuales. El flujo tiene permisos de lectura. Una prueba fallida indica el recorrido que se debe investigar. El agente de desarrollo reproduce el error, corrige el código y repite las pruebas durante una sesión de trabajo.
+
+Los recorridos de Playwright incluyen móvil emulado y escritorio, agotamiento del cono al pagar, cambio a vasito, rechazo, doble pulsación, sellos, pago parcial y persistencia al recargar. En el chat comprueban el contenido de las llamadas a la tienda y bloquean conexiones externas.
+
 La versión local y la publicada incluyen dos ofertas de demostración. Banana Split pasa de USD 4,75 a USD 3,80 con el 20 % y Copa Tropical de USD 4,25 a USD 3,83 con el 10 %. Se pueden editar o desactivar en Gestión → Promociones. El importe con descuento se calcula en la API y se vuelve a comprobar al cobrar. El administrador puede cambiar la tasa de IVA sin alterar el precio final.
 
 ### Pedido anticipado para retirar
@@ -46,6 +54,7 @@ En **Mi pedido** y al preparar el retiro, los botones y el campo numérico contr
 - En **Visítanos**, deslizar las fotos o usar las flechas. Pulsar la foto o el nombre para abrir la ficha con el precio de demostración. **Desayuno** enlaza a los demás productos de Cafetería.
 - Buscar «paletas» o «helados de palo» para ver la misma ficha. El material disponible no confirma los sabores de paletas. La selección de sabores corresponde a conos y vasitos.
 - Probar con Nela «No quiero las copas» y después «Dime qué más opciones». El asistente usa el catálogo activo y conserva las exclusiones en la conversación actual. **Reiniciar conversación** borra esas preferencias. El reconocimiento de intenciones es local y tiene límites ante frases complejas.
+- Preguntar «¿Cuánto cuestan tres paletas?», «¿Y si llevo dos?» y «¿Hay stock?». Para pasar la cantidad a la bolsa, pulsar **Añadir 2 al pedido**. Se vuelve a validar la disponibilidad al pagar.
 
 ### Sabores, sellos y ventas
 
@@ -102,6 +111,8 @@ erDiagram
 La ficha pública del local vive en `store_contact`. La instalación inicial la carga con el resto de los datos. Para actualizar una instalación anterior basta cargar las variables de la base de destino y ejecutar `node scripts/contacto.mjs`. El proceso crea la ficha si falta y conserva los datos existentes. El pie de página, la ayuda ilustrada de Nela y Visítanos usan el mismo contacto. Visítanos dibuja un croquis local sin escala con los datos de Turso. Google Maps solo se abre si la persona pulsa el enlace de indicaciones. [Migración de contacto](scripts/contacto.mjs) · [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos#mapa)
 
 ## Marca y uso de IA
+
+Nela usa un [clasificador local de intenciones](prototipo/modelo-nela.js) y [reglas de conversación](prototipo/asesor.js). El navegador ajusta una regresión logística con frases de ejemplo del proyecto. Las conversaciones se mantienen en la página y se descartan al reiniciar el chat o recargar. El modelo puede interpretar una frase de forma incorrecta. Las [operaciones de la carta](prototipo/consultas-nela.js) calculan los valores en centavos usando los precios finales del backend. Para consultar existencias, se envían a la tienda solo las líneas de productos, con su identificador o combinación, precio y cantidad. Nela carece de acceso a las operaciones de pago, los pedidos privados y la administración.
 
 El logotipo se conserva en el SVG entregado por el participante. La paleta, los controles y las dos interfaces siguen la guía visual recibida el 11 de diciembre. El prototipo de esta máquina sirve Myriad Pro Bold desde `.data/MyriadPro-Bold.otf`. Para reproducirlo con el archivo entregado, copiarlo a esa ruta y arrancar el servidor. La publicación usa Myriad Pro Bold cuando está instalada en el dispositivo y Open Sans Bold como respaldo incluido. El OTF queda fuera del repositorio y del build mientras se confirma el permiso de distribución web. [SVG original](catalogo/assets/rosinelda_logo_Color.svg) · [Estilos de marca](catalogo/marca.css) · [Licencia de Open Sans](catalogo/assets/open-sans-LICENSE.txt) La [mascota de Nela](catalogo/assets/nela-mascota.webp) es una ilustración original generada con IA para el asistente del prototipo. La marca oficial de la heladería se conserva por separado. La página enlaza a [Facebook de Rosinelda](https://www.facebook.com/rosineldaec) según [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148).
 
