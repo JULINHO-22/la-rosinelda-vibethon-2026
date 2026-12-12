@@ -1,18 +1,16 @@
 import { $, all } from "./shared.js";
-import { copasConEscena, familiasDePortada } from "./portadas-medios.js";
+import { copasConEscena, familiasActivas } from "./portadas-medios.js";
 
 function crearSeleccion(productos, src) {
   const contenedor = $(".ventanas");
-  for (const { category, productId, image } of familiasDePortada) {
-    const grupo = productos.filter((p) => p.category === category);
-    if (!grupo.length) continue;
+  for (const { category, image } of familiasActivas(productos)) {
     const enlace = document.createElement("a");
     enlace.className = "ventana";
     enlace.href = "/catalogo?" + new URLSearchParams({ categoria: category });
     enlace.innerHTML =
       '<img alt="" loading="lazy" /><strong><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></strong>';
     $("strong", enlace).prepend(category);
-    $("img", enlace).src = src(grupo.some((p) => p.id === productId) ? image : grupo[0].image);
+    $("img", enlace).src = src(image);
     contenedor.append(enlace);
   }
   $(".seleccion").hidden = !contenedor.childElementCount;

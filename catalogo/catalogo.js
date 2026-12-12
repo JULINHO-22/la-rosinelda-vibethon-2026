@@ -1,7 +1,7 @@
 import { activarRecorrido } from "./video.js";
 import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
-import { copasConEscena, familiasDePortada, nombreVistaPrevia } from "./portadas-medios.js";
+import { copasConEscena, familiasActivas, nombreVistaPrevia } from "./portadas-medios.js";
 import { iniciarCartel } from "./cartel.js";
 import { iniciarContacto } from "./contacto.js";
 import { iniciarAyuda } from "./ayuda.js";
@@ -452,6 +452,7 @@ if (data) {
     document.addEventListener("visibilitychange", syncHeaderMotion);
     syncHeaderMotion();
     const categories = new Set(products.map((product) => product.category));
+    const familias = familiasActivas(products);
     const linkedProduct = products.find((product) => product.id === requested.get("producto"));
     const category = [...categories].find((name) => norm(name) === norm(requested.get("categoria") || ""));
     let current = category ? linkedProduct?.category || category : "Todos";
@@ -462,7 +463,7 @@ if (data) {
       headingTitle.textContent = current === "Todos" ? "La carta" : current;
       heading.dataset.category = current;
       const matching = products.filter((p) => current === "Todos" || p.category === current);
-      const family = familiasDePortada.find((f) => f.category === current);
+      const family = familias.find((f) => f.category === current);
       const preferred =
         current === "Todos" ? ["paletas", "copa-tropical", "mocaccino"] : [family?.productId];
       const samples = [
@@ -480,7 +481,7 @@ if (data) {
           const image = new Image();
           image.alt = "";
           image.decoding = "async";
-          const familyScene = familiasDePortada.find((f) => f.productId === product.id);
+          const familyScene = familias.find((f) => f.productId === product.id);
           const photo =
             familyScene?.image ||
             (product.id === "copa-tropical" ? "escena-copa-tropical.webp" : product.image);
@@ -620,6 +621,18 @@ if (data) {
   if (path === "/catalogo") startCatalog();
   if (path === "/promociones") startPromos();
   if (path === "/visitanos") {
+    const foto = $(".postal-estampilla img", page);
+    const portada = products.find((p) => p.id === "desayuno") || products[0];
+    if (portada) {
+      foto.src = src(portada.image);
+      foto.alt = portada.title;
+    } else foto.hidden = true;
+    for (const enlace of all(".carteles a", page)) {
+      const id = new URL(enlace.href).searchParams.get("producto");
+      const producto = products.find((p) => p.id === id);
+      if (!producto) enlace.remove();
+      else $("span", enlace).prepend("Ver " + producto.title + " ");
+    }
     for (const img of all("[data-file]", page)) img.src = src(img.dataset.file);
     iniciarCartel(products, reduced);
   }

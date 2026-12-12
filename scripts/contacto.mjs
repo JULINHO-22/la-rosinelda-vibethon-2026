@@ -1,6 +1,23 @@
 import { pathToFileURL } from "node:url";
 import { batch, close, cloud } from "../lib/db.mjs";
 
+// Datos de presentación verificados en la marca y en la ficha municipal.
+// El texto acompaña al año y la ciudad de la ficha, sin repetirlos dentro de la historia.
+export const perfilDelLocal = [
+  {
+    sql: `CREATE TABLE IF NOT EXISTS store_profile (
+      id INTEGER PRIMARY KEY REFERENCES store_contact(id) CHECK(id=1),
+      foundedYear INTEGER NOT NULL CHECK(foundedYear BETWEEN 1000 AND 9999),
+      story TEXT NOT NULL, sourceLabel TEXT NOT NULL
+    )`,
+    args: [],
+  },
+  {
+    sql: "INSERT OR IGNORE INTO store_profile(id,foundedYear,story,sourceLabel) VALUES(1,?,?,?)",
+    args: [1988, "Aquí el café se acompaña con humitas, quimbolitos y tamales lojanos.", "Visit Ibarra"],
+  },
+];
+
 // Ficha municipal, pin de Rosinelda en Maps y tarjeta de la casa en la revista del Geoparque.
 // Las fuentes y la fecha de comprobación constan en PROYECTO.md.
 export const fichaDelLocal = [
@@ -36,12 +53,14 @@ export const fichaDelLocal = [
     sql: "UPDATE store_contact SET phone=NULL,phoneLabel=NULL WHERE id=1 AND phone=?",
     args: ["+59362640108"],
   },
+  ...perfilDelLocal,
 ];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await batch(fichaDelLocal);
-    console.log("Ficha del local preparada en Turso", cloud ? "Cloud" : "local");
+    const soloPerfil = process.argv.includes("--perfil");
+    await batch(soloPerfil ? perfilDelLocal : fichaDelLocal);
+    console.log(soloPerfil ? "Perfil del local preparado" : "Ficha del local preparada", cloud ? "en Turso Cloud" : "en Turso local");
   } finally {
     await close();
   }

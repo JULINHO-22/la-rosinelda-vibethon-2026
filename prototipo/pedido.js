@@ -122,7 +122,7 @@ export function iniciarPedidos(lista, contact, alCerrar) {
     parar();
     if (lista.open) alCerrar();
   });
-  const ubicacion = esc(contact?.address || "Rosinelda, Ibarra");
+  const ubicacion = esc([contact?.address, contact?.locality].filter(Boolean).join(" · ") || "Local de retiro");
   function detalle(ticket, r, sello = false) {
     const actual = pantalla(
       "Pedido #" + numero(r.number),
@@ -232,7 +232,7 @@ export function iniciarPedidos(lista, contact, alCerrar) {
           )
           .join("")}</div>
         </fieldset>
-        <p class="pedido-direccion">${ubicacion} · Ibarra</p>
+        <p class="pedido-direccion">${ubicacion}</p>
         <fieldset><legend>Pago de prueba</legend>
         <div class="pedido-pagos">
           <label><input type="radio" name="card" value="prueba-ok" checked><span>Tarjeta A <small>Simula aprobación</small></span></label>

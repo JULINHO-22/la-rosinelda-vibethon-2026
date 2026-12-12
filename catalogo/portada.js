@@ -1,19 +1,16 @@
 import { $, all } from "./shared.js";
-import { copasConEscena, familiasDePortada } from "./portadas-medios.js";
+import { copasConEscena, familiasActivas } from "./portadas-medios.js";
 
 function mostrarFamilias(products, src) {
   const list = $(".family-links");
-  for (const { category, image, productId } of familiasDePortada) {
-    const family = products.filter((p) => p.category === category);
-    if (!family.length) continue;
-    const selected = family.find((p) => p.id === productId);
+  for (const { category, image } of familiasActivas(products)) {
     const a = document.createElement("a");
     a.href = "/catalogo?" + new URLSearchParams({ categoria: category });
     const photo = new Image();
     photo.loading = "lazy";
     photo.decoding = "async";
     photo.alt = "";
-    photo.src = src(selected ? image : family[0].image);
+    photo.src = src(image);
     const name = document.createElement("span");
     name.textContent = category;
     const arrow = document.createElement("span");

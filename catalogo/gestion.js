@@ -22,7 +22,7 @@ const cents = (v) => Math.round(Number(v) * 100);
 const product = (id) => data.products.find((p) => p.id === id);
 const scoopCounts = new Map();
 const flavorColors = {
-  naranja: ["Durazno", "#f8b976"],
+  naranja: ["Naranja", "#f8b976"],
   azul: ["Azul", "#87adf3"],
   rosa: ["Rosa", "#f98a9e"],
   amarillo: ["Amarillo", "#ffe070"],
@@ -270,11 +270,12 @@ function tiles() {
 }
 function totals() {
   const items = [...basket].map(([id, qty]) => ({ id, qty, price: product(id).price }));
-  const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const extras = data.flavors.reduce((sum, f) => sum + f.adjustment * (scoopCounts.get(f.id) || 0), 0);
+  const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, extras);
   const d = cents(discount);
   const valid = $("#discount").validity.valid && d >= 0 && d < subtotal;
   const flavors = [...scoopCounts].map(([id, qty]) => ({ id, qty }));
-  return { items, flavors, subtotal, discount: d, vat: data.vat, ...desglosar(valid ? subtotal - d : 0, data.vat) };
+  return { items, flavors, extras, subtotal, discount: d, vat: data.vat, ...desglosar(valid ? subtotal - d : 0, data.vat) };
 }
 function flavorPicker() {
   const box = $("#scoop-counts");
@@ -297,7 +298,7 @@ function flavorPicker() {
   box.innerHTML = `<summary>Sabores · <span aria-live="polite"></span></summary>
     <p>Opcional. Registra las bolas que el cliente haya elegido.</p>
     ${available.map((f) => `<div class="row">
-      <b>${flavorDot(f.color)}${e(f.title)}</b>
+      <b>${flavorDot(f.color)}${e(f.title)}${f.adjustment ? ` <small>+${money(f.adjustment)} por bola</small>` : ""}</b>
       <button class="step" type="button" aria-label="Quitar una bola de ${e(f.title)}">−</button>
       <span></span>
       <button class="step" type="button" aria-label="Añadir una bola de ${e(f.title)}">+</button></div>`).join("")}`;
@@ -322,12 +323,14 @@ function flavorPicker() {
       else scoopCounts.set(id, qty - 1);
       remaining++;
       update();
+      updateTotal();
     };
     plus.onclick = () => {
       if (!remaining) return;
       scoopCounts.set(id, (scoopCounts.get(id) || 0) + 1);
       remaining--;
       update();
+      updateTotal();
     };
   });
   update();
@@ -336,6 +339,7 @@ function cart() {
   $("#basket").innerHTML =
     `<div class="row"><h3>Pedido</h3>${act("clear", "", "Vaciar", "link")}</div><div class="lines"></div>
  <details id="scoop-counts" hidden></details>
+ <p id="scoop-extra" class="row" hidden></p>
  <p class="row">Subtotal con IVA <b id="subtotal"></b></p>
  <label class="row">Descuento manual ($) <input type="number" inputmode="decimal" min="0" step=".01" id="discount" value="${e(discount)}"></label>
  <div id="numbers" aria-live="polite"></div>${act("charge", "", "Cobrar", "solid")}<small>Simulación · Sin cobros reales</small>`;
@@ -361,6 +365,9 @@ function updateTotal() {
   const t = totals();
   const missing = shortage(basket);
   const valid = t.total > 0 && !missing;
+  const extras = $("#scoop-extra");
+  extras.hidden = !t.extras;
+  extras.innerHTML = t.extras ? `Extras de sabores <b>+${money(t.extras)}</b>` : "";
   $("#subtotal").textContent = money(t.subtotal);
   $("#numbers").innerHTML =
     basket.size && !t.total
@@ -506,7 +513,7 @@ function dashboard() {
       ${detail ? `<small>${e(detail)}</small>` : ""}</li>`;
   view.innerHTML =
     heading("Resumen del día", act("refresh", "", "Actualizar")) +
-    `<p>${data.day} · Hora de Ibarra</p><div class="metrics">
+    `<p>${data.day} · Hora local</p><div class="metrics">
  <div>Total cobrado<b>${money(total)}</b><small>Incluye ${money(tax)} de IVA</small></div>
  <div>Comprobantes vigentes<b>${data.payments.reduce((a, r) => a + r.n, 0)}</b></div>
  <div>Insumos por reponer<b>${low.length}</b></div>
@@ -726,6 +733,7 @@ async function showInvoice(number) {
        `<tr><td>${e(l.title)}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${money(l.qty * l.price)}</td></tr>`,
    ),
  )}
+ ${i.choices?.length ? `<p>Sabores · ${i.choices.map((f) => f.qty + " × " + e(f.title)).join(", ")}</p>` : ""}
  <p class="row">Subtotal ${i.taxIncluded ? "con" : "sin"} IVA <b>${money(i.subtotal)}</b></p>
  ${i.discount ? `<p class="row">Descuento <b>−${money(i.discount)}</b></p>` : ""}
  <p class="row">Base imponible <b>${money(i.base)}</b></p>
@@ -772,10 +780,12 @@ function catalog() {
     `<section class="flavor-list">
       <div class="row"><h3>Sabores del helado</h3>${admin() ? act("flavor", "", "Nuevo sabor") : ""}</div>
       <div class="flavor-choices">${data.flavors.map((f) => {
-        const name = flavorDot(f.color) + e(f.title) + (f.active ? "" : " · Inactivo");
-        return admin() ? act("flavor", f.id, name, "soft") : `<span>${name}</span>`;
+        const name = `${img(f)}<span><b>${flavorDot(f.color)}${e(f.title)}</b>
+          <small>${e(f.category)} · ${f.active ? "Activo" : "Inactivo"}</small>
+          <strong>${money(f.price)} por bola</strong></span>`;
+        return admin() ? act("flavor", f.id, name, "ficha-sabor") : `<div class="ficha-sabor">${name}</div>`;
       }).join("")}</div>
-      <p>La bola y el cono determinan el precio. Cada elección consume el helado de su receta.</p>
+      <p>La bola base cuesta ${money(product("sabor").price)} con IVA. Los sabores con un precio mayor suman la diferencia por cada bola elegida.</p>
     </section>` +
     rows(
       ["Producto", "Categoría", "Precio con IVA", "Porciones", "Visibilidad", ""],
@@ -785,35 +795,68 @@ function catalog() {
       ),
     );
 }
+function fotosDeCarta() {
+  return new Map(
+    data.products.flatMap((item) =>
+      [item.image, ...item.photos].map((file) => [file, file.replace(".webp", "").replaceAll("-", " ")]),
+    ),
+  );
+}
 function editFlavor(id) {
+  const base = product("sabor");
+  const photos = fotosDeCarta();
   const flavor = data.flavors.find((f) => f.id === id) || { active: true, color: "crema" };
   modal(
     id ? "Editar sabor" : "Nuevo sabor",
     `<form>
       ${field("title", "Nombre del sabor", flavor.title, "required maxlength=30")}
+      <div class="pair">
+        ${field("category", "Categoría", flavor.ownCategory ?? "", `maxlength="28" placeholder="${e(base.category)}"`)}
+        ${field("price", "Precio por bola con IVA ($)", ((flavor.price ?? base.price) / 100).toFixed(2),
+          `type="number" inputmode="decimal" step=".01" min="${base.price / 100}" max="1000" required`)}
+      </div>
+      <p class="nota-sabor" aria-live="polite"></p>
+      <div class="foto-sabor"><img alt="" width="68" height="68">
+        <label>Foto del sabor<select name="image">
+          ${option("", "Usar foto de la bola base", flavor.ownImage ?? "")}
+          ${[...photos].map(([file, label]) => option(file, label, flavor.ownImage)).join("")}
+        </select></label>
+      </div>
       <label>Tono en el creador
         <select name="color">${Object.entries(flavorColors).map(([key, [name]]) => option(key, name, flavor.color)).join("")}</select>
       </label>
       ${check("active", "Disponible en el creador y en caja", flavor.active)}
-      <p>Si se desactiva, se conserva el historial de ventas de este sabor.</p>
+      <p>Deja la categoría vacía para usar «${e(base.category)}». Desactivar conserva el historial de ventas.</p>
       ${submit()}</form>`,
-    (fields) => save("flavor", { id, title: fields.title, color: fields.color, active: !!fields.active }),
+    (fields) => save("flavor", {
+      id, title: fields.title, color: fields.color, active: !!fields.active,
+      category: fields.category.trim() || null, image: fields.image || null,
+      price: cents(fields.price), basePrice: base.price,
+    }),
   );
+  const price = $("[name=price]", inside);
+  const image = $("[name=image]", inside);
+  price.oninput = () => {
+    const delta = cents(price.value) - base.price;
+    $(".nota-sabor", inside).textContent = `Base de ${money(base.price)} con IVA. ` +
+      (delta > 0 && price.validity.valid
+        ? `Se sumarán ${money(delta)} por bola. Si cambia la base, se conserva este extra.`
+        : "Usa el precio base o uno superior.");
+  };
+  image.onchange = () => { $(".foto-sabor img", inside).src = asset(data.media, image.value || base.image); };
+  price.oninput();
+  image.onchange();
 }
 function editProduct(id) {
   const p = product(id) || {
     title: "",
-    category: "Copas",
+    category: "",
     description: "",
     price: 0,
     active: 1,
     public: 1,
   };
-  const photos = new Map(
-    data.products.flatMap((item) =>
-      [item.image, ...item.photos].map((file) => [file, file.replace(".webp", "").replaceAll("-", " ")]),
-    ),
-  );
+  const photos = fotosDeCarta();
   modal(
     id ? "Editar producto" : "Nuevo producto",
     `<form>
@@ -825,7 +868,8 @@ function editProduct(id) {
  ${field("description", "Descripción", p.description, "required maxlength=180")}
  <label>Foto del Drive<select name="image">${[...photos].map(([file, n]) => option(file, n, p.image)).join("")}</select></label>
  <div class="pair">${check("active", "Activo", p.active)}${check("public", "En el sitio público", p.public)}</div>
- <h3>Receta por porción</h3><p>Indica las cantidades de los insumos que usa.</p>
+ <h3>Receta por porción</h3><p>${id === "cono" ? "Incluye un envase de cono y exactamente una bola de helado." :
+   id === "sabor" ? "Esta presentación lleva exactamente una bola de helado." : "Indica las cantidades de los insumos que usa."}</p>
  <div class="pair recipe">${data.supplies.map((s) => field("qty-" + s.id, e(s.title) + " (" + s.unit + ")", data.recipes.find((r) => r.product === id && r.supply === s.id)?.qty || "", "type=number min=0 max=100000 placeholder=0")).join("")}</div>
  ${submit()}</form>`,
     (fields) =>

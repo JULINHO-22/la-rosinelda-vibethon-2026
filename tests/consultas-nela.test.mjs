@@ -9,6 +9,7 @@ const tropical = { id: "copa-tropical", title: "Copa Tropical", price: 383, regu
 const datos = {
   products: [paleta, desayuno, tropical],
   scoopPrices: { cono: 150, sabor: 120, chocolate: 40 },
+  scoopOptions: { chocolate: { title: "Salsa de chocolate" } },
   flavors: ["Chocolate", "Vainilla", "Rompasa", "Fresa"].map((title) => ({ title, active: 1 })),
   pickupEnabled: true,
 };
@@ -143,4 +144,41 @@ test("Se reconocen los productos que incluyen «de sabores» manteniendo las con
   const consultar = nuevo(null, { products: [{ id: "granizado", title: "Granizado de sabores", price: 275 }] });
   assert.match((await consultar("¿Cuánto cuestan dos granizados de sabores?")).texto, /\$5,50/);
   assert.equal(await consultar("¿Qué sabores tienen los granizados de sabores?"), null);
+});
+test("Nela utiliza el topping de la carta y omite los extras desactivados sin perder la base", async () => {
+  const peticiones = [];
+  const consultar = nuevo(async (_, lines) => { peticiones.push(lines); return { ok: true }; }, {
+    scoopOptions: { chocolate: { title: "Salsa de caramelo" } },
+  });
+  const r = await consultar("¿Cuánto cuesta un cono de fresa con salsa?");
+  assert.match(r.texto, /con salsa de caramelo.*\$1,90/);
+  assert.doesNotMatch(r.texto, /chocolate/i);
+  const conNombre = await consultar("¿Hay un cono de vainilla con salsa de caramelo?");
+  assert.match(conNombre.texto, /Disponible.*caramelo.*\$1,90/);
+  assert.deepEqual(peticiones, [
+    { lines: [{ creation: { base: "cono", sabores: ["Vainilla"], salsa: true }, price: 190, qty: 1 }] },
+  ]);
+  assert.doesNotMatch((await consultar("¿Cuánto sale un cono con salsa de chocolate?")).texto, /\$/);
+  const sinExtra = nuevo(null, { scoopPrices: { cono: 150, sabor: 120 } });
+  assert.match((await sinExtra("¿Cuánto vale un cono de tres bolas sin salsa?")).texto, /\$3,90/);
+  assert.match((await sinExtra("¿Cuánto vale un vasito con salsa?")).texto, /no está disponible/);
+  const sinCono = nuevo(null, { scoopPrices: { sabor: 120 } });
+  assert.match((await sinCono("¿Cuánto vale un cono?")).texto, /Puedes elegir vasito/);
+  assert.match((await sinCono("¿Cuánto vale un vasito?")).texto, /\$1,20/);
+  const sinBolasExtra = nuevo(null, { scoopPrices: { cono: 150 } });
+  assert.match((await sinBolasExtra("¿Cuánto vale un cono?")).texto, /\$1,50/);
+  assert.match((await sinBolasExtra("¿Cuánto vale un cono de dos bolas?")).texto, /una bola/);
+  const mismoNombre = nuevo(null, { scoopOptions: { chocolate: { title: "Fresa" } } });
+  assert.match((await mismoNombre("¿Cuánto vale un cono de fresa?")).texto, /1 bola por \$1,50/);
+  assert.match((await mismoNombre("¿Cuánto vale un cono de fresa con salsa de fresa?")).texto, /1 bola con fresa por \$1,90/);
+});
+test("El importe del creador suma ajustes por sabor y distingue precios mínimos de precios exactos", async () => {
+  const consultar = nuevo(null, { flavors: [
+    { title: "Fresa", adjustment: 25, active: 1 },
+    { title: "Chocolate", adjustment: 0, active: 1 },
+  ] });
+  assert.match((await consultar("¿Cuánto cuesta un cono de dos bolas con salsa?")).texto, /desde \$3,10/);
+  assert.match((await consultar("¿Cuánto cuestan dos conos de fresa con salsa?")).texto, /por \$4,30/);
+  assert.match((await consultar("¿Cuánto cuesta un vasito de fresa y fresa?")).texto, /por \$2,90/);
+  assert.match((await consultar("¿Cuánto cuesta un vasito de fresa y chocolate?")).texto, /por \$2,65/);
 });

@@ -132,6 +132,13 @@ body[data-view="home"] #top {
   outline: 4px solid var(--amarillo);
   outline-offset: -5px;
 }
+.simples button:only-child {
+  grid-column: 1/-1;
+}
+.simples-palo strong {
+  max-width: 8ch;
+  overflow-wrap: anywhere;
+}
 .simples-palo img {
   position: absolute;
   inset: 0;
@@ -253,7 +260,7 @@ body[data-view="home"] #top {
   --negro: #500d20;
   --borde: #ebdcca;
   width: min(92vw, 918px);
-  height: min(634px, 94dvh);
+  height: min(708px, 94dvh);
   max-width: 100vw;
   max-height: none;
   color: var(--negro);
@@ -337,6 +344,7 @@ body[data-view="home"] #top {
 }
 .taller-receta {
   position: absolute;
+  overflow-wrap: anywhere;
   inset: auto 0 0;
   padding: 23px 8px 15px;
   font-size: clamp(14px, 1.5vw, 18px);
@@ -399,8 +407,18 @@ body[data-view="home"] #top {
 }
 .taller-bases {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.taller-bases button:only-child {
+  grid-column: 1/-1;
+}
+.taller-base-actual {
+  display: block;
+  margin-top: 6px;
+  color: var(--caramelo);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .taller-bases button {
   background: white;
@@ -408,6 +426,8 @@ body[data-view="home"] #top {
   border-radius: 14px;
   padding: 12px 15px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
   align-items: center;
   justify-content: space-between;
   min-height: 46px;
@@ -443,6 +463,40 @@ body[data-view="home"] #top {
 }
 .taller-sabores span {
   overflow-wrap: anywhere;
+}
+.taller-sabores small {
+  display: block;
+  font-size: 12px;
+  color: var(--cereza);
+}
+.taller-aviso {
+  background: #ffefd3;
+  padding: 12px var(--sangria);
+  font-size: 15px;
+}
+.taller-seleccion {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block: 8px;
+  color: var(--caramelo);
+  font-size: 14px;
+}
+.taller-seleccion img {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.taller-seleccion span,
+.taller-extra span {
+  overflow-wrap: anywhere;
+}
+.taller-seleccion small {
+  margin-left: auto;
+  font-size: inherit;
+  white-space: nowrap;
 }
 .taller-fila.taller-selector {
   grid-template-columns: 24px 42px minmax(0, 1fr) 38px;
@@ -552,6 +606,7 @@ body[data-view="home"] #top {
 .taller-mas small,
 .taller-extra small {
   margin-left: auto;
+  white-space: nowrap;
 }
 .taller-extra {
   border-top: 1px solid var(--borde);
@@ -561,6 +616,7 @@ body[data-view="home"] #top {
 }
 .taller-extra input {
   accent-color: var(--cereza);
+  flex-shrink: 0;
   margin: 0 3px 0 0;
   width: 20px;
   height: 20px;
@@ -605,7 +661,7 @@ body[data-view="home"] #top {
   }
   #taller[open] {
     grid-template-columns: 1fr;
-    grid-template-rows: clamp(145px, 100dvh - 511px, 310px) minmax(0, 1fr) auto;
+    grid-template-rows: clamp(145px, 100dvh - 590px, 280px) minmax(0, 1fr) auto;
   }
   .taller-vista {
     grid-row: 1;

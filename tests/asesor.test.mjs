@@ -101,6 +101,18 @@ test("Nela distingue sabores de paletas y del creador, sin inventar disponibilid
   assert.equal(pedir("Quiero un vasito").productos.length, 0);
   assert.equal(iniciar()("Paletas").productos.length, 0);
 });
+test("Las sugerencias del creador solo ofrecen bases y extras activos con el nombre vigente", () => {
+  const opciones = { chocolate: { title: "Salsa de caramelo" } };
+  const pedir = iniciar({ scoopPrices: { sabor: 123, chocolate: 26 }, scoopOptions: opciones });
+  assert.match(pedir("¿Qué sabores tienen?").texto, /tu vasito.*Fresa/);
+  assert.match(pedir("¿Cuánto vale el topping?").texto, /Salsa de caramelo.*\$0,26/);
+  assert.match(pedir("¿Qué sabores tienen para el cono?").texto, /base no está disponible.*vasito/);
+  const soloCono = iniciar({ scoopPrices: { cono: 148 }, scoopOptions: opciones });
+  assert.match(soloCono("¿Cuánto vale el topping?").texto, /no hay extras disponibles/);
+  assert.match(soloCono("¿Qué sabores tienen?").texto, /tu cono puedes elegir/);
+  const cerrado = iniciar({ scoopPrices: {}, scoopOptions: {} });
+  assert.match(cerrado("¿Qué sabores tienen?").texto, /no está disponible/);
+});
 test("El desayuno usa la ficha y el precio actual de la carta, con acceso a la categoría", () => {
   const pedir = iniciar({ products: ampliada });
   for (const q of ["Desayunos", "¿Qué hay para desayunar?", "Precio del desayuno"]) {

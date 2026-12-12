@@ -174,7 +174,7 @@ export function iniciarAyuda({ products, media, promos, contact = {} }) {
     if (key === "map") {
       info.textContent = contact.address
         ? [contact.address, contact.city].filter(Boolean).join(" · ")
-        : "Consulta la dirección del local en Ibarra y abre el recorrido en Google Maps.";
+        : "Consulta la dirección del local y abre el recorrido en Google Maps.";
       detail.append(link("Ver el mapa de Rosinelda", "/visitanos#mapa"));
     } else if (key === "contact") {
       info.textContent = "¿Quieres hablar con la heladería?";

@@ -30,6 +30,17 @@ CREATE TABLE IF NOT EXISTS sale_flavors (
  sale TEXT NOT NULL REFERENCES sales(id), flavor TEXT NOT NULL REFERENCES flavors(id),
  qty INTEGER NOT NULL CHECK(qty>0), PRIMARY KEY(sale,flavor)
 );
+CREATE TABLE IF NOT EXISTS flavor_options (
+ flavor TEXT PRIMARY KEY REFERENCES flavors(id),
+ category TEXT, image TEXT,
+ adjustment INTEGER NOT NULL DEFAULT 0 CHECK(adjustment BETWEEN 0 AND 100000)
+);
+CREATE TABLE IF NOT EXISTS sale_flavor_details (
+ sale TEXT NOT NULL, flavor TEXT NOT NULL, title TEXT NOT NULL,
+ adjustment INTEGER NOT NULL CHECK(adjustment BETWEEN 0 AND 100000),
+ PRIMARY KEY(sale,flavor),
+ FOREIGN KEY(sale,flavor) REFERENCES sale_flavors(sale,flavor)
+);
 CREATE INDEX IF NOT EXISTS idx_sale_flavors_flavor ON sale_flavors(flavor);
 CREATE TABLE IF NOT EXISTS payments (
  id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, sale TEXT UNIQUE REFERENCES sales(id), username TEXT NOT NULL REFERENCES users(username),

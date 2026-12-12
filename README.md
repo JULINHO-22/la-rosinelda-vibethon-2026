@@ -58,6 +58,10 @@ En **Mi pedido** y al preparar el retiro, los botones y el campo numérico contr
 
 ### Sabores, sellos y ventas
 
+Cada sabor tiene su propia ficha en **Gestión → Catálogo → Sabores del helado**. El administrador elige nombre, color, estado, categoría, fotografía de la galería y precio por bola con IVA. La foto y la categoría se heredan de la presentación base cuando se dejan sin personalizar. El precio mínimo es el de una bola base. Si el administrador fija un precio mayor, se conserva la diferencia en centavos por bola, incluso si después cambia la base. El menú y la caja reflejan el nuevo valor.
+
+Ese extra se cuenta una vez por bola elegida, incluida la primera del cono. El servidor verifica el precio vigente al cobrar y registra el nombre y el extra en el comprobante. El extra nunca descuenta otra bola de inventario. Para cambiar el precio de todas las bolas manteniendo esas diferencias, edita la presentación base. La receta de cada bola y de cada cono debe incluir exactamente una bola de helado. El cono requiere también su envase. Si se desactiva la cobertura, el creador sigue ofreciendo las presentaciones disponibles.
+
 - Desde **Gestión → Catálogo** el administrador crea, edita y desactiva sabores. La carta, el creador, Nela y la caja reciben la lista desde Turso. La caja comprueba la revisión cada 800 ms cuando está activa. También se avisa entre pestañas y se revalidan precios y existencias al cobrar.
 - En **Mi pedido → Mis sellos**, crear una tarjeta anónima o vincular la que se usó en la caja. Una compra aprobada con tarjeta de sellos suma un sello, independientemente del medio de pago. Con nueve sellos, el próximo pago aprobado completa los diez y permite incluir un helado de una bola gratis en ese mismo pedido. Si se pospone el canje, los sellos se conservan. El canje consume inventario y aparece como descuento. Al anular se compensan el sello y el canje. El código se conserva en el navegador del visitante y la base guarda su huella. Para probarlo en local, ejecutar `node --test tests/club.test.mjs`.
 - En **Caja**, añadir una copa y abrir **Sabores** para registrar las bolas elegidas. Los helados personalizados de la web registran automáticamente sus sabores. El gráfico de **Resumen** cuenta las bolas identificadas en ventas vigentes de hoy. El gráfico horario agrupa el importe de las ventas según la hora de Ibarra.
@@ -99,6 +103,9 @@ erDiagram
     invoices ||--o| loyalty_events : acumula
     sales ||--o{ sale_flavors : detalla
     flavors ||--o{ sale_flavors : identifica
+    flavors ||--o| flavor_options : personaliza
+    sale_flavors ||--o| sale_flavor_details : conserva
+    store_contact ||--|| store_profile : presenta
     promotions ||--o| promotion_discounts : descuenta
     supplies ||--o{ movements : cambia
     sales o|--o{ movements : causa
@@ -119,6 +126,15 @@ El logotipo se conserva en el SVG entregado por el participante. La paleta, los 
 Las 21 fichas públicas y los 20 clips se prepararon a partir de fotos y videos compartidos para el reto. La portada combina tres recortes transparentes de las fotos originales, de 780 × 1150 px, con tres montajes de dos planos reales, recortados a 1056 × 1040 px y exportados a 30 fps. Los tres destacados de la cabecera de la carta cambian al seleccionar una categoría y dan acceso a las fichas. Seis tarjetas permiten recorrer fotos alternativas. La portada ilustrada «El placer de saborear» se ve completa en Visítanos y enlaza sus seis productos con la carta. La versión ampliable conserva los 3417 × 1300 px del original del Drive. Los 20 clips se exportaron a 1920 × 1080 desde el video de origen. Las fotografías de categoría, las frutas de Promociones y los carteles de Visítanos también son del Drive. La composición de la copa en el acceso de gestión fue adaptada con ImageGen a partir de una foto original. Codex se usó para implementar la interfaz y el backend, organizar los medios y preparar las pruebas. Los guiones de venta verifican totales y movimientos en la base. [Material de Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
 ## Publicación y comprobación
+
+La instalación nueva usa la semilla. Para actualizar una tienda de la versión anterior, cargar en la terminal privada las variables de Turso de la base de destino y ejecutar estos dos comandos **antes** de desplegar el nuevo backend.
+
+```sh
+node scripts/contacto.mjs --perfil
+node scripts/variantes.mjs
+```
+
+Las migraciones se pueden repetir. Añaden el perfil del local, las opciones comerciales del sabor y los importes históricos por sabor. Respetan ventas, existencias, usuarios y precios anteriores. La vista de facturación suma los importes de las líneas de producto y los extras de las bolas seleccionadas. En SQL, para conciliar un subtotal se suman por venta `sale_lines.qty * sale_lines.price` y `sale_flavors.qty * sale_flavor_details.adjustment` por separado antes de combinar ambos resultados.
 
 1. Asociar un proyecto de Vercel, una base Turso y un store público de Vercel Blob a la entrega. Configurar `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` para el servidor y el build. El proceso de carga de medios también requiere `BLOB_READ_WRITE_TOKEN`. [Nombres de las variables](.env.example)
 2. En la terminal de aprovisionamiento, definir también `ROSINELDA_ADMIN_PASSWORD` y `ROSINELDA_CASHIER_PASSWORD` con dos claves privadas distintas. Para habilitar los pedidos simulados, definir también `ROSINELDA_RETIROS=demo` tanto al inicializar como en el servidor. Al omitirla se desactivan los pedidos desde la web. Ejecutar `npm run seed -- --ofertas-demo` y `npm run media`. La carga registra las URLs en Turso y reconoce archivos ya subidos por su contenido.

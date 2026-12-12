@@ -1,4 +1,4 @@
-import { saboresActivos } from "./sabores.js";
+import { opcionesTaller, precioCreacion } from "./sabores.js";
 import { clasificar } from "./modelo-nela.js";
 
 const opciones = ["Ayúdame a elegir", "Ver promociones", "Cómo llegar"];
@@ -97,7 +97,7 @@ function intencion(q, inferida) {
   return inferida;
 }
 export function crearAsesor(
-  { products, promos, contact, pickupEnabled, flavors, scoopPrices },
+  { products, promos, contact, pickupEnabled, flavors, scoopPrices, scoopOptions },
   { norm, money, hayTaller = () => false },
 ) {
   let anteriores = [];
@@ -109,7 +109,9 @@ export function crearAsesor(
   let esperandoMonto = false;
   let preferencia = [];
   let familia;
-  const disponibles = saboresActivos({ flavors }).map((f) => f.title);
+  const taller = opcionesTaller({ flavors, scoopPrices, scoopOptions });
+  const bases = scoopPrices ? taller.bases : "cono o vasito";
+  const disponibles = taller.disponibles.map((f) => f.title);
   const listaSabores = new Intl.ListFormat("es").format(disponibles);
   const nombres = disponibles.map((s) =>
     norm(s)
@@ -178,6 +180,7 @@ export function crearAsesor(
   const canales = [];
   if (contact?.email) canales.push([contact.email, "mailto:" + contact.email]);
   if (contact?.facebook) canales.push(["Facebook", contact.facebook]);
+  if (contact?.instagram) canales.push(["Instagram", contact.instagram]);
   const carta = [["Explorar la carta", "/catalogo"]];
   const respuesta = (texto, lista = [], sugerencias = opciones, enlaces = []) => ({
     texto,
@@ -276,7 +279,8 @@ export function crearAsesor(
     if (tipo === "disponibilidad" || /\b(stock|existencias?|cuantos quedan|cuantas quedan)\b/.test(q))
       return respuesta(
         pickupEnabled
-          ? "¿Qué producto y cuántas unidades quieres consultar? Para un cono o vasito, indica también los sabores."
+          ? "¿Qué producto y cuántas unidades quieres consultar?" +
+            (taller.activo ? " Para un " + bases + ", indica también los sabores." : "")
           : "No puedo comprobar la disponibilidad en este momento. Consulta al local antes de ir.",
         [],
         [],
@@ -330,28 +334,43 @@ export function crearAsesor(
     if (consultaPaleta && (pideSabores || saborConocido || saborNoRegistrado)) {
       const paleta = ficha?.p || anteriores[0];
       return respuesta(
-        "La carta no especifica los sabores de las paletas. Consulta al local o elige sabores en un cono o vasito.",
+        "La carta no especifica los sabores de las paletas. Consulta al local." +
+          (bases && disponibles.length ? " Puedes elegir sabores en un " + bases + "." : ""),
         recordar([paleta]),
-        ["Sabores del cono", "Contacto"],
+        bases && disponibles.length ? ["Sabores del " + (taller.cono ? "cono" : "vasito"), "Contacto"] : ["Contacto"],
         hayTaller() ? creador : [],
       );
     }
-    if (
-      !ficha &&
-      !saborNoRegistrado &&
-      tipo === "precio" &&
-      /\b(conos?|vasitos?|bolas?)\b/.test(q) &&
-      hayTaller() &&
-      disponibles.length &&
-      [scoopPrices?.cono, scoopPrices?.sabor, scoopPrices?.chocolate].every((n) => Number.isInteger(n) && n > 0)
-    ) {
-      const { cono, sabor, chocolate } = scoopPrices;
+    const pideBase = /\b(conos?|vasitos?|bolas?)\b/.test(q);
+    const pideExtra = /\b(salsas?|toppings?|extras?)\b/.test(q) ||
+      (taller.extra && !nombres.includes(norm(taller.extra)) && contiene(q, norm(taller.extra)));
+    if (!ficha && scoopPrices && (pideBase || pideExtra || pideSabores || saborConocido && consultaBola) && !taller.activo)
+      return respuesta("El creador de helados no está disponible en este momento.", [], ["Ver la carta"], carta);
+    if (!ficha && taller.activo && (
+      (!taller.cono && /\bconos?\b/.test(q)) || (!taller.vaso && /\bvasitos?\b/.test(q))
+    ))
+      return respuesta("Esa base no está disponible. Puedes elegir " + bases + ".", [], ["Ver la carta"], creador);
+    if (!ficha && taller.activo && pideExtra && !pideBase) {
+      const mensaje = taller.extra
+        ? "El extra disponible es " + taller.extra + " por " + money(scoopPrices.chocolate) + ". Precio de demostración con IVA incluido."
+        : "Ahora mismo no hay extras disponibles.";
+      return respuesta(mensaje, [], ["Ver la carta"], creador);
+    }
+    if (!ficha && !saborNoRegistrado && tipo === "precio" && pideBase && hayTaller() && taller.activo) {
+      const indice = nombres.findIndex((nombre) => contiene(q, nombre));
+      const elegido = taller.disponibles[indice] || taller.barata;
+      const desde = indice < 0 && taller.disponibles.some((f) => f.adjustment > 0) ? "desde " : "";
+      const importe = (base) => desde + money(precioCreacion(scoopPrices, base, [elegido], false));
+      const partes = [];
+      if (taller.cono) partes.push("el cono cuesta " + importe("cono"));
+      if (taller.vaso) partes.push("el vasito " + importe("vaso"));
       return respuesta(
-        "Con una bola, el cono cuesta " + money(cono) + " y el vasito " + money(sabor) +
-          ". Cada bola adicional cuesta " + money(sabor) + " y la salsa de chocolate " + money(chocolate) +
-          ". Puedes elegir hasta tres bolas. Precios de demostración con IVA incluido.",
+        "Con una bola, " + partes.join(" y ") + "." +
+          (taller.vaso ? " Cada bola adicional cuesta " + importe("vaso") + "." : "") +
+          (taller.extra ? " " + taller.extra + " por " + money(scoopPrices.chocolate) + "." : "") +
+          (desde ? " El total depende de los sabores." : "") + " Precios de demostración con IVA incluido.",
         [],
-        ["¿Qué sabores tienen para el cono?"],
+        ["¿Qué sabores tienen?"],
         creador,
       );
     }
@@ -371,7 +390,7 @@ export function crearAsesor(
           carta,
         );
       return respuesta(
-        "Para tu cono o vasito puedes elegir entre " + listaSabores + ".",
+        "Para tu " + bases + " puedes elegir entre " + listaSabores + ".",
         [],
         ["Ver la carta", "Contactar al local"],
         hayTaller() ? creador : carta,
@@ -388,7 +407,7 @@ export function crearAsesor(
       tipo !== "ubicacion"
     )
       return respuesta(
-        "Arma un cono o vasito de una a tres bolas. Puedes elegir entre " +
+        "Arma un " + bases + (taller.maximo === 1 ? " de una bola." : " de una a tres bolas.") + " Puedes elegir entre " +
           listaSabores +
           ". El precio de demostración ya incluye IVA.",
         [],

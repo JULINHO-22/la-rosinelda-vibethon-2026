@@ -336,14 +336,59 @@ small {
   flex-wrap: wrap;
 }
 .flavor-choices {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+  gap: 10px;
+  margin-top: 15px;
 }
-.flavor-choices > * {
-  max-width: 100%;
+.flavor-choices .ficha-sabor {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--borde);
+  border-radius: 15px;
+  padding: 10px;
+  text-align: left;
+  color: var(--cacao);
+  background: #fffaf2;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.flavor-choices button.ficha-sabor:hover {
+  border-color: var(--cereza);
+  background: #fff3df;
+}
+.ficha-sabor img, .foto-sabor img {
+  width: 52px;
+  height: 58px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.ficha-sabor > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ficha-sabor small, #scoop-counts b small, .nota-sabor {
+  display: block;
+  color: var(--caramelo);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.ficha-sabor strong {
+  color: var(--cereza);
+  font-size: 15px;
+}
+.foto-sabor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.foto-sabor select {
+  width: 100%;
+  min-width: 0;
 }
 .flavor-list p,
 #scoop-counts p {

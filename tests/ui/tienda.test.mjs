@@ -94,6 +94,168 @@ const cuentas = () => useDb((db) => db.get(`
          (SELECT COUNT(*) FROM loyalty_events) AS sellos,
          (SELECT stock FROM supplies WHERE id='cono') AS conos`));
 
+async function editarEnGestion(page, accion, id) {
+  await page.goto("/gestion");
+  await page.locator("#signin [name=username]").fill("admin");
+  await page.locator("#signin [name=password]").fill(process.env.ROSINELDA_ADMIN_PASSWORD);
+  await page.locator("#signin button").click();
+  await page.locator('#tabs [data-id="Catálogo"]').click();
+  await page.locator(`#view [data-action="${accion}"][data-id="${id}"]`).click();
+  return page.locator("#inside form");
+}
+
+async function guardarEnGestion(page, formulario) {
+  await formulario.locator('button[type="submit"]').click();
+  await page.locator("#message").filter({ hasText: "Cambios guardados" }).waitFor();
+}
+
+async function abrirCreador(page) {
+  await page.goto("/catalogo");
+  await page.locator(".chat-flotante").waitFor();
+  const abrir = page.locator("[data-crear]:enabled:visible").first();
+  assert.ok(await abrir.count(), "El creador debe estar disponible con o sin topping");
+  await abrir.click();
+  await page.locator('#taller [data-base="cono"]').click();
+  await page.locator(".taller-fila").getByRole("radio", { name: "Fresa" }).check();
+}
+
+async function pagarCreacion(page, importe) {
+  assert.equal(await page.locator(".taller-pie strong").innerText(), importe);
+  await page.locator(".taller-guardar").click();
+  await page.locator("#saved[open]").waitFor();
+  assert.equal(await page.locator("#saved [data-importe]").innerText(), importe);
+  await page.locator(".lista-pedir").click();
+  await page.locator(".pedido-pagar").click();
+  await page.locator(".pedido-codigo strong").waitFor();
+  assert.equal(await page.locator(".pedido-total strong").innerText(), importe);
+  assert.equal((await cuentas()).ventas, 1);
+}
+
+test("El nombre y el importe del topping coinciden en Nela, creador, retiro y factura", async (t) => {
+  const page = await abrir(t, dispositivos[0]);
+  const formulario = await editarEnGestion(page, "product", "chocolate");
+  await formulario.locator("[name=title]").fill("Salsa de caramelo");
+  await formulario.locator("[name=price]").fill("0.53");
+  await guardarEnGestion(page, formulario);
+  await abrirCreador(page);
+  assert.match(await page.locator(".taller-extra").innerText(), /salsa de caramelo/i);
+  await page.locator(".taller-extra input").check();
+  await pagarCreacion(page, "$2,03");
+  assert.match(await page.locator(".pedido-detalle").innerText(), /salsa de caramelo/i);
+  const registrado = await useDb((db) => db.get(
+    "SELECT title,price FROM sale_lines WHERE product='chocolate'",
+  ));
+  assert.deepEqual(registrado, { title: "Salsa de caramelo", price: 53 });
+  await page.goto("/catalogo");
+  await page.locator(".chat-flotante").click();
+  await page.locator("#chat input").fill("¿Cuánto cuesta un cono de fresa con salsa?");
+  await page.locator("#chat input").press("Enter");
+  const respuesta = await page.locator(".chat-respuesta").nth(1).innerText();
+  assert.match(respuesta, /salsa de caramelo/i);
+  assert.match(respuesta, /\$2,03/);
+});
+
+test("Desactivar el topping conserva el creador y permite retirar un cono sin salsa", async (t) => {
+  const page = await abrir(t, dispositivos[1]);
+  const formulario = await editarEnGestion(page, "product", "chocolate");
+  await formulario.locator("[name=active]").uncheck();
+  await guardarEnGestion(page, formulario);
+  await abrirCreador(page);
+  assert.equal(await page.locator(".taller-extra input:enabled:visible").count(), 0);
+  await pagarCreacion(page, "$1,50");
+  assert.doesNotMatch(await page.locator(".pedido-detalle").innerText(), /salsa/i);
+  assert.equal((await cuentas()).conos, 9);
+  const salsas = await useDb((db) => db.get("SELECT COUNT(*) n FROM sale_lines WHERE product='chocolate'"));
+  assert.equal(salsas.n, 0);
+});
+
+test("La gestión rechaza una receta de cono sin helado y conserva la receta anterior", async (t) => {
+  const page = await abrir(t, dispositivos[1]);
+  const formulario = await editarEnGestion(page, "product", "cono");
+  await formulario.locator('[name="qty-helado"]').fill("0");
+  const peticion = page.waitForResponse("**/api/tienda?op=product");
+  await formulario.locator('button[type="submit"]').click();
+  assert.equal((await peticion).status(), 400);
+  await page.locator("#sheet .error").filter({ hasText: /helado|bola/i }).waitFor();
+  const receta = await useDb((db) => db.all(
+    "SELECT supply,qty FROM recipes WHERE product='cono' ORDER BY supply",
+  ));
+  assert.deepEqual(receta, [{ supply: "cono", qty: 1 }, { supply: "helado", qty: 1 }]);
+});
+
+test("Editar precio, categoría y foto por sabor actualiza la caja y el creador por cada bola", async (t) => {
+  const page = await abrir(t, dispositivos[1]);
+  const formulario = await editarEnGestion(page, "flavor", "naranja");
+  await formulario.locator("[name=price]").fill("1.55");
+  await formulario.locator("[name=category]").fill("Especiales");
+  const foto = formulario.locator("select[name=image]");
+  const anterior = await foto.inputValue();
+  const alternativa = (await foto.evaluate((n) => [...n.options].map((o) => o.value)))
+    .find((valor) => valor && valor !== anterior);
+  assert.ok(alternativa);
+  await foto.selectOption(alternativa);
+  await guardarEnGestion(page, formulario);
+
+  const respuesta = await page.request.get("/api/tienda?op=catalog");
+  const { flavors } = await respuesta.json();
+  const especial = flavors.find((f) => f.id === "naranja");
+  assert.equal(especial.price, 155);
+  assert.equal(especial.category, "Especiales");
+  assert.equal(especial.image, alternativa);
+  assert.equal(especial.adjustment, 35);
+  assert.equal(flavors.find((f) => f.id === "rosa").price, 120);
+
+  await page.locator('#tabs [data-id="Caja"]').click();
+  await page.locator('.tiles [data-id="cono"]').click();
+  await page.locator("#scoop-counts summary").click();
+  await page.getByRole("button", { name: "Añadir una bola de Chocolate" }).click();
+  assert.match(await page.locator("#numbers").innerText(), /\$1,85/);
+  await abrirCreador(page);
+  assert.equal(await page.locator(".taller-pie strong").innerText(), "$1,50");
+  await page.locator(".taller-fila").getByRole("radio", { name: "Chocolate" }).check();
+  assert.equal(await page.locator(".taller-pie strong").innerText(), "$1,85");
+  await page.locator(".taller-mas").click();
+  await page.locator(".taller-fila").last().getByRole("radio", { name: "Chocolate" }).check();
+  await pagarCreacion(page, "$3,40");
+  const vendido = await useDb((db) => db.get(
+    "SELECT s.total,f.qty FROM sales s JOIN sale_flavors f ON f.sale=s.id WHERE f.flavor='naranja'",
+  ));
+  assert.deepEqual(vendido, { total: 340, qty: 2 });
+});
+
+test("La portada, carta y visita reflejan cambios de la ficha de la tienda y de los productos", async (t) => {
+  const page = await abrir(t, dispositivos[1]);
+  await useDb(async (db) => {
+    await db.run(
+      "UPDATE store_contact SET city=?,address=?,email=? WHERE id=1",
+      "Quito, Pichincha · Ecuador", "Calle A y Avenida B", "demo@example.com",
+    );
+    await db.run(
+      "UPDATE store_profile SET foundedYear=?,story=?,sourceLabel=? WHERE id=1",
+      1999, "Nuestra historia de prueba.", "Ficha de prueba",
+    );
+    await db.run("UPDATE products SET category=? WHERE id='banana-split'", "Postres");
+    await db.run("UPDATE products SET title=? WHERE id='desayuno'", "Desayuno de ejemplo");
+  }, true);
+  await page.goto("/");
+  await page.locator(".ventana strong").filter({ hasText: "Postres" }).waitFor();
+  assert.match(await page.locator(".origen").textContent(), /Quito\s+Desde 1999/);
+  await page.goto("/catalogo");
+  await page.locator(".origen-carta").waitFor();
+  assert.match(await page.locator(".origen-carta").textContent(), /Quito\s+Desde 1999/);
+  await page.goto("/visitanos");
+  await page.locator(".lugar-titulo").waitFor();
+  assert.match(await page.locator(".lugar-titulo").textContent(), /Quito/);
+  assert.equal(await page.locator(".lugar-sello b").textContent(), "1999");
+  assert.equal(
+    await page.locator("[data-historia]").textContent(),
+    "Desde 1999 servimos helados en Quito. Nuestra historia de prueba.",
+  );
+  assert.equal(await page.locator("[data-canal=email]").getAttribute("href"), "mailto:demo@example.com");
+  assert.match(await page.locator(".carteles").textContent(), /Ver Desayuno de ejemplo/);
+  assert.equal(await page.locator(".avenida-local").textContent(), "Avenida B");
+});
+
 for (const { nombre, ...opciones } of dispositivos) {
   test(nombre + " · al agotarse los conos se conserva la receta y se ofrece el vasito", async (t) => {
     const page = await abrir(t, opciones);

@@ -1,5 +1,7 @@
 // Las palabras se interpretan en el navegador. Solo se consulta disponibilidad
 // con líneas de catálogo validadas. Este módulo nunca confirma una compra.
+import { opcionesTaller, precioCreacion } from "./sabores.js";
+
 const numeros = new Map(
   "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte"
     .split(" ").map((n, i) => [n, i]),
@@ -74,37 +76,61 @@ function identificar(tokens, fichas) {
 }
 
 function personalizar(q, data, norm, requiereStock) {
-  const { cono, sabor, chocolate } = data.scoopPrices || {};
-  const activos = (data.flavors || []).filter((f) => f.active);
-  if (!activos.length || ![cono, sabor, chocolate].every(precioValido))
+  const taller = opcionesTaller(data);
+  const { disponibles, extra, barata } = taller;
+  if (!taller.activo)
     return { texto: "El creador de helados no está disponible en este momento.", enlaces: carta };
   const [, unidades, envase] = q.match(/\b(?:(\d+) )?(conos?|vas(?:it)?os?)\b/);
   const qty = Number(unidades ?? 1);
   if (qty < 1 || qty > 99) return rango;
   const base = envase.startsWith("cono") ? "cono" : "vaso";
-  if (/\bsalsa de (?!chocolate\b)/.test(q))
-    return { texto: "Solo puedo calcular la salsa de chocolate de la carta.", enlaces: creador };
-  const salsa = /\bsalsa\b/.test(q) && !/\bsin salsa\b/.test(q);
-  const sinSalsa = q.replace(/\bsalsa(?: de chocolate)?\b/g, "");
-  const sabores = [];
-  const nombres = activos.map((f) => ({ titulo: f.title, nombre: palabras(norm(f.title)).split(" ") }));
+  if (!taller[base])
+    return { texto: "Esa base no está disponible. Puedes elegir " + taller.bases + ".", enlaces: creador };
+  // Extraer el nombre completo antes de contar sabores. Un topping puede
+  // contener el nombre de un sabor y nunca debe contarse como otra bola.
+  const etiqueta = extra && palabras(norm(extra));
+  let sinNombre = q;
+  if (etiqueta) {
+    // Si comparten nombre solo un pedido explícito de salsa suma el extra.
+    const coincideSabor = disponibles.some((f) => palabras(norm(f.title)) === etiqueta);
+    const nombresExtra = ["salsa de " + etiqueta, "topping de " + etiqueta];
+    if (!coincideSabor) nombresExtra.push(etiqueta);
+    const nombre = nombresExtra.find((texto) => (" " + q + " ").includes(" " + texto + " "));
+    if (nombre) sinNombre = (" " + q + " ").replace(" " + nombre + " ", " salsa ").trim();
+  }
+  const salsa = /\b(salsa|topping)\b/.test(sinNombre) && !/\bsin (salsa|topping)\b/.test(sinNombre);
+  if (salsa && !extra)
+    return { texto: "El extra no está disponible. Puedes crear el helado sin ese complemento.", enlaces: creador };
+  if (salsa && /\b(salsa|topping) de\b/.test(sinNombre))
+    return { texto: "El extra de la carta es " + extra + ". ¿Quieres calcularlo con ese complemento?", enlaces: creador };
+  const sinSalsa = sinNombre.replace(/\b(salsa|topping)\b/g, "");
+  const elegidos = [];
+  const nombres = disponibles.map((f) => ({ ficha: f, nombre: palabras(norm(f.title)).split(" ") }))
+    .sort((a, b) => b.nombre.length - a.nombre.length);
   const tokens = sinSalsa.split(" ");
   for (let i = 0; i < tokens.length; i++) {
     const opcion = nombres.find((f) => f.nombre.every((palabra, j) => tokens[i + j] === palabra));
     if (opcion) {
-      sabores.push(opcion.titulo);
+      elegidos.push(opcion.ficha);
       i += opcion.nombre.length - 1;
     }
   }
+  const sabores = elegidos.map((f) => f.title);
   const bolas = Number(q.match(/\b(\d+) (?:bolas?|bolitas?)\b/)?.[1] ?? (sabores.length || 1));
   if (bolas < 1 || bolas > 3 || sabores.length > bolas)
     return { texto: "Cada cono o vasito lleva de una a tres bolas. ¿Cuántas quieres por helado?", enlaces: creador };
+  if (bolas > taller.maximo)
+    return { texto: "Solo puedes pedir el cono de una bola por ahora.", enlaces: creador };
   if ((requiereStock && sabores.length !== bolas) || (!sabores.length && /\b(?:bolas?|bolitas?|conos?|vas(?:it)?os?) de [a-z]/.test(q)))
     return { texto: "Elige el sabor de cada bola en «Crea tu helado» para comprobar la disponibilidad de tu combinación.", enlaces: creador };
-  const price = (base === "cono" ? cono : sabor) + (bolas - 1) * sabor + (salsa ? chocolate : 0);
+  const desde = sabores.length < bolas && disponibles.some((f) => f.adjustment > 0);
+  const faltan = Array(bolas - elegidos.length).fill(barata);
+  const price = precioCreacion(data.scoopPrices, base, [...elegidos, ...faltan], salsa);
+  if (!precioValido(price))
+    return { texto: "No pude comprobar el precio de esa combinación. Revisa el creador.", enlaces: creador };
   const title = (base === "cono" ? "Cono" : "Vasito") + " de " + bolas + (bolas === 1 ? " bola" : " bolas") +
-    (salsa ? " con salsa de chocolate" : " sin salsa");
-  return { title, bolas, linea: { creation: { base, sabores, salsa }, price, qty } };
+    (salsa ? " con " + extra[0].toLowerCase() + extra.slice(1) : "");
+  return { title, bolas, desde, linea: { creation: { base, sabores, salsa }, price, qty } };
 }
 
 export function crearConsultas(data, { api, norm, money }) {
@@ -174,7 +200,8 @@ export function crearConsultas(data, { api, norm, money }) {
     const total = lines.reduce((suma, l) => suma + l.price * l.qty, 0);
     const resumen = items.map(({ title, linea }) => linea.qty + " × " + title).join(" + ");
     const respuesta = {
-      texto: resumen + " por " + money(total) + " en total, IVA incluido." + (receta ? " Precio de demostración." : ""),
+      texto: resumen + (items[0].desde ? " desde " : " por ") + money(total) + " en total, IVA incluido." +
+        (items[0].desde ? " El precio final depende de los sabores." : "") + (receta ? " Precio de demostración." : ""),
       productos: partes.map(({ producto }) => ({ producto, importe: money(producto.price) })),
       enlaces: receta ? creador : [],
       sugerencias: ["Ver la carta"],

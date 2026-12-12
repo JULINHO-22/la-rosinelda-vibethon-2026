@@ -16,7 +16,7 @@ const paisaje = `
       1492 91 1590 70V420H-110Z"/>
   </svg>`;
 
-function iniciarPostales(album, productos, src) {
+function iniciarPostales(album, productos, src, anio) {
   const destacados = ["waffles", "desayuno", "copa-rosinelda"]
     .map((id) => productos.find((p) => p.id === id))
     .filter(Boolean);
@@ -30,7 +30,7 @@ function iniciarPostales(album, productos, src) {
       <span class="lugar-cta">Ver ficha <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
       <span class="lugar-plato" aria-live="polite" aria-atomic="true"><strong></strong><small></small></span>
     </button>
-    <div class="lugar-sello">Desde <b>1988</b></div>
+    <div class="lugar-sello">Desde <b></b></div>
     <figcaption>
       <button type="button" aria-label="Foto anterior">
         <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
@@ -40,6 +40,8 @@ function iniciarPostales(album, productos, src) {
       </button>
     </figcaption>`;
   const pila = $(".lugar-pila", album);
+  $(".lugar-sello", album).hidden = !anio;
+  $(".lugar-sello b", album).textContent = anio ?? "";
   const [anterior, siguiente] = all("figcaption button", album);
   anterior.hidden = siguiente.hidden = fotos.length < 2;
   const postales = fotos.map((producto) => {
@@ -166,13 +168,10 @@ export function iniciarLugar(data, src) {
   const historia = $(".postal-al-pie", lugar);
   lugar.className = "escena-interior lugar";
   titulo.className = "lugar-titulo";
-  titulo.innerHTML = "<span>Visítanos en</span> <strong>Ibarra</strong>";
   album.className = "lugar-album";
   album.setAttribute("aria-label", "Fotos de la casa");
-  iniciarPostales(album, data.products, src);
+  iniciarPostales(album, data.products, src, data.contact?.foundedYear);
   datos.className = "lugar-datos";
-  $("p", historia).textContent =
-    "Desde 1988 servimos helados en Ibarra. Aquí el café se acompaña con humitas, quimbolitos y tamales lojanos.";
   $("#mapa").append(historia);
   lugar.replaceChildren(titulo, album, datos);
   lugar.insertAdjacentHTML("afterbegin", paisaje);

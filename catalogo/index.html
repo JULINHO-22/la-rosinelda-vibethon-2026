@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#61340E" />
     <meta
       name="description"
-      content="Conoce las copas, helados y bebidas de Rosinelda en Ibarra. Explora sus videos y arma tu pedido de demostración."
+      content="Conoce las copas, helados y bebidas de Rosinelda. Explora sus videos y arma tu pedido de demostración."
     />
-    <title>Rosinelda · Heladería en Ibarra</title>
+    <title>Rosinelda · Heladería</title>
     <link rel="icon" href="/assets/rosinelda_logo_Color.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/marca.css" />
     <link rel="stylesheet" href="/catalogo.css" />
@@ -59,7 +59,7 @@
     <div id="top" tabindex="-1">
       <header class="wrap">
         <a class="logo" href="/" aria-label="Rosinelda, inicio"
-          ><img src="/assets/rosinelda_logo_Color.svg" width="90" height="94" alt="Rosinelda desde 1988"
+          ><img src="/assets/rosinelda_logo_Color.svg" width="90" height="94" alt="Rosinelda"
         /></a>
         <nav id="nav" aria-label="Principal">
           <a href="/">Inicio</a><a href="/catalogo">Catálogo</a><a href="/promociones">Promociones</a
@@ -82,14 +82,14 @@
         <div class="carga-datos" aria-hidden="true"><i></i><i></i><i></i></div>
         Preparando la carta…
       </div>
-      <section class="cover" hidden data-page="/" aria-label="Rosinelda en Ibarra">
+      <section class="cover" hidden data-page="/" aria-label="Rosinelda">
         <div class="scene-show">
           <div class="scene-content">
             <div class="scene-edition">
               <span>Las copas de la casa</span>
               <span
-                ><b>Ibarra<span class="place-country">, Ecuador</span></b
-                ><i aria-hidden="true"></i><b>Desde 1988</b></span
+                ><b><span data-localidad></span><span class="place-country"></span></b
+                ><i aria-hidden="true"></i><b>Desde <span data-fundacion></span></b></span
               >
             </div>
             <div class="scene-stage">
@@ -198,17 +198,16 @@
       <section hidden class="wrap page visit" data-page="/visitanos">
         <div class="postal-fondo">
           <div class="postal-local">
-            <h1 class="postal-ciudad">Visítanos en <strong>Ibarra</strong></h1>
+            <h1 class="postal-ciudad"><span>Visítanos en</span> <strong data-localidad></strong></h1>
             <figure class="postal-foto">
               <div class="postal-estampilla">
                 <img
-                  data-file="desayuno.webp"
                   width="1280"
                   height="719"
-                  alt="El desayuno de Rosinelda con café, huevos, pan y jugo"
+                  alt=""
                 />
               </div>
-              <span class="postal-sello">Desde <b>1988</b></span>
+              <span class="postal-sello">Desde <b data-fundacion></b></span>
             </figure>
             <div class="postal-datos">
               <address>
@@ -239,14 +238,11 @@
             </div>
           </div>
           <div class="postal-al-pie">
-            <p>
-              Heladería, frutería y cafetería. Aquí el café se acompaña con humitas, quimbolitos y tamales
-              lojanos.
-            </p>
+            <p data-historia></p>
             <div class="postal-enlaces">
               <a href="#contacto">Contáctanos <svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg></a>
               <a data-canal="sourceUrl" hidden target="_blank" rel="noopener"
-                >Visit Ibarra <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg></a
+                ><span data-etiqueta></span> <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg></a
               >
             </div>
           </div>
@@ -345,7 +341,7 @@
                 alt="Cartel original Desayunos, con café, jugo, huevos y pan"
               />
               <span
-                >Ver desayuno en la carta <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+                ><svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
               ></span>
             </a>
             <a href="/catalogo?producto=copa-rosinelda">
@@ -357,7 +353,7 @@
                 alt="Cartel original de la Copa Rosinelda coronada con una frutilla"
               />
               <span
-                >Ver Copa Rosinelda <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+                ><svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
               ></span>
             </a>
             <a href="/catalogo?producto=duraznos">
@@ -369,7 +365,7 @@
                 alt="Cartel original Duraznos con crema, una copa de fruta con crema y frutillas"
               />
               <span
-                >Ver duraznos con crema <svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
+                ><svg aria-hidden="true" class="icon"><use href="#arrow" /></svg
               ></span>
             </a>
           </div>

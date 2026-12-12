@@ -1,7 +1,7 @@
 import { $, all, money, esc } from "./shared.js";
 import { abrirFicha } from "./catalogo.js";
 import { dibujarHelado, dibujarMuestra } from "./dibujo.js";
-import { saboresActivos } from "./sabores.js";
+import { opcionesTaller, precioCreacion } from "./sabores.js";
 
 const flecha = '<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>';
 const bolsa = '<svg class="icon" aria-hidden="true"><use href="#sumar-bolsa"/></svg>';
@@ -12,7 +12,7 @@ const anteriores = { chocolate: "naranja", frutilla: "rosa", vainilla: "crema" }
 const ids = new Map(Object.entries(anteriores).map(([id, color]) => [color, id]));
 const identificar = (h) =>
   [h.base, ...h.sabores.map((s) => ids.get(s) ?? s), h.salsa ? "con" : "sin"].join("-");
-function recuperar(opciones) {
+function recuperar() {
   try {
     const actuales = localStorage.getItem(clave);
     const datos = JSON.parse(actuales ?? localStorage.getItem("rosinelda.creaciones-v1"));
@@ -31,7 +31,7 @@ function recuperar(opciones) {
           Array.isArray(x.sabores) &&
           x.sabores.length > 0 &&
           x.sabores.length <= 3 &&
-          x.sabores.every((s) => opciones.includes(s)),
+          x.sabores.every((s) => typeof s === "string" && s.length > 0 && s.length <= 64),
       );
   } catch {}
   return [];
@@ -42,11 +42,11 @@ const nombre = (h) =>
   h.sabores.length +
   (h.sabores.length === 1 ? " bola" : " bolas");
 
-function activarMarca(src) {
+function activarMarca(src, marca) {
   const top = $("#top");
   const img = new Image();
   img.src = src("rosinelda_logo_Color.svg");
-  img.alt = "Rosinelda desde 1988";
+  img.alt = marca;
   const pie = document.createElement("a");
   pie.className = "marca-pie";
   pie.href = "/";
@@ -68,9 +68,9 @@ function activarMarca(src) {
 
 // Pintar el cono de muestra una sola vez. El trazado vectorial completo de la
 // galleta y las bolas durante el primer desplazamiento era costoso en móvil.
-async function ilustrarCono(destino, sabores) {
+async function ilustrarMuestra(destino, base, sabores) {
   const plantilla = document.createElement("template");
-  plantilla.innerHTML = dibujarHelado({ base: "cono", sabores, salsa: false }, "", true);
+  plantilla.innerHTML = dibujarHelado({ base, sabores, salsa: false }, "", true);
   const dibujo = plantilla.content.firstElementChild;
   const marco = dibujo.viewBox.baseVal;
   const lienzo = document.createElement("canvas");
@@ -90,49 +90,63 @@ async function ilustrarCono(destino, sabores) {
   }
 }
 
-function presentarSencillos(data, src) {
+function presentarSencillos(data, src, taller) {
   const lugar = $(".viaje");
   const palo = data.products.find((p) => p.id === "paletas");
-  if (!lugar || !palo || document.body.dataset.view !== "home") return;
+  if (!lugar || (!palo && !taller.activo) || document.body.dataset.view !== "home") return;
   const seccion = document.createElement("section");
   seccion.className = "simples";
   seccion.setAttribute("aria-label", "Helados sencillos");
   seccion.innerHTML = `
     <button class="simples-palo" type="button" aria-haspopup="dialog">
        <img alt="" loading="lazy">
-       <span class="simples-texto"><small>Para llevar</small><strong>Heladitos<br>de palo</strong><span>Ver fotos y video ${flecha}</span></span>
+       <span class="simples-texto"><small>Para llevar</small><strong></strong><span>Ver producto ${flecha}</span></span>
     </button>
     <button class="simples-crear" type="button" data-crear aria-haspopup="dialog" disabled>
-       <span class="simples-texto"><small>Cono o vasito</small><strong>Crea tu<br>helado</strong><span>Elegir sabores ${flecha}</span></span>
+       <span class="simples-texto"><small>${taller.bases}</small><strong>Crea tu<br>helado</strong><span>Elegir sabores ${flecha}</span></span>
        <span class="simples-dibujo" aria-hidden="true"></span>
     </button>`;
   lugar.after(seccion);
-  const colores = saboresActivos(data).slice(0, 3).map((f) => f.color);
-  ilustrarCono($(".simples-dibujo", seccion), colores);
-  const foto = $(".simples-palo img", seccion);
-  foto.src = src(palo.image);
-  $(".simples-palo", seccion).onclick = () => abrirFicha(palo);
+  if (taller.activo) {
+    const colores = taller.disponibles.slice(0, taller.maximo).map((f) => f.color);
+    ilustrarMuestra($(".simples-dibujo", seccion), taller.cono ? "cono" : "vaso", colores);
+  } else $(".simples-crear", seccion).remove();
+  if (palo) {
+    $(".simples-palo img", seccion).src = src(palo.image);
+    $(".simples-palo strong", seccion).textContent = palo.title;
+    $(".simples-palo", seccion).onclick = () => abrirFicha(palo);
+  } else $(".simples-palo", seccion).remove();
 }
 
-function crearTaller(logo, precios, disponibles) {
+function crearTaller(data, src, marca, taller) {
+  const { disponibles, extra: nombreExtra, maximo } = taller;
+  const precios = data.scoopPrices;
+  const logo = src("rosinelda_logo_Color.svg");
   const opciones = disponibles.map((f) => f.id);
+  const fichas = new Map(disponibles.map((f) => [f.id, f]));
   const sabores = Object.fromEntries(disponibles.map((f) => [f.id, f.title]));
   const colores = Object.fromEntries(disponibles.map((f) => [f.id, f.color]));
   const nombres = (h) => h.sabores.map((s) => sabores[s]).join(" · ");
-  const descripcion = (h) => nombres(h) + (h.salsa ? " + salsa de chocolate" : "");
+  const descripcion = (h) => nombres(h) + (h.salsa ? " + " + nombreExtra[0].toLowerCase() + nombreExtra.slice(1) : "");
   const ilustrar = (h, mini = false) =>
     dibujarHelado({ ...h, sabores: h.sabores.map((s) => colores[s]) }, logo, mini);
   const usarSelector = disponibles.length !== 5 || disponibles.some((f) => f.title.length > 10);
-  const { sabor, cono, chocolate } = precios;
-  const costo = (h) =>
-    (h.base === "cono" ? cono : sabor) + sabor * (h.sabores.length - 1) + (h.salsa ? chocolate : 0);
-  let guardados = recuperar(opciones);
+  const costo = (h) => precioCreacion(precios, h.base, h.sabores.map((s) => fichas.get(s)), h.salsa);
+  const aviso = document.createElement("div");
+  aviso.className = "taller-aviso";
+  aviso.setAttribute("role", "status");
+  $("#saved .lista-cabecera")?.after(aviso);
+  let guardados = recuperar();
   const armarLista = () => {
-    const detail = guardados.map((h) => ({
+    const aptos = guardados.filter((h) => costo(h) !== null);
+    aviso.hidden = aptos.length === guardados.length;
+    aviso.textContent = aviso.hidden ? "" :
+      "Hay combinaciones guardadas con opciones que ya no se ofrecen. Se mantienen fuera del total hasta que vuelvan a estar disponibles.";
+    const detail = aptos.map((h) => ({
       id: identificar(h),
       title: nombre(h),
       creation: { base: h.base, sabores: h.sabores.map((s) => sabores[s]), salsa: h.salsa },
-      vasito: h.base === "cono" ? {
+      vasito: h.base === "cono" && taller.vaso ? {
         id: identificar({ ...h, base: "vaso" }),
         price: costo({ ...h, base: "vaso" }),
       } : null,
@@ -140,7 +154,7 @@ function crearTaller(logo, precios, disponibles) {
       description: descripcion(h),
     }));
     document.dispatchEvent(new CustomEvent("combinaciones", { detail }));
-    const porId = new Map(guardados.map((h) => [identificar(h), h]));
+    const porId = new Map(aptos.map((h) => [identificar(h), h]));
     for (const mini of all("#combinaciones .lista-dibujo")) {
       const h = porId.get(mini.dataset.id);
       if (h) mini.innerHTML = ilustrar(h, true);
@@ -163,14 +177,14 @@ function crearTaller(logo, precios, disponibles) {
   });
   document.addEventListener("pasar-a-vasito", ({ detail }) => {
     const original = guardados.find((h) => identificar(h) === detail);
-    if (original?.base !== "cono") return;
+    if (original?.base !== "cono" || !taller.vaso) return;
     original.base = "vaso";
     conservar();
     if (panel.open) actualizar();
   });
   addEventListener("storage", (e) => {
     if (e.key === clave) {
-      guardados = recuperar(opciones);
+      guardados = recuperar();
       armarLista();
     }
   });
@@ -182,7 +196,7 @@ function crearTaller(logo, precios, disponibles) {
   panel.innerHTML = `
     <div class="taller-vista">
       <div class="taller-luz"></div>
-      <img alt="Rosinelda desde 1988" class="taller-logo">
+      <img alt="${esc(marca)}" class="taller-logo">
       <div class="taller-sombra"></div>
       <div class="taller-figura" role="img"></div>
       <span class="taller-receta" aria-hidden="true"></span>
@@ -191,19 +205,22 @@ function crearTaller(logo, precios, disponibles) {
     <div class="taller-editor">
       <h2 id="taller-titulo">Crea tu helado</h2>
       <p>Precios de demostración con IVA incluido</p>
-      <fieldset><legend>Elige la base</legend>
+      <fieldset><legend>${taller.cono && taller.vaso ? "Elige la base" : "Base disponible"}</legend>
         <div class="taller-bases">
-          <button data-base="cono">Cono <small>${money(cono)}</small></button>
-          <button data-base="vaso">Vasito <small>${money(sabor)}</small></button>
+          ${taller.cono ? `<button data-base="cono"><span>Cono</span><small></small></button>` : ""}
+          ${taller.vaso ? `<button data-base="vaso"><span>Vasito</span><small></small></button>` : ""}
         </div>
+        <small class="taller-base-actual"></small>
       </fieldset>
       <fieldset>
-        <legend>Elige tus sabores · Hasta 3 bolas</legend>
-        ${usarSelector ? "" : `<div class="taller-sabores" aria-hidden="true">${disponibles.map((f) => `<span>${esc(f.title)}</span>`).join("")}</div>`}
+        <legend>${maximo === 1 ? "Elige el sabor de tu bola" : "Elige tus sabores · Hasta 3 bolas"}</legend>
+        ${usarSelector ? "" : `<div class="taller-sabores" aria-hidden="true">${disponibles.map((f) =>
+          `<span>${esc(f.title)}${f.adjustment ? `<small>+${money(f.adjustment)}</small>` : ""}</span>`).join("")}</div>`}
         <div class="taller-capas"></div>
-        <button type="button" class="taller-mas">＋ Añadir una bola <small>+ ${money(sabor)}</small></button>
+        <div class="taller-seleccion" aria-live="polite"></div>
+        <button type="button" class="taller-mas">＋ Añadir una bola <small></small></button>
       </fieldset>
-      <label class="taller-extra"><input type="checkbox"> Salsa de chocolate <small>+ ${money(chocolate)}</small></label>
+      ${nombreExtra ? `<label class="taller-extra"><input type="checkbox"><span>${esc(nombreExtra)}</span><small>+ ${money(precios.chocolate)}</small></label>` : ""}
     </div>
     <div class="taller-pie">
       <div aria-live="polite" aria-atomic="true"><small>Total final</small><strong></strong></div>
@@ -216,7 +233,8 @@ function crearTaller(logo, precios, disponibles) {
     mas = $(".taller-mas", panel),
     boton = $(".taller-guardar", panel);
   $(".taller-logo", panel).src = logo;
-  const helado = { base: "cono", sabores: [opciones[0]], salsa: false };
+  const helado = { base: taller.cono ? "cono" : "vaso", sabores: [opciones[0]], salsa: false };
+  const siguiente = () => opciones.find((s) => !helado.sabores.includes(s)) ?? opciones[0];
   const similares = () => guardados.some((h) => identificar(h) === identificar(helado));
   const movimiento = (nodo, keyframes) => {
     if (nodo && !reposo.matches)
@@ -228,9 +246,21 @@ function crearTaller(logo, precios, disponibles) {
     $(".taller-receta", panel).textContent = nombres(helado);
     panel.dataset.base = helado.base;
     panel.dataset.sabor = colores[helado.sabores.at(-1)];
-    for (const b of all(".taller-bases button", panel))
+    for (const b of all(".taller-bases button", panel)) {
       b.setAttribute("aria-pressed", b.dataset.base === helado.base);
-    mas.hidden = helado.sabores.length >= 3;
+      $("small", b).textContent = money(precioCreacion(precios, b.dataset.base, [fichas.get(helado.sabores[0])], false));
+    }
+    const base = data.scoopOptions?.[helado.base === "cono" ? "cono" : "sabor"];
+    $(".taller-base-actual", panel).textContent = base?.title ? base.title + " · Incluye la primera bola" : "";
+    mas.hidden = helado.sabores.length >= maximo;
+    if (!mas.hidden)
+      $("small", mas).textContent = "+ " + money(precios.sabor + (fichas.get(siguiente()).adjustment ?? 0));
+    const elegido = fichas.get(helado.sabores[Number.isInteger(efecto) ? efecto : helado.sabores.length - 1]);
+    const ficha = $(".taller-seleccion", panel);
+    ficha.innerHTML = `${elegido.image ? '<img alt="" width="36" height="36">' : ""}
+      <span>${elegido.category ? esc(elegido.category) + " · " : ""}${esc(elegido.title)}</span>
+      ${elegido.price && taller.vaso ? `<small>${money(elegido.price)} / bola</small>` : ""}`;
+    if (elegido.image) $("img", ficha).src = src(elegido.image);
     $(".taller-pie strong", panel).textContent = money(costo(helado));
     const incluido = similares();
     $("span", boton).textContent = incluido ? "Ver mi pedido" : "Añadir al pedido";
@@ -242,7 +272,7 @@ function crearTaller(logo, precios, disponibles) {
         { transform: "translateY(6px)", opacity: 1, offset: 0.78 },
         { transform: "translateY(0px)" },
       ]);
-    else if (efecto === "salsa" && extra.checked)
+    else if (efecto === "salsa" && extra?.checked)
       movimiento($(".helado-salsa", dibujo), [
         { clipPath: "inset(0 0 95% 0)" },
         { clipPath: "inset(0 0 0 0)" },
@@ -264,7 +294,7 @@ function crearTaller(logo, precios, disponibles) {
           fila.classList.add("taller-selector");
           controles = `<div class="taller-muestra">${dibujarMuestra(colores[actual])}</div>
             <select name="bola-${i}" aria-label="${etiqueta}">
-            ${disponibles.map((f) => `<option value="${esc(f.id)}" ${f.id === actual ? "selected" : ""}>${esc(f.title)}</option>`).join("")}
+            ${disponibles.map((f) => `<option value="${esc(f.id)}" ${f.id === actual ? "selected" : ""}>${esc(f.title)}${f.adjustment ? " +" + money(f.adjustment) : ""}</option>`).join("")}
             </select>`;
         } else {
           fila.setAttribute("role", "radiogroup");
@@ -304,13 +334,13 @@ function crearTaller(logo, precios, disponibles) {
       actualizar();
     };
   mas.onclick = () => {
-    if (helado.sabores.length >= 3) return;
-    helado.sabores.push(opciones.find((s) => !helado.sabores.includes(s)) ?? opciones[0]);
+    if (helado.sabores.length >= maximo) return;
+    helado.sabores.push(siguiente());
     filas();
     actualizar(helado.sabores.length - 1);
     all("input:checked, select", capas).at(-1).focus();
   };
-  extra.onchange = () => {
+  if (extra) extra.onchange = () => {
     helado.salsa = extra.checked;
     actualizar("salsa");
   };
@@ -364,21 +394,23 @@ function crearTaller(logo, precios, disponibles) {
 }
 
 export function iniciarAntojo(data, src) {
-  activarMarca(src);
-  const logo = src("rosinelda_logo_Color.svg");
-  presentarSencillos(data, src);
+  const marca = "Rosinelda" + (data.contact?.foundedYear ? " desde " + data.contact.foundedYear : "");
+  activarMarca(src, marca);
+  const taller = opcionesTaller(data);
+  presentarSencillos(data, src, taller);
   const slot = $("#crear-helado-slot");
   if (slot)
     slot.innerHTML =
       '<button type="button" class="crear-accion" data-crear aria-haspopup="dialog" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M7 12 12 22 17 12M6 8C2 8 3 13 7 12L10 11Q12 15 14 11L17 12C21 13 22 8 18 8M6 8a6 6 0 0 1 12 0"/></svg>Crea tu helado</button>';
-  const precios = data.scoopPrices || {};
-  const disponibles = saboresActivos(data);
-  if (
-    disponibles.length &&
-    ["sabor", "cono", "chocolate"].every((k) => Number.isInteger(precios[k]) && precios[k] > 0)
-  ) {
-    crearTaller(logo, precios, disponibles);
+  if (taller.activo) {
+    crearTaller(data, src, marca, taller);
   } else {
+    if (recuperar().length) {
+      const aviso = document.createElement("div");
+      aviso.className = "taller-aviso";
+      aviso.textContent = "Tus helados siguen guardados. Podrás pedirlos cuando el creador vuelva a estar disponible.";
+      $("#saved .lista-cabecera")?.after(aviso);
+    }
     for (const b of all("[data-crear]")) b.hidden = true;
   }
 }

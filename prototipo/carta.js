@@ -1,3 +1,5 @@
+import { rotularOrigen } from "./contacto.js";
+
 // Se conserva la carta de la tienda. El filtro existente sustituye las muestras
 // y actualiza el recuento después de determinar qué productos son visibles.
 export function iniciarCarta(data, src) {
@@ -12,7 +14,7 @@ export function iniciarCarta(data, src) {
 
   const origen = document.createElement("div");
   origen.className = "origen-carta";
-  origen.innerHTML = "Ibarra <i></i> Desde 1988";
+  rotularOrigen(origen, data.contact);
   texto.prepend(origen);
 
   const frutas = ["cereza", "frutilla", "kiwi"].map((nombre) => {
