@@ -32,6 +32,8 @@ async function subir(filename) {
 try {
   const archivos = await useDb(async (db) => {
     const requeridos = await archivosDeMarcaYCarta(db);
+    // Los archivos del panel ya viven en Blob y no forman parte del Drive.
+    for (const name of requeridos) if (name.startsWith("subida-")) requeridos.delete(name);
     if (process.argv.includes("--faltantes")) {
       for (const { filename } of await db.all("SELECT filename FROM media")) requeridos.delete(filename);
     }

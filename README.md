@@ -15,7 +15,15 @@ Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. E
 | Administrador | `admin` | `admin1` |
 | Cajero | `caja` | `caja1` |
 
-Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador gestiona precios, promociones, existencias y anulaciones. El cajero puede vender y consultar. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
+Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador empieza en **Catálogo**, gestiona productos, precios, promociones, existencias, IVA y anulaciones. También puede vender. El cajero empieza en **Caja**, registra ventas y gestiona retiros. Las demás secciones son de consulta. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
+
+### Fotos y videos de productos
+
+En **Catálogo → Nuevo producto** o **Editar**, el administrador puede elegir material de la galería o subir una foto y un video. La foto es obligatoria. Para retirar un clip de la ficha, elige **Sin video**. Revisa la vista previa, completa la receta y pulsa **Guardar cambios**.
+
+- Fotos JPG, PNG o WebP de hasta 15 MB. El navegador las convierte a WebP con un máximo de 1600 píxeles por lado. Los videos deben ser MP4 con H.264 de hasta 3 MB.
+- La beta comparte un cupo de 24 archivos distintos entre administradores. Los archivos idénticos se reutilizan. Cambiar una ficha conserva el archivo en la galería. Las cargas pueden persistir aunque luego falle la validación de la receta.
+- Usa exclusivamente material autorizado para publicación. Los archivos son públicos aunque el producto esté inactivo. El servidor guarda las referencias en Turso y el contenido en Vercel Blob. En desarrollo local se usa `.data/subidas`.
 
 ## Demostración y pitch
 

@@ -2,6 +2,7 @@ import { $, all, api, money, asset, norm, esc as e } from "./shared.js";
 import { desglosar, precioConDescuento } from "./importes.js";
 import { graficosDelDia, sugerenciasDeCompra } from "./metricas.js";
 import { tarjetaSellos } from "./club.js";
+import { mediaEditor, bindMedia, uploadMedia } from "./gestion-medios.js";
 let data,
   tab = "Caja",
   filter = "Todo",
@@ -160,11 +161,13 @@ async function refresh() {
   const version = ++refreshVersion;
   const panel = await api("panel");
   if (version !== refreshVersion) return;
+  if (data?.user.role !== panel.user.role) tab = panel.user.role === "admin" ? "Catálogo" : "Caja";
   data = panel;
   $("#entrada-equipo").hidden = true;
   $("#login").hidden = true;
   $("#app").hidden = false;
   $("#who").textContent = admin() ? "Administrador" : "Cajero";
+  $("#app").dataset.role = data.user.role;
   for (const id of basket.keys()) if (!product(id)?.active) basket.delete(id);
   render();
   watchChanges();
@@ -238,7 +241,16 @@ function render() {
     Catálogo: catalog,
     Promociones: promotions,
   };
-  $("#tabs").innerHTML = Object.keys(tabs)
+  const order = admin()
+    ? ["Catálogo", "Inventario", "Promociones", "Resumen", "Comprobantes", "Caja", "Retiros"]
+    : Object.keys(tabs);
+  const readOnly = !admin() && !["Caja", "Retiros"].includes(tab);
+  $("#permissions").innerHTML = admin()
+    ? "<b>Gestión completa</b><span>Edita productos, precios, promociones e inventario. También puedes vender y anular comprobantes.</span>"
+    : readOnly
+      ? "<b>Solo consulta</b><span>Para hacer cambios en esta sección, entra como administrador.</span>"
+      : "<b>Turno de caja</b><span>Registra ventas y gestiona retiros. Las demás secciones son de solo consulta.</span>";
+  $("#tabs").innerHTML = order
     .map((t) => act("tab", t, t === "Retiros" ? t + pickupCount() : t, t === tab ? "selected" : ""))
     .join("");
   tabs[tab]();
@@ -807,11 +819,14 @@ function catalog() {
     );
 }
 function fotosDeCarta() {
-  return new Map(
+  const photos = new Map(
     data.products.flatMap((item) =>
       [item.image, ...item.photos].map((file) => [file, file.replace(".webp", "").replaceAll("-", " ")]),
     ),
   );
+  for (const file of data.uploads) if (file.endsWith(".webp"))
+    photos.set(file, "Foto subida · " + file.slice(7, 13));
+  return photos;
 }
 function editFlavor(id) {
   const base = product("sabor");
@@ -877,27 +892,32 @@ function editProduct(id) {
  ${field("price", "Precio regular con IVA ($)", ((p.regularPrice ?? p.price) / 100).toFixed(2), "type=number min=.01 step=.01 required max=1000")}</div>
  ${p.percent ? '<p class="precio-oferta" aria-live="polite"></p>' : ""}
  ${field("description", "Descripción", p.description, "required maxlength=180")}
- <label>Foto del Drive<select name="image">${[...photos].map(([file, n]) => option(file, n, p.image)).join("")}</select></label>
+ ${mediaEditor(data, p, photos, option)}
  <div class="pair">${check("active", "Activo", p.active)}${check("public", "En el sitio público", p.public)}</div>
  <h3>Receta por porción</h3><p>${id === "cono" ? "Incluye un envase de cono y exactamente una bola de helado." :
    id === "sabor" ? "Esta presentación lleva exactamente una bola de helado." : "Indica las cantidades de los insumos que usa."}</p>
  <div class="pair recipe">${data.supplies.map((s) => field("qty-" + s.id, e(s.title) + " (" + s.unit + ")", data.recipes.find((r) => r.product === id && r.supply === s.id)?.qty || "", "type=number min=0 max=100000 placeholder=0")).join("")}</div>
  ${submit()}</form>`,
-    (fields) =>
-      save("product", {
+    async (fields) => {
+      const recipe = data.supplies
+        .map((s) => ({ id: s.id, qty: Number(fields["qty-" + s.id]) }))
+        .filter((r) => r.qty > 0);
+      if (!recipe.length) throw Error("Agrega al menos un insumo a la receta.");
+      const media = await uploadMedia(inside, fields);
+      await save("product", {
         id,
         title: fields.title,
         category: fields.category,
         description: fields.description,
         price: cents(fields.price),
-        image: fields.image,
+        ...media,
         active: !!fields.active,
         public: !!fields.public,
-        recipe: data.supplies
-          .map((s) => ({ id: s.id, qty: Number(fields["qty-" + s.id]) }))
-          .filter((r) => r.qty > 0),
-      }),
+        recipe,
+      });
+    },
   );
+  bindMedia(inside, sheet, data.media);
   if (p.percent) {
     const price = $("[name=price]", inside);
     price.oninput = () => {

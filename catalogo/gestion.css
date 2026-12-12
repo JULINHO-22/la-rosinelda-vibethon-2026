@@ -180,6 +180,79 @@ form .solid,
 .account {
   gap: 14px;
 }
+#app[data-role="admin"] {
+  --role-bg: var(--cereza);
+  --role-text: white;
+}
+#app[data-role="caja"] {
+  --role-bg: var(--celeste);
+  --role-text: #412209;
+}
+#who, #permissions b {
+  white-space: nowrap;
+  border-radius: 99px;
+  padding: 7px 13px;
+  color: var(--role-text);
+  background: var(--role-bg);
+  font-size: 14px;
+}
+#permissions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 4%;
+  background: color-mix(in srgb, var(--role-bg) 8%, white);
+  color: var(--cacao);
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  #permissions {
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+  }
+  #permissions b { padding: 5px 9px; font-size: 12px; }
+}
+.product-media {
+  min-width: 0;
+  padding: 4px 14px 14px;
+  margin: 20px 0 15px;
+  border-radius: 18px;
+  border: 1px solid var(--borde);
+  background: var(--papel);
+}
+.product-media legend { padding: 0 6px; font-size: 19px; }
+.media-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--borde);
+  margin-bottom: 8px;
+}
+.media-line > div { flex: 1; min-width: 0; }
+.media-line label { margin: 0 0 8px; }
+.media-line img, .media-line video {
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.media-line video { object-fit: contain; background: var(--cacao); }
+.media-line .choose {
+  width: fit-content;
+  position: relative;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--cereza);
+  color: var(--cereza);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.choose:focus-within { outline: 2px solid var(--cereza); outline-offset: 2px; }
+.choose input { position: absolute; inset: 0; opacity: 0; cursor: pointer; height: 100%; }
+.product-media small { display: block; color: var(--caramelo); line-height: 1.5; }
+.product-media strong { color: var(--cereza); }
 #view {
   width: min(92%, 1480px);
   margin: 32px auto 90px;
@@ -906,6 +979,35 @@ tr:last-child td {
     padding: 8px 11px;
     font-size: 15px;
   }
+  #tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+  }
+  #tabs button { padding-inline: 8px; font-size: 14px; }
+  .flavor-list + .table table, .flavor-list + .table tbody { display: block; }
+  .flavor-list + .table thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .flavor-list + .table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    border-bottom: 1px solid var(--borde);
+  }
+  .flavor-list + .table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 0;
+    border: 0;
+  }
+  .flavor-list + .table td:nth-child(even) { text-align: right; }
+  .flavor-list + .table td:nth-child(3)::after { content: " con IVA"; }
+  .flavor-list + .table td:nth-child(4)::after { content: " porc."; }
+  .flavor-list + .table td:last-child { grid-area: 1 / 2; }
+  .flavor-list + .table td:nth-child(2) { grid-area: 3 / 2; }
+  .flavor-list + .table td:nth-child(5) { padding: 6px 0; }
+  .flavor-list + .table .mini img { flex-shrink: 0; }
 }
 @media (max-width: 743px) {
   body:has(#jump:not([hidden])) #message {

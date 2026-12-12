@@ -7,7 +7,7 @@ const media = new Map();
 if (process.env.VERCEL || process.env.TURSO_DATABASE_URL) {
   const { useDb } = await import("../lib/db.mjs");
   await useDb(async (db) => {
-    for (const row of await db.all("SELECT filename,url FROM media")) {
+    for (const row of await db.all("SELECT filename,url FROM media WHERE url<>''")) {
       if (!esMedioPublico(row.url)) throw Error("URL de medio no pública");
       media.set(row.filename, row.url);
     }

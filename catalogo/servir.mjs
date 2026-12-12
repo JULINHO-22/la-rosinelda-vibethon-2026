@@ -66,9 +66,10 @@ async function atender(request, response, preview) {
       : pathname === "/gestion"
         ? "/gestion.html"
         : pathname;
-    const file = resolve(root, `.${page}`);
+    const upload = /^\/assets\/(subida-[a-f0-9]{64}\.(?:webp|mp4))$/.exec(page);
+    const file = upload ? resolve(".data/subidas", upload[1]) : resolve(root, `.${page}`);
     const type = types[extname(file)];
-    if (!file.startsWith(resolve(root) + sep) || !type) {
+    if ((!upload && !file.startsWith(resolve(root) + sep)) || !type) {
       response.writeHead(404).end();
       return;
     }

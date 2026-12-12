@@ -2,6 +2,8 @@
 
 ## Estado y siguiente paso
 
+**Panel y archivos · 12 de diciembre.** A petición del participante, el administrador entra a Catálogo y el cajero a Caja. Cada sección muestra sus permisos. Nuevo producto y Editar admiten foto y video con vista previa y selección de la galería. La beta compartida admite 24 archivos distintos en total, fotos optimizadas y clips MP4 H.264 de hasta 3 MB. Los archivos publicados en Blob son públicos y se conservan al quitar el video de la ficha. El servidor valida la sesión y el rol. Pasaron 92 pruebas de lógica y 19 de navegador en local, incluidas las cargas, la reproducción y la retirada del clip. Para grabar, mostrar Nuevo producto con admin y cambiar de sesión para demostrar la consulta con caja.
+
 **Beta pública · 12 de diciembre.** Por solicitud expresa del participante, las cuentas de administrador y cajero de la beta se comparten en el README. Se rotaron ambas claves, se invalidaron las sesiones anteriores y se probaron los dos roles en Vercel sin registrar ventas. Las claves de infraestructura siguen siendo privadas. El panel compartido permite modificar datos ficticios. Rotar las claves al finalizar la evaluación.
 
 **Acceso del equipo · 12 de diciembre.** Se publicó en Vercel el control para mostrar y ocultar la contraseña. Se oculta al enviar el formulario y al dejar la pestaña. Se verificó que solo admin y caja pueden iniciar sesión. El usuario interno web registra retiros y carece de acceso. Pasaron 91 pruebas de lógica y 17 de interfaz. En producción se verificaron entrada, rol y salida con cajero en móvil y administrador en escritorio, sin ventas ni cambios de inventario.

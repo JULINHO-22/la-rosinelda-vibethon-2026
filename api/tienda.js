@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { invoiceQR, loyalty } from "../lib/loyalty.mjs";
 import { useDb, hash, verify } from "../lib/db.mjs";
+import { upload } from "../lib/upload.mjs";
 import { availability, preorder, pickups, pickupStatus, updatePickup } from "../lib/pickups.mjs";
 import {
   catalog,
@@ -12,15 +13,16 @@ import {
   manage,
   check,
 } from "../lib/shop.mjs";
-async function read(req) {
+async function read(req, limit) {
   check(req.headers["content-type"]?.split(";")[0] === "application/json", "Envía JSON.", 415);
   if (req.headers.origin)
     check(new URL(req.headers.origin).host === req.headers.host, "Origen no válido.", 403);
+  check(!(Number(req.headers["content-length"]) > limit), "Solicitud demasiado grande.", 413);
   if (req.body && typeof req.body === "object") return req.body;
   let body = "";
   for await (const chunk of req) {
     body += chunk;
-    check(body.length <= 40000, "Solicitud demasiado grande.", 413);
+    check(body.length <= limit, "Solicitud demasiado grande.", 413);
   }
   try {
     return JSON.parse(body);
@@ -39,9 +41,13 @@ export default async function handler(req, res) {
     );
     const readOnly = viaGet || op === "pickupStatus" || op === "loyalty" || op === "availability";
     check(req.method === (viaGet ? "GET" : "POST"), "Método no permitido.", 405);
-    const input = viaGet ? {} : await read(req);
+    const input = viaGet ? {} : await read(req, op === "upload" ? 4194400 : 40000);
     check(input && typeof input === "object" && !Array.isArray(input), "Datos no válidos.");
     const sid = hash(req.headers.cookie?.match(/(?:^|;\s*)ros_session=([a-f0-9]{64})(?:;|$)/)?.[1] || "");
+    if (op === "upload") {
+      res.end(JSON.stringify(await upload(sid, input)));
+      return;
+    }
     const cookie = (token, age) =>
       res.setHeader(
         "Set-Cookie",

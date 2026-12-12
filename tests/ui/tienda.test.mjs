@@ -114,6 +114,12 @@ for (const dispositivo of dispositivos) {
     await clave.press("Enter");
     await page.locator("#who").waitFor();
     assert.equal(await page.locator("#who").textContent(), "Cajero");
+    assert.equal(await page.locator("#tabs .selected").innerText(), "Caja");
+    await page.locator('#tabs [data-id="Catálogo"]').click();
+    await page.getByText(/Solo consulta/).first().waitFor();
+    assert.equal(await page.locator('[data-action="product"],input[type=file]').count(), 0);
+    const forbidden = await page.request.post("/api/tienda?op=upload", { data: { bytes: "AAAA" } });
+    assert.equal(forbidden.status(), 403);
     await page.locator("#logout").click();
     await clave.waitFor();
     assert.equal(await clave.getAttribute("type"), "password");
@@ -134,6 +140,53 @@ async function editarEnGestion(page, accion, id) {
 async function guardarEnGestion(page, formulario) {
   await formulario.locator('button[type="submit"]').click();
   await page.locator("#message").filter({ hasText: "Cambios guardados" }).waitFor();
+}
+
+for (const dispositivo of dispositivos) {
+  test(dispositivo.nombre + " · el administrador sube foto y video y puede retirar el clip", async (t) => {
+    const page = await abrir(t, dispositivo);
+    await page.goto("/gestion");
+    await page.fill("#signin [name=username]", "admin");
+    await page.fill("#signin [name=password]", process.env.ROSINELDA_ADMIN_PASSWORD);
+    await page.click("#signin [type=submit]");
+    await page.locator("#who").waitFor();
+    assert.equal(await page.locator("#tabs .selected").innerText(), "Catálogo");
+    await page.getByRole("button", { name: "Nuevo producto" }).click();
+    const form = page.locator("#inside form");
+    assert.equal(await form.locator('input[type=file]').count(), 2);
+    await form.locator("[name=title]").fill("Copa de prueba");
+    await form.locator("[name=category]").fill("Copas");
+    await form.locator("[name=description]").fill("Prueba aislada de la galería");
+    await form.locator("[name=price]").fill("2.00");
+    await form.locator("[name=qty-helado]").fill("1");
+    const bad = await page.request.post("/api/tienda?op=upload", { data: { bytes: "AAAA" } });
+    assert.equal(bad.status(), 400);
+    await form.locator("#photo-file").setInputFiles("catalogo/assets/affogato.webp");
+    await form.locator("#clip-file").setInputFiles("catalogo/assets/avance-clip-frozen.mp4");
+    await guardarEnGestion(page, form);
+    const carta = async () => (await (await page.request.get("/api/tienda?op=catalog")).json())
+      .products.find((p) => p.title === "Copa de prueba");
+    const item = await carta();
+    assert.match(item.image, /^subida-\w+\.webp$/);
+    assert.match(item.clip, /^subida-\w+\.mp4$/);
+    await page.goto("/catalogo");
+    await page.locator('[data-product="' + item.id + '"] .photo-open').first().click();
+    await page.locator('#detail img[src$="' + item.image + '"]').first().evaluate((img) => img.decode());
+    const clipResponse = page.waitForResponse("**/assets/" + item.clip);
+    await page.locator("#detail .angle-film").click();
+    assert.ok((await clipResponse).ok());
+    await page.waitForFunction((src) => {
+      const v = document.querySelector("#detail video");
+      return v?.src.endsWith(src) && (!v.canPlayType('video/mp4; codecs="avc1.42E01E"') || v.readyState >= 2);
+    }, item.clip);
+    await page.goto("/gestion");
+    await page.locator('[data-action="product"][data-id="' + item.id + '"]').click();
+    await form.locator("select[name=clip]").selectOption("");
+    await guardarEnGestion(page, form);
+    const edited = await carta();
+    assert.equal(edited.clip, null);
+    assert.equal(edited.image, item.image);
+  });
 }
 
 async function abrirCreador(page) {

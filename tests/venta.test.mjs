@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 delete process.env.TURSO_AUTH_TOKEN;
 delete process.env.TURSO_DATABASE_URL;
 delete process.env.VERCEL;
@@ -78,6 +79,21 @@ test("Turso y API de tienda", async (t) => {
     for (const op of ["product", "stock", "vat", "promo", "void"]) await api(op, {}, caja, 403);
     assert.equal((await api("catalog")).products.length, 21);
     assert.equal((await panel()).products.length, 24);
+  });
+  await t.test("la galería exige administrador, descarta archivos inválidos y limita cargas distintas", async () => {
+    const foto = { bytes: await readFile("catalogo/assets/affogato.webp", "base64") };
+    await api("upload", foto, "", 401);
+    await api("upload", foto, caja, 403);
+    await api("upload", { bytes: Buffer.from("<svg/>").toString("base64") }, admin, 400);
+    const { filename } = await api("upload", foto, admin);
+    assert.match(filename, /^subida-[a-f0-9]{64}\.webp$/);
+    await useDb(async (db) => {
+      for (let n = 1; n < 24; n++)
+        await db.run("INSERT INTO media VALUES(?,?)", "subida-prueba-" + n, "local");
+    }, true);
+    assert.deepEqual(await api("upload", foto, admin), { filename });
+    await api("upload", { bytes: await readFile("catalogo/assets/crepes.webp", "base64") }, admin, 409);
+    await useDb((db) => db.run("DELETE FROM media WHERE filename LIKE 'subida-%'"), true);
   });
   await t.test(
     "solo una sesión de equipo consulta cambios y una escritura fallida no avanza la revisión",
