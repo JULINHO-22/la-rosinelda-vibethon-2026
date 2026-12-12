@@ -63,6 +63,7 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     const body = order();
     delete process.env.ROSINELDA_RETIROS;
     try {
+      await api("availability", { lines: [cono] }, "", 404);
       await api("preorder", body, "", 404);
       await api("pickupStatus", { ticket: body.ticket }, "", 404);
     } finally {
@@ -74,6 +75,92 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     await api("pickupState", { number: 1, status: "ready" }, "", 401);
     await api("pickupStatus", { ticket: "1" }, "", 400);
     await api("pickupStatus", { ticket: body.ticket }, "", 404);
+  });
+
+  await t.test("la consulta de cantidades usa la carta y solo admite líneas públicas y creaciones válidas", async () => {
+    await api("availability", null, "", 405);
+    for (const invalid of [
+      { lines: [] },
+      { lines: Array(61).fill(vaso) },
+      { lines: [banana], ticket: "sin datos privados" },
+      { lines: [cono], redeem: 1 },
+      { lines: [{ ...cono, creation: { ...cono.creation, sabores: ["Otro"] } }] },
+      ...[0, -1, 1.5, 100, "10"].map((qty) => ({ lines: [{ ...vaso, qty }] })),
+    ]) await api("availability", invalid, "", 400);
+    for (const line of [{ ...banana, price: 475 }, { id: "sabor", qty: 1, price: 120 }])
+      await api("availability", { lines: [line] }, "", 409);
+    const valid = await api("availability", { lines: [banana, vaso, cono] });
+    assert.deepEqual(valid, { ok: true, message: "", suggested: [2, 1, 1], limits: [58, 48, 10] });
+    const { availability } = await import("../lib/pickups.mjs");
+    let calls = 0;
+    const batchResult = await useDb((db) => availability({
+      async batch(queries, mode) {
+        calls++;
+        assert.equal(mode, "deferred");
+        const results = [];
+        for (const { sql } of queries) {
+          assert.match(sql, /^SELECT /);
+          results.push({ rows: await db.all(sql) });
+        }
+        return results;
+      },
+    }, { lines: [banana, vaso, cono] }));
+    assert.equal(calls, 1);
+    assert.deepEqual(batchResult, valid);
+    assert.deepEqual(await stock(), before);
+    assert.deepEqual((await panel()).attempts, []);
+  });
+
+  await t.test("corrige listas antiguas con 53 conos y 48 vasitos sin cambiar la receta ni cobrar", async () => {
+    const triple = {
+      creation: { base: "vaso", sabores: ["Chocolate", "Fresa", "Rompasa"], salsa: true },
+      price: 400,
+      qty: 48,
+    };
+    const lines = [{ ...cono, qty: 53 }, triple];
+    const result = await api("availability", { lines });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.limits, [0, 0]);
+    assert.deepEqual(result.suggested, [10, 26]);
+    assert.match(result.message, /Cono de 3 bolas.*10 unidades.*Vasito de 3 bolas.*26 unidades/);
+    assert.doesNotMatch(result.message, /Bola de helado|suficiente cono/i);
+    const adjusted = lines.map((item, i) => ({ ...item, qty: result.suggested[i] }));
+    assert.equal((await api("availability", { lines: adjusted })).ok, true);
+    const conflict = await api("preorder", order({ lines, total: 41990 }), "", 409);
+    assert.equal(conflict.error, result.message);
+    const twenty = [{ ...cono, qty: 20 }];
+    const one = await api("availability", { lines: twenty });
+    assert.deepEqual(one.limits, [10]);
+    assert.match(one.message, /10 unidades/);
+    assert.equal((await api("preorder", order({ lines: twenty, total: 8600 }), "", 409)).error, one.message);
+    assert.deepEqual(await stock(), before);
+    assert.deepEqual((await panel()).attempts, []);
+  });
+
+  await t.test("cada máximo descuenta las otras recetas y el regalo antes de confirmar", async () => {
+    const payaso = { id: "payaso", price: 375, qty: 2 };
+    const lines = [payaso, { ...cono, qty: 8 }];
+    const together = await api("availability", { lines });
+    assert.equal(together.ok, true);
+    assert.deepEqual(together.limits, [2, 8]);
+    const busy = await api("availability", { lines: [{ ...payaso, qty: 10 }, cono] });
+    assert.deepEqual(busy.limits, [9, 0]);
+    assert.deepEqual(busy.suggested, [10, 0]);
+    assert.match(busy.message, /otros productos/);
+    const triple = {
+      creation: { base: "vaso", sabores: ["Chocolate", "Fresa", "Fresa"], salsa: false },
+      price: 360,
+      qty: 33,
+    };
+    const full = await api("availability", { lines: [triple] });
+    assert.deepEqual(full.limits, [33]);
+    assert.equal(full.ok, true);
+    const gift = await api("availability", { lines: [triple], redeem: true });
+    assert.equal(gift.ok, false);
+    assert.deepEqual(gift.limits, [32]);
+    assert.deepEqual(gift.suggested, [32]);
+    assert.match(gift.message, /Vasito de 3 bolas.*32 unidades/);
+    assert.deepEqual(await stock(), before);
   });
 
   await t.test("rechaza importes, sabores, insumos privados y campos ajenos al formulario", async () => {
@@ -191,10 +278,18 @@ test("Pedidos para retirar con pago simulado", async (t) => {
   });
 
   await t.test("no acepta un pedido que excede las porciones disponibles", async () => {
+    const body = order();
+    assert.equal((await api("availability", { lines: body.lines })).ok, true);
     await useDb((db) => db.run("UPDATE supplies SET stock=0 WHERE id='cono'"), true);
     const baseline = await stock();
     const previous = await pickups();
-    await api("preorder", order(), "", 409);
+    const conflict = await api("preorder", body, "", 409);
+    const current = await api("availability", { lines: body.lines });
+    assert.equal(current.ok, false);
+    assert.equal(current.limits.at(-1), 0);
+    assert.match(conflict.error, /Cono de 3 bolas.*no está disponible/);
+    assert.equal(conflict.error, current.message);
+    assert.doesNotMatch(conflict.error, /desmarca/i);
     assert.deepEqual(await stock(), baseline);
     assert.deepEqual(await pickups(), previous);
   });

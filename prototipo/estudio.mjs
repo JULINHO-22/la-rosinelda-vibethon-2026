@@ -1,6 +1,6 @@
 // El servidor local y la compilación estática comparten la lista explícita de módulos de la carta.
 export const archivosEstudio = [
-  ...["novedades", "carteles", "lista", "dibujo", "antojo", "pedido"].map((n) => [
+  ...["novedades", "carteles", "lista", "dibujo", "antojo", "pedido", "unidades"].map((n) => [
     "/" + n + ".js",
     "./" + n + ".js",
   ]),

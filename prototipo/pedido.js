@@ -1,5 +1,6 @@
 import { $, all, api, money, esc } from "./shared.js";
 import { tarjetaSellos } from "./club.js";
+import { disponibilidad, editorUnidades } from "./unidades.js";
 
 const bolsa = '<svg class="icon" aria-hidden="true"><use href="#bolsa"/></svg>';
 const estados = {
@@ -17,6 +18,9 @@ const hora = (fecha) =>
     timeZone: "America/Guayaquil",
   });
 const numero = (n) => String(n).padStart(6, "0");
+const fecha = (d) => new Date(d).toLocaleDateString("es-EC", {
+  timeZone: "America/Guayaquil", day: "numeric", month: "short",
+});
 const nuevoTicket = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) => v.toString(16).padStart(2, "0")).join("");
 function leer() {
@@ -37,7 +41,7 @@ const lineas = (items) =>
 const totalHtml = (total) =>
   `<div class="pedido-total"><span>Total <small>IVA incluido</small></span><strong>${money(total)}</strong></div>`;
 
-export function iniciarPedidos(lista, contact) {
+export function iniciarPedidos(lista, contact, alCerrar) {
   let ids = leer(),
     vista = 0,
     consulta,
@@ -114,7 +118,10 @@ export function iniciarPedidos(lista, contact) {
   modal.addEventListener("cancel", (e) => {
     if (enviando) e.preventDefault();
   });
-  modal.addEventListener("close", parar);
+  modal.addEventListener("close", () => {
+    parar();
+    if (lista.open) alCerrar();
+  });
   const ubicacion = esc(contact?.address || "Rosinelda, Ibarra");
   function detalle(ticket, r, sello = false) {
     const actual = pantalla(
@@ -123,16 +130,21 @@ export function iniciarPedidos(lista, contact) {
       <div class="pedido-estado" role="status"></div>
       <div class="pedido-boleto">
         <div class="pedido-codigo"><span>Código de retiro</span><strong></strong><small>Muéstralo al equipo para recibir tu pedido.</small></div>
-        <div class="pedido-lugar"><b>Retiro · ${hora(r.pickupAt)} h</b><span>${ubicacion}</span></div>
+        <div class="pedido-lugar"><b>Retiro · ${fecha(r.pickupAt)} · ${hora(r.pickupAt)} h</b><span>${ubicacion}</span></div>
       </div>
       <div class="pedido-detalle">${lineas(r.lines)}</div>${totalHtml(r.total)}
       ${sello && r.status !== "voided" ? '<p class="club-aviso">+1 sello · Consulta tu tarjeta en «Mi pedido» → «Mis sellos».</p>' : ""}
       <p class="pedido-nota">Pago simulado. Este pedido de prueba no llegará a la heladería.</p>
       <p class="pedido-nota">${almacenado ? "Para consultar el estado en este navegador, abre «Mi pedido» y luego «Mis pedidos»." : "El navegador bloqueó el almacenamiento. Conserva el código antes de salir."}</p>
-      <div class="pedido-acciones"><button class="pedido-volver">Mis pedidos</button><button class="pedido-actualizar">Actualizar estado</button></div>`,
+      <div class="pedido-consulta">
+        <p class="pedido-nota">Esta pantalla se actualiza sola cuando el equipo cambia el estado.</p>
+        <span role="status" class="pedido-respuesta"></span>
+      </div>
+      <div class="pedido-acciones"><button class="pedido-volver">Mis pedidos</button><button class="pedido-actualizar">Consultar estado</button></div>`,
     );
     const boton = $(".pedido-actualizar", modal);
     const etiqueta = $(".pedido-estado", modal);
+    const respuesta = $(".pedido-respuesta", modal);
     $(".pedido-volver", modal).onclick = historia;
     function estado(order) {
       etiqueta.textContent = estados[order.status];
@@ -143,41 +155,48 @@ export function iniciarPedidos(lista, contact) {
       if (!order.code) {
         clearInterval(consulta);
         boton.hidden = true;
+        $(".pedido-consulta", modal).hidden = true;
       }
     }
-    async function refrescar() {
+    async function refrescar(manual = false) {
       if (document.hidden || boton.disabled || !modal.open || vista !== actual) return;
       boton.disabled = true;
+      if (manual) respuesta.textContent = "Consultando al local…";
       try {
         const info = await api("pickupStatus", { ticket });
-        if (vista === actual) estado(info);
+        if (vista === actual) {
+          estado(info);
+          respuesta.textContent = "Última consulta a las " + hora(Date.now()) + " h · " + estados[info.status];
+        }
       } catch {
-        if (vista === actual) etiqueta.textContent = "Sin actualización. Inténtalo de nuevo.";
+        if (vista === actual) respuesta.textContent = "No pudimos consultar el estado. Volveremos a intentarlo.";
       } finally {
         boton.disabled = false;
       }
     }
-    boton.onclick = refrescar;
+    boton.onclick = () => refrescar(true);
     if (r.code) consulta = setInterval(refrescar, 6500);
     estado(r);
   }
   async function historia() {
     const actual = pantalla(
       "Mis pedidos",
-      `<p class="pedido-nota">Pedidos simulados en este navegador.</p>
+      `<p class="pedido-nota">Elige un pedido de prueba para ver su detalle y consultar el estado del retiro.</p>
       <div class="pedido-historial" aria-live="polite">Consultando…</div>`,
     );
     const zona = $(".pedido-historial", modal);
-    const resultados = await Promise.allSettled(ids.map((ticket) => api("pickupStatus", { ticket })));
+    const tickets = ids.slice();
+    const resultados = await Promise.allSettled(tickets.map((ticket) => api("pickupStatus", { ticket })));
     if (actual !== vista) return;
     zona.replaceChildren();
     resultados.forEach((res, i) => {
       const b = document.createElement("button");
       if (res.status === "fulfilled") {
         const r = res.value;
-        b.innerHTML = `<span>#${numero(r.number)} · ${hora(r.pickupAt)} h<small>${estados[r.status]}</small></span><strong>${money(r.total)}</strong>`;
-        const ticket = ids[i];
-        b.onclick = () => detalle(ticket, r);
+        b.innerHTML = `<span>#${numero(r.number)}<small>${fecha(r.pickupAt)} · ${hora(r.pickupAt)} h</small>
+          <span class="pedido-fase">${estados[r.status]}</span></span><strong>${money(r.total)}</strong>
+          <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>`;
+        b.onclick = () => detalle(tickets[i], r);
       } else {
         b.textContent = "No se pudo consultar · Reintentar";
         b.onclick = historia;
@@ -186,14 +205,19 @@ export function iniciarPedidos(lista, contact) {
     });
   }
   historial.onclick = historia;
-  function abrir(lineItems) {
-    const total = lineItems.reduce((v, p) => v + p.qty * p.price, 0);
+  function abrir(lineItems, alEditar) {
     const lines = lineItems.map(({ title, description, ...item }) => item);
+    let total;
     pantalla(
       "Tu pedido",
-      `<div class="pedido-detalle">${lineas(lineItems)}</div>
-      ${totalHtml(total)}
-      <form>
+      `<form>
+        <div class="pedido-productos">${lineItems.map((p) => `
+          <div class="pedido-producto">
+            <div><b>${esc(p.title)}</b><strong></strong></div>
+            ${p.description ? `<small>${esc(p.description)}</small>` : ""}
+            <div class="pedido-cantidad"><small>${money(p.price)} c/u</small></div>
+          </div>`).join("")}</div>
+        ${totalHtml(0)}
         <fieldset><legend>¿Cuándo pasas a retirar?</legend>
         <div class="pedido-horas">${[15, 30, 60]
           .map(
@@ -203,16 +227,16 @@ export function iniciarPedidos(lista, contact) {
           .join("")}</div>
         </fieldset>
         <p class="pedido-direccion">${ubicacion} · Ibarra</p>
-        <fieldset><legend>Pago de demostración</legend>
+        <fieldset><legend>Pago de prueba</legend>
         <div class="pedido-pagos">
-          <label><input type="radio" name="card" value="prueba-ok" checked><span>Tarjeta A <small>Aprueba el pago</small></span></label>
-          <label><input type="radio" name="card" value="prueba-no"><span>Tarjeta B <small>Rechaza el pago</small></span></label>
+          <label><input type="radio" name="card" value="prueba-ok" checked><span>Tarjeta A <small>Simula aprobación</small></span></label>
+          <label><input type="radio" name="card" value="prueba-no"><span>Tarjeta B <small>Simula rechazo</small></span></label>
         </div></fieldset>
         <div class="club"></div>
-        <p class="pedido-nota">Simulación del reto. Sin cobros, datos personales ni encargos reales.</p>
+        <p class="pedido-nota">Es una simulación. No se hará ningún cobro ni se enviará el pedido al local.</p>
         <p class="pedido-alerta" role="alert"></p>
-        <button class="pedido-pagar pill" type="submit">Simular pago · ${money(total)}</button>
-        <button type="button" class="pedido-editar">Volver</button>
+        <button class="pedido-pagar pill" type="submit" disabled>Simular pago</button>
+        <button type="button" class="pedido-editar">${alEditar ? "Volver a mi pedido" : "Volver al producto"}</button>
       </form>`,
     );
     const form = $("form", modal),
@@ -221,13 +245,50 @@ export function iniciarPedidos(lista, contact) {
     const tarjeta = tarjetaSellos($(".club", form), "web");
     const cerrar = $(".pedido-cerrar", modal);
     $(".pedido-editar", form).onclick = () => modal.close();
-    let intento;
-    form.onchange = () => {
+    let intento, canje = false;
+    const productos = all(".pedido-producto", form);
+    const filas = lines.map((linea, indice) => {
+      const editor = editorUnidades(lineItems[indice].title, linea.qty, (n) => {
+        if (n) alEditar?.(indice, n);
+        recalcular();
+      });
+      $(".pedido-cantidad", productos[indice]).prepend(editor.raiz);
+      return { linea, editor };
+    });
+    const verificar = disponibilidad(boton, $(".pedido-total", form), (valores) => {
+      filas.forEach(({ editor }, i) => {
+        editor.fijar(valores[i]);
+        alEditar?.(i, valores[i]);
+      });
+      recalcular();
+    });
+    function recalcular() {
+      intento = null;
       alerta.textContent = "";
+      total = 0;
+      filas.forEach(({ linea, editor }, i) => {
+        linea.qty = editor.valor();
+        const subtotal = linea.qty * linea.price;
+        $("strong", productos[i]).textContent = linea.qty ? money(subtotal) : "—";
+        total += subtotal;
+      });
+      const valido = lines.every((linea) => linea.qty);
+      $(".pedido-total strong", form).textContent = valido ? money(total) : "—";
+      boton.textContent = valido ? "Simular pago · " + money(total) : "Simular pago";
+      canje = Boolean($(".club-canje input", form)?.checked);
+      verificar(filas, canje);
+    }
+    recalcular();
+    form.onchange = (event) => {
+      alerta.textContent = "";
+      if (event.target.matches(".club-canje input")) recalcular();
     };
+    $(".club", form).addEventListener("click", (e) => {
+      if (canje && e.target.closest(".club-retirar") && !$(".club-canje input", form)) recalcular();
+    });
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (enviando) return;
+      if (enviando || boton.disabled) return;
       const card = form.elements.card.value,
         minutes = Number(form.elements.minutes.value);
       let sellos;
@@ -247,9 +308,11 @@ export function iniciarPedidos(lista, contact) {
         intento = { ticket: nuevoTicket(), lines, minutes, card, total, ...sellos };
       const { ticket } = intento;
       const normal = boton.textContent;
+      let revisarStock = false;
       enviando = true;
       cerrar.disabled = true;
-      for (const node of all("input,button", form)) node.disabled = true;
+      const activos = all("input:enabled,button:enabled", form);
+      for (const node of activos) node.disabled = true;
       boton.textContent = "Procesando…";
       alerta.textContent = "";
       try {
@@ -271,13 +334,17 @@ export function iniciarPedidos(lista, contact) {
         } else {
           intento = null;
           alerta.textContent = error.message;
+          revisarStock = error.status === 409;
         }
       } finally {
         enviando = false;
         cerrar.disabled = false;
-        for (const node of all("input,button", form)) node.disabled = false;
+        for (const node of activos) node.disabled = false;
         boton.textContent = normal;
-        if (alerta.textContent) alerta.scrollIntoView({ block: "nearest" });
+        if (alerta.textContent) {
+          alerta.scrollIntoView({ block: "nearest" });
+          if (revisarStock) verificar(filas, canje, 0);
+        }
       }
     };
   }

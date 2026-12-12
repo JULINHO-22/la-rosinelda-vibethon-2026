@@ -1,5 +1,6 @@
-import { $, all, asset, money } from "./shared.js";
+import { $, asset, money } from "./shared.js";
 import { iniciarPedidos } from "./pedido.js";
+import { disponibilidad, editorUnidades } from "./unidades.js";
 
 const claveCantidades = "rosinelda.cantidades";
 const papelera = '<svg aria-hidden="true" class="icon"><use href="#quitar-producto"/></svg>';
@@ -58,7 +59,7 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
     </div>`,
   );
   const resumen = $(".lista-resumen", dialogo);
-  const pedidos = pickupEnabled ? iniciarPedidos(dialogo, contact) : null;
+  const pedidos = pickupEnabled ? iniciarPedidos(dialogo, contact, mostrar) : null;
   const directo = document.createElement("button");
   directo.className = "pedido-directo";
   directo.type = "button";
@@ -90,6 +91,12 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
   );
   let marcados = new Set(leer("rosinelda.favoritos"));
   let creaciones = [];
+  const controles = new Map();
+  const verificar = disponibilidad(pedir, $(".lista-acciones", resumen), (valores) => {
+    seleccionActual.forEach(([, clave], i) => asignar(clave, valores[i]));
+    mostrar();
+  });
+  let seleccionActual = [];
 
   function recordar() {
     try {
@@ -101,6 +108,12 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
   function cantidad(clave) {
     return cantidades.get(clave) || 1;
   }
+  function asignar(clave, n, actualizarCampo = true) {
+    if (n === 1) cantidades.delete(clave);
+    else cantidades.set(clave, n);
+    if (actualizarCampo) controles.get(clave)?.fijar(n);
+    recordar();
+  }
 
   function mostrar() {
     const lista = [
@@ -110,17 +123,37 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
     contador.hidden = !lista.length;
     contador.textContent = lista.length;
     const seleccion = lista.filter(([, clave]) => !omitidos.has(clave));
-    pedir.disabled = $(".lista-copiar", resumen).disabled = !seleccion.length;
-    pedir.onclick = () =>
+    seleccionActual = seleccion;
+    const filas = [];
+    for (const [p, clave] of lista) {
+      const editor = controles.get(clave);
+      if (!editor) continue;
+      const qty = editor.valor();
+      $("strong", editor.raiz.parentElement).textContent = qty ? money(qty * p.price) : "—";
+      if (omitidos.has(clave) || !pickupEnabled) editor.limite(99, false);
+      if (!omitidos.has(clave))
+        filas.push({
+          editor,
+          linea: { price: p.price, qty, ...(p.creation ? { creation: p.creation } : { id: p.id }) },
+        });
+    }
+    const valido = filas.length === seleccion.length && filas.every(({ linea }) => linea.qty);
+    $(".lista-copiar", resumen).disabled = !valido || !seleccion.length;
+    verificar(pickupEnabled && dialogo.open && !$("#pedido")?.open ? filas : []);
+    pedir.onclick = () => {
+      if (!valido || pedir.disabled) return;
       pedidos.abrir(
-        seleccion.map(([p, clave]) => ({
+        seleccion.map(([p], i) => ({
           title: p.title,
           description: p.creation ? p.description : "",
-          price: p.price,
-          qty: cantidad(clave),
-          ...(p.creation ? { creation: p.creation } : { id: p.id }),
+          ...filas[i].linea,
         })),
+        (indice, n) => {
+          asignar(seleccion[indice][1], n);
+          mostrar();
+        },
       );
+    };
     resumen.hidden = zona.hidden = !lista.length;
     vacio.hidden = Boolean(lista.length);
     originales.hidden = !originales.childElementCount;
@@ -139,10 +172,10 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
       lineas.push(`${n} × ${p.title} (${money(p.price)} c/u)  ${money(n * p.price)}`);
       if (clave !== p.id && p.description) lineas.push(p.description);
     }
-    $("[data-unidades]", resumen).textContent = `${unidades} ${unidades === 1 ? "unidad" : "unidades"}`;
-    $("[data-ahorro]", resumen).hidden = !ahorro;
+    $("[data-unidades]", resumen).textContent = valido ? `${unidades} ${unidades === 1 ? "unidad" : "unidades"}` : "Revisa las unidades";
+    $("[data-ahorro]", resumen).hidden = !ahorro || !valido;
     $("[data-ahorro] span:last-child", resumen).textContent = money(ahorro);
-    $("[data-importe]", resumen).textContent = money(total);
+    $("[data-importe]", resumen).textContent = valido ? money(total) : "—";
     texto.value = [
       ...lineas,
       "",
@@ -166,36 +199,12 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
     fila.prepend(elegir);
     const control = document.createElement("div");
     control.className = "lista-control";
-    control.innerHTML = `
-      <div role="group">
-        <button type="button">−</button>
-        <span></span>
-        <button type="button">+</button>
-      </div>
-      <strong></strong>`;
-    const [menos, mas] = all("button", control);
-    const etiqueta = $("span", control);
-    $("div", control).setAttribute("aria-label", "Cantidad de " + producto.title);
-    menos.setAttribute("aria-label", "Restar una unidad de " + producto.title);
-    mas.setAttribute("aria-label", "Sumar una unidad de " + producto.title);
-    function pintar(n) {
-      etiqueta.textContent = n;
-      menos.disabled = n <= 1;
-      mas.disabled = n >= 99;
-      $("strong", control).textContent = money(n * producto.price);
-    }
-    function cambiar(delta) {
-      const n = cantidad(clave) + delta;
-      if (n < 1 || n > 99) return;
-      if (n === 1) cantidades.delete(clave);
-      else cantidades.set(clave, n);
-      pintar(n);
-      recordar();
+    const editor = editorUnidades(producto.title, cantidad(clave), (n) => {
+      if (n) asignar(clave, n, false);
       mostrar();
-    }
-    menos.onclick = () => cambiar(-1);
-    mas.onclick = () => cambiar(1);
-    pintar(cantidad(clave));
+    });
+    controles.set(clave, editor);
+    control.append(editor.raiz, document.createElement("strong"));
     fila.append(control);
   }
 
@@ -223,6 +232,7 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
       if (!detail.some((p) => p.id === anterior.id)) {
         cantidades.delete("creacion/" + anterior.id);
         omitidos.delete("creacion/" + anterior.id);
+        controles.delete("creacion/" + anterior.id);
       }
     }
     creaciones = [...detail];
@@ -235,6 +245,7 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
     for (const id of marcados)
       if (!nuevos.has(id)) {
         omitidos.delete(id);
+        controles.delete(id);
         if (cantidades.delete(id)) recordar();
       }
     marcados = nuevos;
@@ -257,5 +268,6 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
       texto.select();
     }
   };
+  new MutationObserver(mostrar).observe(dialogo, { attributes: true, attributeFilter: ["open"] });
   mostrar();
 }

@@ -1,6 +1,6 @@
 /* Se puede pagar una parte del pedido sin perder los demás productos. */
 #saved li {
-  grid-template-columns: 25px 62px minmax(0, 1fr) 38px;
+  grid-template-columns: 25px 62px minmax(0, 1fr) 44px;
   column-gap: 10px;
 }
 .para-pedir {
@@ -46,9 +46,23 @@
   border-radius: 32px;
 }
 .lista-pedir:disabled,
+.pedido-pagar:disabled,
 .lista-copiar:disabled {
   opacity: 0.52;
   cursor: default;
+}
+:is(.lista-pedir, .pedido-pagar)[aria-busy] {
+  position: relative;
+  color: transparent;
+  cursor: progress;
+}
+:is(.lista-pedir, .pedido-pagar)[aria-busy]::after {
+  content: "Consultando…";
+  display: grid;
+  place-items: center;
+  color: white;
+  position: absolute;
+  inset: 0;
 }
 .lista-acciones .lista-copiar {
   padding: 0;
@@ -71,14 +85,14 @@
   margin-left: auto;
 }
 #pedido {
-  width: min(94vw, 460px);
-  max-height: min(94dvh, 770px);
+  width: min(94vw, 500px);
+  max-height: min(94dvh, 860px);
   padding: 0;
   color: #4c1b14;
   background: var(--papel);
   border-radius: 26px;
   box-shadow: 0 20px 80px #3802104d;
-  font: 700 17px/1.27 var(--display);
+  font: 700 17px/1.4 var(--display);
   overflow: hidden;
   text-align: left;
 }
@@ -112,22 +126,50 @@
 .pedido-contenido {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: clamp(16px, 4vw, 24px);
+  padding: clamp(18px, 5vw, 28px);
   scrollbar-width: thin;
 }
 #pedido h2 {
-  margin: 0 0 15px;
-  font-size: clamp(28px, 7vw, 36px);
+  margin: 0 0 21px;
+  font-size: clamp(28px, 7vw, 34px);
   line-height: 1;
   letter-spacing: -0.03em;
   color: inherit;
   outline: none;
 }
+.pedido-producto > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  justify-content: space-between;
+}
+.pedido-producto > div b {
+  overflow-wrap: anywhere;
+}
+.pedido-producto > div strong {
+  color: #971431;
+}
+.pedido-producto + .pedido-producto {
+  border-top: 1px solid #e6d3bd;
+  padding-top: 17px;
+  margin-top: 14px;
+}
+.pedido-producto > small {
+  margin-top: 4px;
+}
+.pedido-producto .pedido-cantidad {
+  margin-top: 12px;
+  align-items: flex-start;
+  gap: 6px;
+}
+.pedido-cantidad > small {
+  padding-top: 11px;
+}
 .pedido-linea {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: 8px;
-  margin: 9px 0;
+  margin: 16px 0;
   overflow-wrap: anywhere;
 }
 .pedido-linea > span,
@@ -141,11 +183,11 @@
   display: block;
   color: #815033;
   font-size: 15px;
-  line-height: 1.3;
+  line-height: 1.5;
 }
 .pedido-total {
-  margin: 12px 0;
-  padding-top: 10px;
+  margin: 16px 0 24px;
+  padding-top: 14px;
   border-top: 1px dashed #bc9c83;
   font-size: 21px;
 }
@@ -160,11 +202,11 @@
 #pedido fieldset {
   border: 0;
   padding: 0;
-  margin: 18px 0 7px;
+  margin: 24px 0 12px;
   min-width: 0;
 }
 #pedido legend {
-  margin: 0 0 8px;
+  margin: 0 0 13px;
   padding: 0;
   font-size: 19px;
 }
@@ -173,21 +215,22 @@
   display: flex;
   gap: 7px;
 }
-#pedido label {
+#pedido fieldset label {
   flex: 1;
   position: relative;
   cursor: pointer;
 }
-#pedido input {
+#pedido fieldset input {
   position: absolute;
   inset: 0;
   opacity: 0;
   cursor: pointer;
 }
-#pedido label span {
+#pedido fieldset label span {
   display: flex;
   height: 100%;
-  padding: 11px 3px;
+  padding: 13px 3px;
+  gap: 4px;
   border-radius: 15px;
   border: 1px solid #d3b497;
   background: white;
@@ -195,15 +238,15 @@
   align-items: center;
   text-align: center;
   flex-direction: column;
-  font-size: clamp(15px, 4.4vw, 18px);
+  font-size: clamp(14px, 4.2vw, 17px);
 }
-#pedido input:checked + span {
+#pedido fieldset input:checked + span {
   background: #ffe9dc;
   box-shadow: inset 0 0 0 1px var(--cereza);
   border-color: var(--cereza);
   color: #991334;
 }
-#pedido input:focus-visible + span {
+#pedido fieldset input:focus-visible + span {
   outline: 3px solid #532813;
   outline-offset: 2px;
 }
@@ -211,7 +254,22 @@
   margin: 0;
 }
 .pedido-nota {
-  margin: 12px 0;
+  margin: 16px 0;
+}
+.pedido-consulta {
+  padding: 12px 14px;
+  background: #f6e9d7;
+  border-radius: 14px;
+  margin: 18px 0;
+}
+.pedido-consulta .pedido-nota {
+  margin: 0;
+}
+.pedido-respuesta:not(:empty) {
+  display: block;
+  margin-top: 7px;
+  color: #8b1129;
+  font-size: 14px;
 }
 .pedido-alerta:not(:empty) {
   color: #9a1132;
@@ -281,11 +339,21 @@
 .pedido-historial button {
   width: 100%;
   text-align: left;
-  padding: 14px 4px;
+  padding: 17px 0;
   border-top: 1px dashed #b39880;
   font-size: 18px;
 }
+.pedido-historial .icon {
+  width: 18px;
+  flex-shrink: 0;
+}
+.pedido-fase {
+  display: block;
+  font-size: 15px;
+  margin-top: 5px;
+}
 .pedido-historial strong {
+  margin-left: auto;
   color: var(--cereza);
 }
 .pedido-directo {
@@ -314,7 +382,7 @@
 }
 @media (max-width: 440px) {
   #saved li {
-    grid-template-columns: 22px 48px minmax(0, 1fr) 36px;
+    grid-template-columns: 22px 48px minmax(0, 1fr) 44px;
     column-gap: 7px;
   }
   #saved .lista-control {
@@ -341,7 +409,21 @@
     gap: 10px;
   }
 }
-@media (max-height: 630px) {
+@media (max-width: 355px) {
+  .pedido-contenido {
+    padding-inline: 14px;
+  }
+  #pedido fieldset label span {
+    font-size: 14px;
+  }
+  #pedido fieldset small {
+    font-size: 13px;
+  }
+  .pedido-horas {
+    gap: 5px;
+  }
+}
+@media (max-height: 680px) {
   #saved[open] {
     display: block;
   }
