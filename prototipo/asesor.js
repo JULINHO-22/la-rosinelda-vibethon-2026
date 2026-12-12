@@ -1,4 +1,4 @@
-import { saboresDelLocal } from "./sabores.js";
+import { saboresActivos } from "./sabores.js";
 
 // Clasificador local por vecino más cercano. El corpus solo contiene ejemplos de intención.
 // Los precios, las descripciones y los enlaces proceden de la respuesta pública de la tienda.
@@ -185,15 +185,20 @@ function intencion(q) {
   return clasificar(q);
 }
 export function crearAsesor(
-  { products, promos, contact, pickupEnabled },
+  { products, promos, contact, pickupEnabled, flavors },
   { norm, money, hayTaller = () => false },
 ) {
   let anteriores = [];
   let presupuesto = Infinity;
   let preferencia = [];
   let familia;
-  const listaSabores = new Intl.ListFormat("es").format(saboresDelLocal);
-  const nombres = saboresDelLocal.map(norm);
+  const disponibles = saboresActivos({ flavors }).map((f) => f.title);
+  const listaSabores = new Intl.ListFormat("es").format(disponibles);
+  const nombres = disponibles.map((s) =>
+    norm(s)
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim(),
+  );
   const fichas = products.map((p) => ({
     p,
     nombre: norm(p.title),
@@ -258,21 +263,30 @@ export function crearAsesor(
     if (Object.hasOwn(tiposDeContacto, tipo))
       return respuesta(tiposDeContacto[tipo], [], opciones, canales);
     const pideSabores = /\bsabores?\b/.test(q);
-    const saborConocido = nombres.some(contiene) || /\bron pasas?\b/.test(q);
-    const saborNoRegistrado = q.match(
-      /\b(pistacho|menta|mora|limon|coco|maracuya|mango|oreo|caramelo|naranjilla|guanabana|taxo|chirimoya|nutella|arandano|naranja)\b/,
-    );
+    const aliasRompasa = nombres.includes("rompasa") && /\bron pasas?\b/.test(q);
+    const saborConocido = nombres.some(contiene) || aliasRompasa;
+    const saborNoRegistrado =
+      !saborConocido &&
+      q.match(
+        /\b(pistacho|menta|mora|limon|coco|maracuya|mango|oreo|caramelo|naranjilla|guanabana|taxo|chirimoya|nutella|arandano|naranja|chicle|rompasa|ron pasas?|vainilla)\b/,
+      );
     const consultaBola = /\b(helados?|bolas?|conos?|vasitos?|tienen|hay|venden)\b/.test(q);
     if (
       !ficha &&
       !saborNoRegistrado &&
       tipo !== "promos" &&
       tipo !== "ubicacion" &&
-      (pideSabores ||
-        (saborConocido && (consultaBola || /\b(vainilla|chicle|rompasa|ron pasas?)\b/.test(q))))
+      (pideSabores || (saborConocido && (consultaBola || nombres.includes(q) || aliasRompasa)))
     ) {
+      if (!disponibles.length)
+        return respuesta(
+          "No hay sabores disponibles en el creador en este momento.",
+          [],
+          ["Ver la carta"],
+          carta,
+        );
       return respuesta(
-        "Los cinco sabores de helado son " + listaSabores + ".",
+        "Sabores disponibles para tu helado: " + listaSabores + ".",
         [],
         ["Ver la carta", "Contactar al local"],
         hayTaller() ? [["Crea tu helado", "/catalogo#crear-helado"]] : carta,
@@ -280,6 +294,7 @@ export function crearAsesor(
     }
     if (
       hayTaller() &&
+      disponibles.length &&
       !saborNoRegistrado &&
       /\b(conos?|vasitos?|helado simple|helado sencillo|crear? (un |mi |tu )?helado|armar|disenar|personalizar|bolas?)\b/.test(
         q,

@@ -223,6 +223,16 @@ export async function seed({ ofertaDemo = false } = {}) {
   if (process.env.ROSINELDA_RETIROS === "demo")
     put("INSERT OR IGNORE INTO users VALUES('web','caja','sin-acceso')");
   for (const s of supplies) put("INSERT OR IGNORE INTO supplies VALUES(?,?,?,?,?)", ...s);
+  // Los identificadores originales permiten recuperar creaciones guardadas en el navegador.
+  for (const [position, [id, title]] of [
+    ["naranja", "Chocolate"],
+    ["azul", "Chicle"],
+    ["rosa", "Fresa"],
+    ["amarillo", "Rompasa"],
+    ["crema", "Vainilla"],
+  ].entries()) {
+    put("INSERT OR IGNORE INTO flavors(id,title,color,position,active) VALUES(?,?,?,?,1)", id, title, id, position);
+  }
   for (const [i, [id, title, cat, price, text, recipe, hero, extra]] of products.entries()) {
     put(
       "INSERT OR IGNORE INTO products VALUES(?,?,?,?,?,1,?,?,?,?,?)",

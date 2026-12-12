@@ -61,11 +61,14 @@ body[data-view] #loading {
 body[data-view="promociones"] #loading {
   background: radial-gradient(ellipse at 63% 58%, #e79942, #9c380e 48%, #410b13 90%);
 }
-body[data-view] #loading[role="status"] {
-  padding-top: 50svh;
+body[data-view] #loading[role="status"]:not([hidden]) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
 }
 body[data-view] #loading:not(:has(button)) {
-  animation: texto-carga 0.24s 0.45s backwards;
+  animation: texto-carga 0.2s 0.18s backwards;
 }
 body:has(#loading:not([hidden])) #contacto {
   display: none;

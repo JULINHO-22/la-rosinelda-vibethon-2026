@@ -3,6 +3,11 @@ CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, username TEXT NOT N
 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), vat INTEGER NOT NULL CHECK(vat BETWEEN 0 AND 100));
 CREATE TABLE IF NOT EXISTS catalog_revision (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
 INSERT OR IGNORE INTO catalog_revision VALUES(1,0);
+CREATE TABLE IF NOT EXISTS flavors (
+ id TEXT PRIMARY KEY, title TEXT NOT NULL COLLATE NOCASE UNIQUE,
+ color TEXT NOT NULL CHECK(color IN ('naranja','azul','rosa','amarillo','crema')),
+ position INTEGER NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1))
+);
 CREATE TABLE IF NOT EXISTS products (
  id TEXT PRIMARY KEY, title TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL,
  price INTEGER NOT NULL CHECK(price>0), active INTEGER NOT NULL CHECK(active IN (0,1)),
@@ -21,6 +26,11 @@ CREATE TABLE IF NOT EXISTS sales (
  tax INTEGER NOT NULL, total INTEGER NOT NULL CHECK(total>0)
 );
 CREATE TABLE IF NOT EXISTS sale_lines (sale TEXT NOT NULL REFERENCES sales(id),product TEXT NOT NULL REFERENCES products(id),title TEXT NOT NULL,qty INTEGER NOT NULL CHECK(qty>0),price INTEGER NOT NULL,PRIMARY KEY(sale,product));
+CREATE TABLE IF NOT EXISTS sale_flavors (
+ sale TEXT NOT NULL REFERENCES sales(id), flavor TEXT NOT NULL REFERENCES flavors(id),
+ qty INTEGER NOT NULL CHECK(qty>0), PRIMARY KEY(sale,flavor)
+);
+CREATE INDEX IF NOT EXISTS idx_sale_flavors_flavor ON sale_flavors(flavor);
 CREATE TABLE IF NOT EXISTS payments (
  id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, sale TEXT UNIQUE REFERENCES sales(id), username TEXT NOT NULL REFERENCES users(username),
  created TEXT NOT NULL, method TEXT NOT NULL, amount INTEGER NOT NULL, cash INTEGER, reference TEXT, status TEXT NOT NULL,
@@ -51,3 +61,9 @@ CREATE TABLE IF NOT EXISTS gallery (product TEXT NOT NULL REFERENCES products(id
 CREATE INDEX IF NOT EXISTS idx_sales_day ON sales(day);
 CREATE INDEX IF NOT EXISTS idx_movements_supply ON movements(supply,id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires);
+CREATE TABLE IF NOT EXISTS loyalty_events (
+ sale TEXT PRIMARY KEY REFERENCES invoices(sale),
+ cardHash TEXT NOT NULL,
+ redeemed INTEGER NOT NULL CHECK(redeemed IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS loyalty_card ON loyalty_events(cardHash);

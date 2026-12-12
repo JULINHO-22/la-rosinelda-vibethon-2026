@@ -13,13 +13,18 @@ export const norm = (s) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 export async function api(op, body) {
-  const res = await fetch(
-    "/api/tienda?op=" + op,
-    body
-      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-      : { cache: "no-store" },
-  );
-  const data = await res.json();
+  let res, data;
+  try {
+    res = await fetch(
+      "/api/tienda?op=" + op,
+      body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : { cache: "no-store" },
+    );
+    data = await res.json();
+  } catch {
+    throw new Error("No se recibió respuesta de la tienda. Revisa la conexión y vuelve a intentarlo.");
+  }
   if (!res.ok)
     throw Object.assign(new Error(data.error || "No se pudo cargar la información."), {
       status: res.status,

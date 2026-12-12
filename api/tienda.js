@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { invoiceQR, loyalty } from "../lib/loyalty.mjs";
 import { useDb, hash, verify } from "../lib/db.mjs";
 import { preorder, pickups, pickupStatus, updatePickup } from "../lib/pickups.mjs";
 import {
@@ -36,7 +37,7 @@ export default async function handler(req, res) {
     const viaGet = ["catalog", "panel", "revision", "invoice", "movements", "session", "pickups"].includes(
       op,
     );
-    const readOnly = viaGet || op === "pickupStatus";
+    const readOnly = viaGet || op === "pickupStatus" || op === "loyalty";
     check(req.method === (viaGet ? "GET" : "POST"), "Método no permitido.", 405);
     const input = viaGet ? {} : await read(req);
     check(input && typeof input === "object" && !Array.isArray(input), "Datos no válidos.");
@@ -52,6 +53,7 @@ export default async function handler(req, res) {
       );
     const output = await useDb(async (db) => {
       if (op === "catalog") return catalog(db);
+      if (op === "loyalty") return loyalty(db, input.club);
       if (op === "preorder" || op === "pickupStatus") {
         check(process.env.ROSINELDA_RETIROS === "demo", "Los pedidos de prueba no están habilitados.", 404);
         return op === "preorder" ? preorder(db, input) : pickupStatus(db, input);
@@ -104,7 +106,10 @@ export default async function handler(req, res) {
       if (op === "panel") return { ...(await panel(db, user)), pickups: await pickups(db) };
       if (op === "pickups") return pickups(db);
       if (op === "pickupState") return updatePickup(db, input, user);
-      if (op === "invoice") return invoice(db, Number(searchParams.get("number")));
+      if (op === "invoice") {
+        const detail = await invoice(db, Number(searchParams.get("number")));
+        return { ...detail, qr: invoiceQR(detail) };
+      }
       if (op === "movements") return stockHistory(db, Number(searchParams.get("before")));
       if (op === "checkout") return checkout(db, input, user);
       return manage(db, op, input, user);

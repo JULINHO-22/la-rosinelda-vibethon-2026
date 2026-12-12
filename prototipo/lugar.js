@@ -118,7 +118,7 @@ function animarLugar() {
 
     const entrada = (trigger) => ({ trigger, start: "clamp(top 98%)", end: "clamp(top 48%)", scrub: 0.4 });
     gsap.from(".mapa-cabecera", { scrollTrigger: entrada("#mapa"), y: 38 });
-    gsap.from("#mapa iframe", { scrollTrigger: entrada("#mapa"), scale: 0.87 });
+    gsap.from("#mapa .croquis", { scrollTrigger: entrada("#mapa"), scale: 0.94 });
     gsap.from("#archivo-titulo", { scrollTrigger: entrada(".archivo-casa"), xPercent: -3, y: 16 });
     gsap.from(".cartel-escena", { scrollTrigger: entrada(".archivo-portada"), scale: 0.82 });
     gsap.from(".visit .carteles a", {

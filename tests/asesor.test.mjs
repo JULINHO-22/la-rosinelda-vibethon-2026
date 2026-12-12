@@ -34,8 +34,12 @@ const contact = {
   directionsUrl: "https://example.org/mapa",
 };
 const promos = [{ title: "Para dos", description: "Comparte esta copa.", product: "amor" }];
+const flavors = ["Chocolate", "Chicle", "Fresa", "Rompasa", "Vainilla"].map((title) => ({
+  title,
+  active: 1,
+}));
 const iniciar = (datos = {}) =>
-  crearAsesor({ products, contact, promos, vat: 15, ...datos }, { money, norm });
+  crearAsesor({ products, contact, promos, flavors, vat: 15, ...datos }, { money, norm });
 
 test("El asesor respeta el presupuesto final y recuerda el sabor al pedir otra opción", () => {
   const pedir = iniciar();
@@ -56,7 +60,7 @@ test("Las recomendaciones y promociones respetan los productos visibles y el IVA
   assert.match(iniciar()("¿Qué contiene la Copa Amor?").texto, /salsa de chocolate/);
 });
 test("Nela usa los cinco sabores del creador y solo ofrece un enlace si está disponible", () => {
-  const pedir = crearAsesor({ products, contact, promos }, { money, norm, hayTaller: () => true });
+  const pedir = crearAsesor({ products, contact, promos, flavors }, { money, norm, hayTaller: () => true });
   for (const pregunta of [
     "¿Qué sabores tienen?",
     "¿Hay helado de chicle?",
@@ -70,6 +74,17 @@ test("Nela usa los cinco sabores del creador y solo ofrece un enlace si está di
   }
   assert.equal(iniciar()("¿Qué sabores tienen?").enlaces[0][1], "/catalogo");
   assert.match(pedir("Un cono de pistacho").texto, /No veo ese sabor/);
+});
+test("Nela muestra altas y respeta sabores desactivados y cartas vacías", () => {
+  const pedir = iniciar({
+    flavors: [
+      { title: "Pistacho", active: 1 },
+      { title: "Chicle", active: 0 },
+    ],
+  });
+  assert.match(pedir("¿Hay pistacho?").texto, /Pistacho/);
+  assert.doesNotMatch(pedir("¿Qué sabores tienen?").texto, /Chicle/);
+  assert.match(iniciar({ flavors: [] })("¿Qué sabores tienen?").texto, /No hay sabores/);
 });
 test("El chat expresa el precio promocional de demostración sin sumar el IVA por segunda vez", () => {
   const pedir = iniciar({

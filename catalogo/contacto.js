@@ -28,12 +28,19 @@ export function iniciarContacto(contact, vista) {
       const usuario = url.pathname.match(/^\/([a-zA-Z0-9._]+)\/?$/)?.[1];
       if (perfil && usuario && usuario !== "profile.php") perfil.textContent = "@" + usuario;
       enlace.href = url.href;
+    } else if (campo === "directionsUrl") {
+      if (!/^https:\/\/www\.google\.com\/maps\/dir\//.test(valor)) continue;
+      enlace.href = valor;
     } else {
       enlace.href = valor;
     }
     enlace.hidden = false;
   }
-  if (vista === "/visitanos") document.querySelector("#mapa iframe").src = contact.embedUrl;
+  if (vista === "/visitanos") {
+    const [calle, avenida] = contact.address.split(/\s+y\s+/i);
+    document.querySelector(".calle-local").textContent = calle;
+    document.querySelector(".avenida-local").textContent = avenida || "";
+  }
   if (["#mapa", "#contacto"].includes(location.hash)) {
     requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());
   }

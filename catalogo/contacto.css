@@ -36,13 +36,79 @@
   background: var(--cacao);
   color: var(--blanco);
 }
-.visita-mapa iframe {
+.croquis {
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0;
   display: block;
   width: 100%;
   height: clamp(300px, 33vw, 450px);
   border: 1px solid var(--borde);
   border-radius: 16px;
   background: var(--papel);
+}
+.croquis .plano {
+  width: 100%;
+  height: 100%;
+}
+.croquis :is(.calle-local, .avenida-local, figcaption) {
+  position: absolute;
+  color: var(--cacao);
+  font: 700 clamp(14px, 4.3cqh, 22px)/1.25 var(--display);
+  white-space: nowrap;
+}
+.calle-local {
+  left: 50%;
+  top: 59%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 0 0.35em;
+  background: white;
+  border-radius: 1em;
+}
+.avenida-local {
+  top: 26%;
+  left: calc(50% - 15.5cqh);
+  transform: translate(-50%, -50%) rotate(78deg);
+}
+.croquis figcaption {
+  bottom: 12px;
+  right: 12px;
+  background: #fffdf6f5;
+  font-size: clamp(12px, 3cqh, 16px);
+  padding: 0.5em 0.85em;
+  border-radius: 99px;
+}
+.pin-local {
+  position: absolute;
+  bottom: 55%;
+  left: calc(50% + 8cqh);
+  width: 28cqh;
+  aspect-ratio: 1;
+  transform: translateX(-50%) rotate(-45deg);
+  border-radius: 50% 50% 50% 0;
+  padding: 2cqh;
+  background: var(--cereza);
+  box-shadow: -5px 6px 12px #61340e33;
+}
+.pin-local img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 1.3cqh;
+  background: white;
+  border-radius: 50%;
+  object-fit: contain;
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pin-local {
+    animation: pin-llegada 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes pin-llegada {
+    to { translate: 0 -7px; }
+  }
 }
 #contacto {
   color: var(--blanco);

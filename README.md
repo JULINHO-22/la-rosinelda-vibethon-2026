@@ -39,12 +39,21 @@ La versión local y la publicada incluyen dos ofertas de demostración. Banana S
 3. Abrir **Gestión → Retiros** con caja o administración. Revisar la hora y los sabores. Marcar el pedido como listo. El cliente puede consultar el estado y el código en **Mi pedido → Mis pedidos** desde el navegador donde pagó. Se guardan referencias de los últimos diez pedidos.
 4. Elegir **Entregar pedido**, ingresar el código que muestra el cliente y confirmar. El personal no ve el código en su lista. La aplicación evita la doble entrega. El administrador puede anular el comprobante con un motivo y restituir las existencias.
 
+### Sabores, sellos y ventas
+
+- Desde **Gestión → Catálogo** el administrador crea, edita y desactiva sabores. La carta, el creador, Nela y la caja reciben la lista desde Turso. La caja comprueba la revisión cada 800 ms cuando está activa. También se avisa entre pestañas y se revalidan precios y existencias al cobrar.
+- En **Mi pedido → Mis sellos**, crear una tarjeta anónima o vincular la que se usó en la caja. Una compra aprobada con tarjeta de sellos suma un sello, independientemente del medio de pago. Con diez sellos se puede añadir una bola de regalo en la próxima compra. El canje consume inventario y aparece como descuento. Al anular se compensan el sello y el canje. El código se conserva en el navegador del visitante y la base guarda su huella. Para probarlo en local, ejecutar `node --test tests/club.test.mjs`.
+- En **Caja**, añadir una copa y abrir **Sabores** para registrar las bolas elegidas. Los helados personalizados de la web registran automáticamente sus sabores. El gráfico de **Resumen** cuenta las bolas identificadas en ventas vigentes de hoy. El gráfico horario agrupa el importe de las ventas según la hora de Ibarra.
+- **Helado del día** destaca el sabor activo más vendido hoy o, si aún no hay datos suficientes, el de los últimos siete días. Sin sabores identificados, usa un helado o una copa con ventas y existencias. Si ninguno cumple, el destacado se oculta. El sitio público no muestra cifras de caja.
+- **Inventario** propone compras solo al llegar al mínimo. La cantidad sugerida repone hasta el mínimo más una reserva equivalente al mayor entre una unidad, el mínimo y dos días del consumo semanal promedio. Administración revisa y confirma la entrada.
+- **Comprobantes** incluye un QR imprimible generado en el servidor con `qrcode-generator`. Contiene un resumen de prueba con número, fecha, IVA, total y estado de emisión. No contiene datos del cliente ni códigos de tarjeta o retiro. Para conocer el estado actualizado de un documento impreso, consultarlo en Gestión.
+
 ## Recorrido reproducible para la demo
 
 Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el cliente con los registros que deja una venta.
 
 1. Abrir la ficha de la **Copa Tropical**, cambiar de foto y entrar a su video. Añadir el producto y abrir **Mi pedido**.
-2. En otra pestaña, entrar a **Gestión → Caja** y añadir dos **Copas Rosinelda** a USD 4,50. Aplicar USD 0,25 de descuento sobre USD 9,00. El total es **USD 8,75**, compuesto por USD 7,61 de base y USD 1,14 de IVA incluido al 15 %.
+2. En otra pestaña, entrar a **Gestión → Caja** y añadir dos **Copas Rosinelda** a USD 4,50. En **Sabores**, registrar las seis bolas elegidas. Aplicar USD 0,25 de descuento sobre USD 9,00. El total es **USD 8,75**, compuesto por USD 7,61 de base y USD 1,14 de IVA incluido al 15 %.
 3. En **Cobrar**, elegir **Tarjeta → Prueba B**. El intento queda rechazado y el pedido sigue abierto. Elegir **Efectivo** e ingresar USD 15,00. El vuelto es **USD 6,25**. Se puede dejar «Consumidor final» o escribir un nombre de prueba para generar una cédula o RUC ficticios. Verificar el comprobante e imprimirlo.
 4. Consultar **Resumen** e **Inventario**. La venta consume seis bolas de helado, 240 g de fruta y 50 g de frutilla. Como administrador, anular el comprobante con un motivo y comprobar la restitución de los mismos insumos.
 5. Como administrador, editar el precio de un producto o el contenido de una promoción. Abrir la página pública correspondiente y comprobar el nuevo valor. Los datos de caja y del escaparate proceden de las mismas tablas.
@@ -70,6 +79,9 @@ erDiagram
     sales ||--|| invoices : genera
     invoices ||--o| invoice_demo : identifica
     invoices ||--o| pickups : retiro
+    invoices ||--o| loyalty_events : acumula
+    sales ||--o{ sale_flavors : detalla
+    flavors ||--o{ sale_flavors : identifica
     promotions ||--o| promotion_discounts : descuenta
     supplies ||--o{ movements : cambia
     sales o|--o{ movements : causa
@@ -79,7 +91,7 @@ erDiagram
 
 `promotion_discounts` guarda el porcentaje por oferta. `catalog_revision` permite a las cajas abiertas detectar cambios de precio entre dispositivos. `invoice_demo` conserva las identificaciones ficticias generadas para comprobantes nuevos. Antes de desplegar sobre una base existente hay que aplicar la inicialización actualizada mediante `scripts/seed.mjs` en el entorno correspondiente. Para añadir las dos ofertas de demostración a una instalación nueva, pasar la opción `--ofertas-demo`. Repetir la carga respeta los cambios hechos desde Gestión. `pickups` guarda la hora, el estado y el detalle del retiro asociado al comprobante. `web` es un identificador contable interno y carece de acceso al panel.
 
-La ficha pública del local vive en `store_contact`. La instalación inicial la carga con el resto de los datos. Para actualizar una instalación anterior basta cargar las variables de la base de destino y ejecutar `node scripts/contacto.mjs`. El proceso crea la ficha si falta y conserva los datos existentes. El pie de página, la ayuda ilustrada de Nela y Visítanos usan el mismo contacto. El visor de Google Maps carga en Visítanos y el enlace de indicaciones abre el marcador de la heladería. [Migración de contacto](scripts/contacto.mjs) · [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos#mapa)
+La ficha pública del local vive en `store_contact`. La instalación inicial la carga con el resto de los datos. Para actualizar una instalación anterior basta cargar las variables de la base de destino y ejecutar `node scripts/contacto.mjs`. El proceso crea la ficha si falta y conserva los datos existentes. El pie de página, la ayuda ilustrada de Nela y Visítanos usan el mismo contacto. Visítanos dibuja un croquis local sin escala con los datos de Turso. Google Maps solo se abre si la persona pulsa el enlace de indicaciones. [Migración de contacto](scripts/contacto.mjs) · [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos#mapa)
 
 ## Marca y uso de IA
 

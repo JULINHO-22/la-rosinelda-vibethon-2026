@@ -238,9 +238,9 @@
 .visit .mapa-ruta:hover {
   background: var(--cacao);
 }
-.visit .visita-mapa iframe {
+.visit .visita-mapa .croquis {
   border-radius: clamp(14px, 2vw, 40px);
-  height: clamp(320px, 51svh, 600px);
+  height: clamp(340px, 38vw, 540px);
 }
 .visit .postal-al-pie {
   font-size: clamp(17px, 1.35vw, 23px);

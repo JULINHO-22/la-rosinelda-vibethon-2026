@@ -239,9 +239,7 @@ body[data-view] header .favorites {
   outline-offset: -3px;
 }
 #chat .chat-globo {
-  font:
-    500 15px/1.43 system-ui,
-    sans-serif;
+  font: 700 15px/1.43 var(--display);
   margin: 0;
   border-radius: 4px 19px 19px;
   background: white;
@@ -361,9 +359,7 @@ body[data-view] header .favorites {
   outline: none;
   border: none;
   background: none;
-  font:
-    500 16px/1.35 system-ui,
-    sans-serif;
+  font: 700 16px/1.35 var(--display);
   color: var(--tinta);
   padding: 8px 0;
 }

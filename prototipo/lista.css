@@ -229,9 +229,7 @@
   margin-top: 10px;
   padding: 10px;
   color: var(--tinta);
-  font:
-    16px/1.4 system-ui,
-    sans-serif;
+  font: 700 16px/1.4 var(--display);
 }
 @media (hover: hover) {
   #saved .close:hover {

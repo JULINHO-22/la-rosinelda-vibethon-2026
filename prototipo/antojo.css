@@ -426,6 +426,23 @@ body[data-view] #top.fijada .logo {
 .taller-sabores::before {
   content: "";
 }
+.taller-sabores span {
+  overflow-wrap: anywhere;
+}
+.taller-fila.taller-selector {
+  grid-template-columns: 24px 42px minmax(0, 1fr) 38px;
+}
+.taller-selector select {
+  appearance: auto;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--cacao);
+  font: inherit;
+  background: white;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 6px;
+}
 @container (max-width: 385px) {
   .taller-fila,
   .taller-sabores {

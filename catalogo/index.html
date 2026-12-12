@@ -14,12 +14,14 @@
     <link rel="stylesheet" href="/catalogo.css" />
     <link rel="stylesheet" href="/sitio.css" />
     <link rel="stylesheet" href="/carta.css" />
+    <link rel="stylesheet" href="/helado-dia.css" />
     <link rel="stylesheet" href="/portada.css" />
     <link rel="stylesheet" href="/interiores.css" />
     <link rel="stylesheet" href="/promociones.css" />
     <link rel="stylesheet" href="/visita.css" />
     <link rel="stylesheet" href="/contacto.css" />
     <link rel="stylesheet" href="/ayuda.css" />
+    <link rel="stylesheet" href="/club.css" />
     <script type="module" src="/catalogo.js"></script>
   </head>
   <body>
@@ -76,7 +78,10 @@
       </header>
     </div>
     <main>
-      <div id="loading" role="status">Cargando Rosinelda…</div>
+      <div id="loading" role="status">
+        <div class="carga-datos" aria-hidden="true"><i></i><i></i><i></i></div>
+        Preparando la carta…
+      </div>
       <section class="cover" hidden data-page="/" aria-label="Rosinelda en Ibarra">
         <div class="scene-show">
           <div class="scene-content">
@@ -253,15 +258,44 @@
               <p data-direccion></p>
             </div>
             <a data-canal="directionsUrl" hidden target="_blank" rel="noopener" class="mapa-ruta">
-              Cómo llegar <span aria-hidden="true">↗</span>
+              Abrir Google Maps <span aria-hidden="true">↗</span>
             </a>
           </div>
-          <iframe
-            loading="lazy"
-            title="Google Maps · Ubicación de la heladería Rosinelda en Ibarra"
-            referrerpolicy="strict-origin-when-cross-origin"
-            allowfullscreen
-          ></iframe>
+          <figure class="croquis">
+            <svg class="plano" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <pattern id="manzana" width="227" height="165" patternUnits="userSpaceOnUse">
+                  <rect width="227" height="165" fill="#fffbf4"/>
+                  <rect x="9" y="9" width="209" height="147" rx="14" fill="#f2dfbf"/>
+                  <path d="M106 9v147m0-72h112" stroke="#fdf1db" stroke-width="5"/>
+                  <path d="M28 27h63v30H55v37H28zM125 119h68v20h-68z" fill="#d9c090" opacity=".48"/>
+                </pattern>
+                <g id="arbol">
+                  <circle cy="5" r="15" fill="#875c38" opacity=".16"/>
+                  <circle r="15" fill="#73b6a3"/>
+                  <circle cx="-4" cy="-4" r="10" fill="#b5d8aa"/>
+                </g>
+              </defs>
+              <g transform="rotate(-12 600 230)">
+                <rect x="-120" y="-220" width="1440" height="920" fill="url(#manzana)"/>
+                <path stroke="#fff" stroke-width="78" d="M-60 269H1260M554 -250V690"/>
+                <path stroke="#fbd356" stroke-width="56" d="M554 -250V690"/>
+                <path stroke="#fff7df" stroke-width="4" stroke-dasharray="14 9" d="M554 -250V690"/>
+                <path stroke="#d9c090" stroke-width="2" stroke-dasharray="10 7" d="M-60 269H508M600 269H1260"/>
+                <path d="M578 213h319" stroke="#bb1f34" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15"/>
+                <use href="#arbol" x="396" y="151"/><use href="#arbol" x="426" y="158"/>
+                <use href="#arbol" x="268" y="207"/><use href="#arbol" x="357" y="335"/>
+                <use href="#arbol" x="375" y="351"/><use href="#arbol" x="737" y="353"/>
+                <use href="#arbol" x="908" y="164"/><use href="#arbol" x="933" y="146"/>
+                <use href="#arbol" x="727" y="72"/><use href="#arbol" x="765" y="89"/>
+                <use href="#arbol" x="393" y="18"/><use href="#arbol" x="620" y="381"/>
+              </g>
+            </svg>
+            <span class="calle-local" aria-hidden="true"></span>
+            <span class="avenida-local" aria-hidden="true"></span>
+            <div class="pin-local"><img src="/assets/rosinelda_logo_Color.svg" alt="Rosinelda" loading="lazy" /></div>
+            <figcaption>Croquis de referencia · Sin escala</figcaption>
+          </figure>
         </section>
         <section class="archivo-casa" aria-labelledby="archivo-titulo">
           <h3 id="archivo-titulo">Carteles de la casa</h3>
@@ -367,7 +401,7 @@
           <span id="nela-pie-slot"></span>
         </div>
         <div class="pie-navegacion">
-          <a href="/visitanos#mapa">Ubicación en Google Maps <span aria-hidden="true">↗</span></a>
+          <a href="/visitanos#mapa">Ubicación del local <span aria-hidden="true">↗</span></a>
           <a href="#top">Volver arriba <span aria-hidden="true">↑</span></a>
         </div>
       </div>

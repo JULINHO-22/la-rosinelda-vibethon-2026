@@ -1,7 +1,7 @@
 import { $, all, api, money, esc } from "./shared.js";
+import { tarjetaSellos } from "./club.js";
 
-const bolsa =
-  '<svg class="icon" aria-hidden="true"><use href="#bolsa"/></svg>';
+const bolsa = '<svg class="icon" aria-hidden="true"><use href="#bolsa"/></svg>';
 const estados = {
   preparing: "En preparación",
   ready: "Listo para retirar",
@@ -57,7 +57,24 @@ export function iniciarPedidos(lista, contact) {
   historial.setAttribute("aria-haspopup", "dialog");
   historial.innerHTML =
     '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg> Mis pedidos <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>';
-  $(".lista-cabecera", lista).after(historial);
+  const atajos = document.createElement("div");
+  atajos.className = "club-atajos";
+  const sellos = document.createElement("button");
+  sellos.type = "button";
+  sellos.className = "club-acceso";
+  sellos.setAttribute("aria-haspopup", "dialog");
+  sellos.innerHTML =
+    '<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 14h3m4 0h4"/></svg> Mis sellos';
+  sellos.onclick = () => {
+    pantalla(
+      "Mi tarjeta de sellos",
+      '<div class="club"></div><p class="pedido-nota">Programa de demostración. Los sellos solo valen en este simulador.</p>',
+      "Club Rosinelda",
+    );
+    tarjetaSellos($(".club", contenido), "cartera");
+  };
+  atajos.append(sellos, historial);
+  $(".lista-cabecera", lista).after(atajos);
   historial.hidden = !ids.length;
   function recordar(actuales) {
     ids = actuales;
@@ -81,8 +98,10 @@ export function iniciarPedidos(lista, contact) {
     consulta = null;
     vista++;
   }
-  function pantalla(titulo, html) {
+  function pantalla(titulo, html, seccion = "Retiro en el local") {
     parar();
+    $(".pedido-superior span", modal).innerHTML = bolsa + " " + esc(seccion);
+    $(".pedido-cerrar", modal).setAttribute("aria-label", "Cerrar " + seccion.toLowerCase());
     contenido.innerHTML = `<h2 id="pedido-titulo" tabindex="-1">${titulo}</h2>` + html;
     if (!modal.open) modal.showModal();
     contenido.scrollTop = 0;
@@ -97,7 +116,7 @@ export function iniciarPedidos(lista, contact) {
   });
   modal.addEventListener("close", parar);
   const ubicacion = esc(contact?.address || "Rosinelda, Ibarra");
-  function detalle(ticket, r) {
+  function detalle(ticket, r, sello = false) {
     const actual = pantalla(
       "Pedido #" + numero(r.number),
       `
@@ -107,6 +126,7 @@ export function iniciarPedidos(lista, contact) {
         <div class="pedido-lugar"><b>Retiro · ${hora(r.pickupAt)} h</b><span>${ubicacion}</span></div>
       </div>
       <div class="pedido-detalle">${lineas(r.lines)}</div>${totalHtml(r.total)}
+      ${sello && r.status !== "voided" ? '<p class="club-aviso">+1 sello · Consulta tu tarjeta en «Mi pedido» → «Mis sellos».</p>' : ""}
       <p class="pedido-nota">Pago simulado. Este pedido de prueba no llegará a la heladería.</p>
       <p class="pedido-nota">${almacenado ? "Para consultar el estado en este navegador, abre «Mi pedido» y luego «Mis pedidos»." : "El navegador bloqueó el almacenamiento. Conserva el código antes de salir."}</p>
       <div class="pedido-acciones"><button class="pedido-volver">Mis pedidos</button><button class="pedido-actualizar">Actualizar estado</button></div>`,
@@ -117,6 +137,7 @@ export function iniciarPedidos(lista, contact) {
     function estado(order) {
       etiqueta.textContent = estados[order.status];
       etiqueta.dataset.estado = order.status;
+      if (order.status === "voided") $(".club-aviso", modal)?.remove();
       $(".pedido-codigo", modal).hidden = !order.code;
       $(".pedido-codigo strong", modal).textContent = order.code || "";
       if (!order.code) {
@@ -187,6 +208,7 @@ export function iniciarPedidos(lista, contact) {
           <label><input type="radio" name="card" value="prueba-ok" checked><span>Tarjeta A <small>Aprueba el pago</small></span></label>
           <label><input type="radio" name="card" value="prueba-no"><span>Tarjeta B <small>Rechaza el pago</small></span></label>
         </div></fieldset>
+        <div class="club"></div>
         <p class="pedido-nota">Simulación del reto. Sin cobros, datos personales ni encargos reales.</p>
         <p class="pedido-alerta" role="alert"></p>
         <button class="pedido-pagar pill" type="submit">Simular pago · ${money(total)}</button>
@@ -196,6 +218,7 @@ export function iniciarPedidos(lista, contact) {
     const form = $("form", modal),
       alerta = $(".pedido-alerta", form);
     const boton = $(".pedido-pagar", modal);
+    const tarjeta = tarjetaSellos($(".club", form), "web");
     const cerrar = $(".pedido-cerrar", modal);
     $(".pedido-editar", form).onclick = () => modal.close();
     let intento;
@@ -207,8 +230,21 @@ export function iniciarPedidos(lista, contact) {
       if (enviando) return;
       const card = form.elements.card.value,
         minutes = Number(form.elements.minutes.value);
-      if (!intento || intento.card !== card || intento.minutes !== minutes)
-        intento = { ticket: nuevoTicket(), lines, minutes, card, total };
+      let sellos;
+      try {
+        sellos = tarjeta();
+      } catch (error) {
+        alerta.textContent = error.message;
+        return;
+      }
+      if (
+        !intento ||
+        intento.card !== card ||
+        intento.minutes !== minutes ||
+        intento.club !== sellos.club ||
+        intento.redeem !== sellos.redeem
+      )
+        intento = { ticket: nuevoTicket(), lines, minutes, card, total, ...sellos };
       const { ticket } = intento;
       const normal = boton.textContent;
       enviando = true;
@@ -227,7 +263,7 @@ export function iniciarPedidos(lista, contact) {
         recordar([ticket, ...ids.filter((t) => t !== ticket)].slice(0, 10));
         canal?.postMessage("inventario");
         canal?.postMessage("retiros");
-        detalle(ticket, r);
+        detalle(ticket, r, Boolean(sellos.club));
       } catch (error) {
         if (!error.status || error.status >= 500) {
           // Si la respuesta se perdió, repetir el mismo identificador no crea otra venta.

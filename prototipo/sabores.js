@@ -1,2 +1,4 @@
-// Orden de las cinco bolas de la guía, de izquierda a derecha y de arriba abajo.
-export const saboresDelLocal = ["Chocolate", "Chicle", "Fresa", "Rompasa", "Vainilla"];
+// Turso identifica los sabores. El color es una opción de dibujo y puede repetirse.
+export function saboresActivos(data) {
+  return (data.flavors || []).filter((f) => f.active);
+}

@@ -27,7 +27,7 @@ export const fichaDelLocal = [
       "https://www.facebook.com/rosineldaec",
       null,
       "https://www.google.com/maps/dir/?api=1&destination=Rosinelda%2C%20Ibarra&destination_place_id=ChIJSX7JQM88Ko4RBcCeIseaEd0",
-      "https://maps.google.com/maps?cid=15929683537056153605&output=embed&hl=es",
+      "", // Compatibilidad con la columna obligatoria de la primera versión del esquema.
       "https://visitibarra.ec/servicios_detalle.php?id=148",
     ],
   },

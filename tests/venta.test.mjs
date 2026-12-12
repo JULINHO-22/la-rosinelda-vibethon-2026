@@ -105,7 +105,8 @@ test("Turso y API de tienda", async (t) => {
     const contact = (await api("catalog")).contact;
     assert.equal(contact.phone, null);
     assert.equal(contact.phoneLabel, null);
-    assert.match(contact.embedUrl, /cid=15929683537056153605/);
+    assert.equal(contact.embedUrl, undefined);
+    assert.match(contact.directionsUrl, /^https:\/\/www\.google\.com\/maps\/dir\//);
     await useDb(
       (db) =>
         db.run(

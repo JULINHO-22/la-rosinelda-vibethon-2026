@@ -1,5 +1,7 @@
 import { $, all, api, money, asset, norm, esc as e } from "./shared.js";
 import { desglosar, precioConDescuento } from "./importes.js";
+import { graficosDelDia, sugerenciasDeCompra } from "./metricas.js";
+import { tarjetaSellos } from "./club.js";
 let data,
   tab = "Caja",
   filter = "Todo",
@@ -18,6 +20,16 @@ let revisionTimer,
   checkingPickups = false;
 const cents = (v) => Math.round(Number(v) * 100);
 const product = (id) => data.products.find((p) => p.id === id);
+const scoopCounts = new Map();
+const flavorColors = {
+  naranja: ["Durazno", "#f8b976"],
+  azul: ["Azul", "#87adf3"],
+  rosa: ["Rosa", "#f98a9e"],
+  amarillo: ["Amarillo", "#ffe070"],
+  crema: ["Crema", "#f4e2c3"],
+};
+const flavorDot = (key) =>
+  `<i class="scoop-dot" style="background:${flavorColors[key][1]}" aria-hidden="true"></i>`;
 const supply = (id) => data.supplies.find((p) => p.id === id);
 const admin = () => data.user.role === "admin";
 const stamp = (s) =>
@@ -89,6 +101,7 @@ sheet.oncancel = (ev) => {
   if (inFlight) ev.preventDefault();
 };
 function login() {
+  $("#entrada-equipo").hidden = true;
   clearInterval(revisionTimer);
   refreshVersion++;
   sheet.close();
@@ -99,6 +112,7 @@ function login() {
   $("#app").hidden = true;
   view.innerHTML = "";
   basket.clear();
+  scoopCounts.clear();
   discount = "0";
   retry = null;
   data = null;
@@ -106,6 +120,10 @@ function login() {
 }
 $("#signin").onsubmit = async (ev) => {
   ev.preventDefault();
+  const boton = $("button", ev.target);
+  if (boton.disabled) return;
+  boton.disabled = true;
+  boton.textContent = "Abriendo caja…";
   try {
     await api("login", Object.fromEntries(new FormData(ev.target)));
     ev.target.reset();
@@ -113,6 +131,9 @@ $("#signin").onsubmit = async (ev) => {
     await refresh();
   } catch (err) {
     report(err);
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Entrar";
   }
 };
 $("#logout").onclick = async () => {
@@ -129,6 +150,7 @@ async function refresh() {
   const panel = await api("panel");
   if (version !== refreshVersion) return;
   data = panel;
+  $("#entrada-equipo").hidden = true;
   $("#login").hidden = true;
   $("#app").hidden = false;
   $("#who").textContent = admin() ? "Administrador" : "Cajero";
@@ -139,7 +161,8 @@ async function refresh() {
 function watchChanges() {
   clearInterval(revisionTimer);
   if (!data || document.hidden) return;
-  if (tab === "Caja") revisionTimer = setInterval(syncRegister, 4000);
+  // Solo la caja visible comprueba la revisión. La carta se descarga si hubo cambios.
+  if (tab === "Caja") revisionTimer = setInterval(syncRegister, 800);
   if (tab === "Retiros") revisionTimer = setInterval(syncPickups, 5000);
 }
 async function syncRegister(includeStock = false) {
@@ -161,7 +184,7 @@ async function syncRegister(includeStock = false) {
     if (!ready() || !next.products) return;
     const active = document.activeElement;
     const controls = active?.closest(".tiles, .lines, #categories");
-    const changed = [...basket.keys()].some(
+    const changed = previous.vat !== next.vat || [...basket.keys()].some(
       (id) =>
         previous.products.find((p) => p.id === id)?.price !== next.products.find((p) => p.id === id)?.price,
     );
@@ -179,7 +202,7 @@ async function syncRegister(includeStock = false) {
       (target || $("#search")).focus({ preventScroll: true });
     }
     if (removed.length) message("Se retiraron productos inactivos del pedido. Revisa el total.");
-    else if (changed) message("Cambió un precio del pedido. Revisa el nuevo total.");
+    else if (changed) message("Cambió el precio o el IVA. Revisa el total del pedido.");
   } catch (err) {
     // Una caída temporal no debe interrumpir la venta. Al cobrar, la API vuelve a validar todo.
     if (err.status === 401 && ready()) report(err);
@@ -190,7 +213,7 @@ async function syncRegister(includeStock = false) {
 async function save(op, body) {
   await api(op, body);
   sheet.close();
-  channel?.postMessage(["product", "promo", "vat"].includes(op) ? "actualizar" : "inventario");
+  channel?.postMessage(["product", "promo", "vat", "flavor"].includes(op) ? "actualizar" : "inventario");
   await refresh();
   message("Cambios guardados");
 }
@@ -250,11 +273,69 @@ function totals() {
   const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, 0);
   const d = cents(discount);
   const valid = $("#discount").validity.valid && d >= 0 && d < subtotal;
-  return { items, subtotal, discount: d, vat: data.vat, ...desglosar(valid ? subtotal - d : 0, data.vat) };
+  const flavors = [...scoopCounts].map(([id, qty]) => ({ id, qty }));
+  return { items, flavors, subtotal, discount: d, vat: data.vat, ...desglosar(valid ? subtotal - d : 0, data.vat) };
+}
+function flavorPicker() {
+  const box = $("#scoop-counts");
+  const available = data.flavors.filter((f) => f.active);
+  const scoops = data.recipes.reduce(
+    (sum, r) => sum + (r.supply === "helado" ? (basket.get(r.product) || 0) * r.qty : 0),
+    0,
+  );
+  let remaining = scoops;
+  for (const [id, qty] of scoopCounts) {
+    const keep = Math.min(qty, remaining);
+    if (!keep || !available.some((f) => f.id === id)) scoopCounts.delete(id);
+    else {
+      scoopCounts.set(id, keep);
+      remaining -= keep;
+    }
+  }
+  box.hidden = !scoops || !available.length;
+  if (box.hidden) return;
+  box.innerHTML = `<summary>Sabores · <span aria-live="polite"></span></summary>
+    <p>Opcional. Registra las bolas que el cliente haya elegido.</p>
+    ${available.map((f) => `<div class="row">
+      <b>${flavorDot(f.color)}${e(f.title)}</b>
+      <button class="step" type="button" aria-label="Quitar una bola de ${e(f.title)}">−</button>
+      <span></span>
+      <button class="step" type="button" aria-label="Añadir una bola de ${e(f.title)}">+</button></div>`).join("")}`;
+  const controls = all(".row", box);
+  function update() {
+    $("summary span", box).textContent = `${scoops - remaining} de ${scoops} ${scoops === 1 ? "bola" : "bolas"}`;
+    controls.forEach((row, i) => {
+      const qty = scoopCounts.get(available[i].id) || 0;
+      $("span", row).textContent = qty;
+      const [minus, plus] = all("button", row);
+      minus.disabled = !qty;
+      plus.disabled = !remaining;
+    });
+  }
+  controls.forEach((row, i) => {
+    const id = available[i].id;
+    const [minus, plus] = all("button", row);
+    minus.onclick = () => {
+      const qty = scoopCounts.get(id);
+      if (!qty) return;
+      if (qty === 1) scoopCounts.delete(id);
+      else scoopCounts.set(id, qty - 1);
+      remaining++;
+      update();
+    };
+    plus.onclick = () => {
+      if (!remaining) return;
+      scoopCounts.set(id, (scoopCounts.get(id) || 0) + 1);
+      remaining--;
+      update();
+    };
+  });
+  update();
 }
 function cart() {
   $("#basket").innerHTML =
     `<div class="row"><h3>Pedido</h3>${act("clear", "", "Vaciar", "link")}</div><div class="lines"></div>
+ <details id="scoop-counts" hidden></details>
  <p class="row">Subtotal con IVA <b id="subtotal"></b></p>
  <label class="row">Descuento manual ($) <input type="number" inputmode="decimal" min="0" step=".01" id="discount" value="${e(discount)}"></label>
  <div id="numbers" aria-live="polite"></div>${act("charge", "", "Cobrar", "solid")}<small>Simulación · Sin cobros reales</small>`;
@@ -273,6 +354,7 @@ function orderLines() {
           `<div class="line"><b>${e(product(id).title)} ${offerBadge(product(id))}</b><div>${act("minus", id, "−", "step")} <span>${q}</span> ${act("add", id, "+", "step")}</div><b>${money(product(id).price * q)}</b></div>`,
       )
       .join("") || "<p>Elige un producto para comenzar.</p>";
+  flavorPicker();
   updateTotal();
 }
 function updateTotal() {
@@ -335,9 +417,17 @@ function charge() {
    </select>
  </label>
  <label>Medio de pago<select name="method"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></label>
- <div id="payment"></div>${submit("Confirmar pago")}</form>`,
+ <div id="payment"></div><div class="club"></div>${submit("Confirmar pago")}</form>`,
     async (fields) => {
-      const b = { items: t.items, discount: t.discount, total: t.total, vat: t.vat, ...fields };
+      const b = {
+        items: t.items,
+        flavors: t.flavors,
+        discount: t.discount,
+        total: t.total,
+        vat: t.vat,
+        ...fields,
+        ...tarjeta(),
+      };
       if (b.method === "Efectivo") b.cash = cents(fields.cash);
       const fingerprint = JSON.stringify(b);
       if (retry?.fingerprint !== fingerprint) retry = { fingerprint, id: crypto.randomUUID() };
@@ -357,6 +447,7 @@ function charge() {
         message("Pago rechazado y registrado. El pedido sigue abierto.");
         return;
       }
+      scoopCounts.clear();
       basket.clear();
       discount = "0";
       sheet.close();
@@ -365,6 +456,7 @@ function charge() {
       await showInvoice(result.number);
     },
   );
+  const tarjeta = tarjetaSellos($(".club", inside), "caja");
   const customer = $("[name=customer]", inside);
   const documentKind = $("[name=documentKind]", inside);
   customer.oninput = () => {
@@ -448,7 +540,8 @@ function dashboard() {
  <section><h3>Stock bajo</h3>${rows(
    ["Insumo", "Disponible", "Mínimo"],
    low.map((s) => `<tr><td>${e(s.title)}</td><td>${s.stock} ${e(s.unit)}</td><td>${s.minimum}</td></tr>`),
- )}</section></div>`;
+ )}</section></div>` +
+    graficosDelDia(data, chartRow);
 }
 const pickupStatus = {
   preparing: "En preparación",
@@ -641,6 +734,9 @@ async function showInvoice(number) {
  ${i.cash != null ? `<p>Recibido ${money(i.cash)} · Vuelto ${money(i.cash - i.total)}</p>` : ""}
  ${i.method === "Transferencia" ? `<p>Referencia ${e(i.reference)}</p>` : ""}
  ${i.voided ? `<p>Anulado el ${stamp(i.voided)} por ${e(i.voided_by)} · ${e(i.reason)}</p>` : ""}
+ ${i.redeemed == null || i.voided ? "" : `<p class="club-aviso">Tarjeta de sellos · +1 sello${i.redeemed ? " · Canje de 10 sellos por una bola extra incluida en el descuento." : ""}</p>`}
+ <figure class="club-qr"><img src="${e(i.qr)}" alt="Código QR del comprobante de prueba" width="148" height="148">
+   <figcaption>Escanea el resumen de prueba<small>Fecha, número, IVA y total</small></figcaption></figure>
  <details class="consumo"><summary>${i.voided ? "Insumos devueltos al inventario" : "Insumos descontados del inventario"}</summary>
  ${rows(
    ["Insumo", "Cantidad"],
@@ -652,6 +748,7 @@ async function showInvoice(number) {
 function inventory() {
   view.innerHTML =
     heading("Inventario", act("refresh", "", "Actualizar")) +
+    sugerenciasDeCompra(data, admin()) +
     rows(
       ["Insumo", "Stock", "Mínimo", "Estado", ""],
       data.supplies.map(
@@ -672,6 +769,14 @@ function inventory() {
 function catalog() {
   view.innerHTML =
     heading("Catálogo", admin() ? act("product", "", "Nuevo producto", "solid") : "") +
+    `<section class="flavor-list">
+      <div class="row"><h3>Sabores del helado</h3>${admin() ? act("flavor", "", "Nuevo sabor") : ""}</div>
+      <div class="flavor-choices">${data.flavors.map((f) => {
+        const name = flavorDot(f.color) + e(f.title) + (f.active ? "" : " · Inactivo");
+        return admin() ? act("flavor", f.id, name, "soft") : `<span>${name}</span>`;
+      }).join("")}</div>
+      <p>La bola y el cono determinan el precio. Cada elección consume el helado de su receta.</p>
+    </section>` +
     rows(
       ["Producto", "Categoría", "Precio con IVA", "Porciones", "Visibilidad", ""],
       data.products.map(
@@ -679,6 +784,21 @@ function catalog() {
           `<tr><td><div class="mini">${img(p)}${e(p.title)}</div></td><td>${e(p.category)}</td><td>${p.percent ? `<del>${money(p.regularPrice)}</del> ` : ""}${money(p.price)} ${offerBadge(p)}</td><td>${available(p)}</td><td>${p.active ? status(p.public ? "Público" : "Solo caja") : status("Inactivo", false)}</td><td>${admin() ? act("product", p.id, "Editar") : ""}</td></tr>`,
       ),
     );
+}
+function editFlavor(id) {
+  const flavor = data.flavors.find((f) => f.id === id) || { active: true, color: "crema" };
+  modal(
+    id ? "Editar sabor" : "Nuevo sabor",
+    `<form>
+      ${field("title", "Nombre del sabor", flavor.title, "required maxlength=30")}
+      <label>Tono en el creador
+        <select name="color">${Object.entries(flavorColors).map(([key, [name]]) => option(key, name, flavor.color)).join("")}</select>
+      </label>
+      ${check("active", "Disponible en el creador y en caja", flavor.active)}
+      <p>Si se desactiva, se conserva el historial de ventas de este sabor.</p>
+      ${submit()}</form>`,
+    (fields) => save("flavor", { id, title: fields.title, color: fields.color, active: !!fields.active }),
+  );
 }
 function editProduct(id) {
   const p = product(id) || {
@@ -835,6 +955,9 @@ document.addEventListener("click", async (event) => {
       case "print":
         window.print();
         break;
+      case "flavor":
+        editFlavor(id);
+        break;
       case "product":
         editProduct(id);
         break;
@@ -857,9 +980,10 @@ document.addEventListener("click", async (event) => {
         break;
       case "stock": {
         const s = supply(id);
+        const cantidad = b.hasAttribute("data-sugerir") ? data.restock.find((r) => r.id === id)?.qty : 0;
         modal(
           s.title,
-          `<form><p>Stock actual · ${s.stock} ${s.unit}</p>${field("qty", "Ingreso (" + s.unit + ")", 0, "required type=number min=0")}${field("minimum", "Stock mínimo", s.minimum, "required type=number min=0")}${submit()}</form>`,
+          `<form><p>Stock actual · ${s.stock} ${s.unit}</p>${field("qty", "Ingreso (" + s.unit + ")", cantidad ?? 0, "required type=number min=0")}${field("minimum", "Stock mínimo", s.minimum, "required type=number min=0")}${submit()}</form>`,
           (f) => save("stock", { id, qty: Number(f.qty), minimum: Number(f.minimum) }),
         );
         break;
@@ -895,6 +1019,8 @@ document.addEventListener("visibilitychange", () => {
   else if (tab === "Retiros") syncPickups();
   else refresh().catch(report);
 });
+for (const event of ["online", "focus"]) addEventListener(event, () => syncRegister());
+sheet.addEventListener("close", () => syncRegister());
 addEventListener("pageshow", (ev) => {
   if (ev.persisted) location.reload();
 });
