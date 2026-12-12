@@ -141,4 +141,30 @@ test("Sellos compartidos por caja y retiro, con comprobantes QR de prueba", asyn
     assert.equal((await saldo()).points, 8);
     assert.equal(await stock(), stockInicial - 8);
   });
+
+  await t.test("la décima compra ya permite el regalo y solo consume sellos al aprobar el pago", async () => {
+    const otra = "QRST2345UVWX6789";
+    const consultar = () => api("loyalty", { club: otra });
+    for (let i = 0; i < 8; i++) await api("checkout", venta({ club: otra }), caja);
+    await api("checkout", venta({ club: otra, redeem: true }), caja, 409);
+    await api("checkout", venta({ club: otra }), caja);
+    const nueve = { points: 9, goal: 10, canRedeem: true };
+    assert.deepEqual(await consultar(), nueve);
+    const antes = await stock();
+    const rechazo = await api("checkout", venta({ club: otra, cash: 0, redeem: true }), caja);
+    assert.equal(rechazo.status, "rejected");
+    assert.deepEqual(await consultar(), nueve);
+    assert.equal(await stock(), antes);
+    const pedido = { ...compra(), club: otra };
+    const aprobado = await api("preorder", pedido);
+    assert.equal(aprobado.status, "preparing");
+    assert.equal(aprobado.total, 120);
+    assert.equal(aprobado.lines.at(-1).price, 0);
+    assert.equal((await consultar()).points, 0);
+    assert.equal(await stock(), antes - 2);
+    await api("checkout", venta({ club: otra, redeem: true }), caja, 409);
+    await anular(aprobado.number);
+    assert.deepEqual(await consultar(), nueve);
+    assert.equal(await stock(), antes);
+  });
 });

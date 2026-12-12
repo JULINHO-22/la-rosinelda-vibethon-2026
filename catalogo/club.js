@@ -35,7 +35,7 @@ export function tarjetaSellos(raiz, modo) {
   function formulario() {
     version++;
     panel.innerHTML = `
-      <p>Una compra, un sello. Con 10 sellos puedes pedir una bola extra gratis en tu siguiente compra de prueba.</p>
+      <p>Una compra, un sello. En tu décima compra de prueba puedes pedir un helado de una bola gratis.</p>
       <button type="button" class="club-nueva">Crear tarjeta sin registro</button>
       <label class="club-label">Ya tengo tarjeta
         <input class="club-entrada" type="text" autocomplete="off" spellcheck="false" maxlength="23" placeholder="Código de 16 caracteres">
@@ -102,20 +102,21 @@ export function tarjetaSellos(raiz, modo) {
         n < points ? '<i class="marcado">✓</i>' : "<i></i>",
       ).join("");
       $(".club-estado", panel).textContent =
-        points >= goal
+        points + 1 >= goal
           ? canRedeem
-            ? "¡Bola gratis disponible!"
+            ? points < goal
+              ? "Con el próximo pago aprobado completas los 10 sellos y puedes llevar tu helado gratis."
+              : "¡Tienes un helado gratis disponible!"
             : "El canje no está disponible ahora. Conservas los sellos."
           : points < 0
             ? "Saldo ajustado por anulaciones. Faltan " +
               (goal - points) +
               " compras para el próximo regalo."
-            : (goal - points === 1 ? "Te falta una compra" : "Te faltan " + (goal - points) + " compras") +
-              " para una bola gratis.";
+            : "Te faltan " + (goal - points) + " compras para un helado gratis.";
       if (canRedeem)
         $(".club-premio", panel).innerHTML = cartera
           ? "<p>Elige el canje al simular tu próximo pago.</p>"
-          : '<label class="club-canje"><input type="checkbox">Añadir una bola gratis por 10 sellos</label>';
+          : '<label class="club-canje"><input type="checkbox">Canjear 10 sellos por un helado de una bola gratis</label>';
     } catch {
       if (actual !== version) return;
       $(".club-estado", panel).textContent = "No se pudo consultar el saldo.";
