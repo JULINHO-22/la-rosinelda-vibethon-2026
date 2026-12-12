@@ -115,7 +115,9 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
     elementos.push(el);
     $(".copas").append(el);
   });
-  $(".pasos").hidden = $(".pasos-detalle").hidden = $(".sabores").hidden = total < 2;
+  for (const selector of [".pasos", ".pasos-detalle", ".sabores", ".pista-copas"])
+    $(selector, escena).hidden = total < 2;
+  if (total < 2) $(".copas", escena).removeAttribute("aria-describedby");
   for (const b of all(".retroceder", escena)) b.onclick = () => elegir(actual - 1);
   for (const b of all(".avanzar", escena)) b.onclick = () => elegir(actual + 1);
   const detalle = $(".primer-plano", escena);
@@ -134,11 +136,34 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
   new ResizeObserver(medir).observe(vitrina);
   medir();
   elegir(0, false);
+  if (total < 2) return null;
+
+  let inicio;
+  const moverTitulo = gsap.quickSetter(titulo, "x", "px");
+  return {
+    empezar() {
+      gsap.killTweensOf(estado);
+      gsap.killTweensOf(titulo, "x");
+      inicio = estado.posicion;
+      return distancia;
+    },
+    avanzar(fraccion) {
+      if (!permiteMovimiento()) return;
+      estado.posicion = inicio - fraccion;
+      moverTitulo(fraccion * distancia * 0.42);
+      dibujar();
+    },
+    terminar(sentido) {
+      gsap.to(titulo, { x: 0, duration: permiteMovimiento() ? 0.28 : 0, ease: "power3.out" });
+      elegir(actual - sentido);
+    },
+    umbral: 68,
+  };
 }
 
-// La distancia recorrida controla la cámara. Solo una intención horizontal
-// clara captura el puntero. El scroll vertical y el gesto de pinza son nativos.
-function activarGesto(escena, empezar, avanzar, terminar) {
+// Se elige la acción al comenzar el gesto. Cambiar de zona durante el arrastre
+// nunca cambia de acción. El desplazamiento vertical y la pinza siguen nativos.
+function activarGesto(escena, accionPara) {
   let gesto;
   let bloquearClick = false;
   let frame = 0;
@@ -148,14 +173,14 @@ function activarGesto(escena, empezar, avanzar, terminar) {
 
   function dibujar() {
     frame = 0;
-    if (gesto?.horizontal) avanzar(Math.min(1, Math.abs(gesto.dx) / gesto.recorrido));
+    if (gesto?.horizontal)
+      gesto.accion.avanzar(gsap.utils.clamp(-1, 1, gesto.dx / gesto.recorrido));
   }
   function mover(dx) {
     if (!gesto.horizontal) {
       gesto.horizontal = true;
-      gesto.recorrido = Math.min(360, escena.clientWidth * 0.43);
+      gesto.recorrido = gesto.accion.empezar();
       escena.classList.add("arrastrando");
-      empezar();
     }
     gesto.dx = dx;
     if (!frame) frame = requestAnimationFrame(dibujar);
@@ -168,8 +193,9 @@ function activarGesto(escena, empezar, avanzar, terminar) {
     frame = 0;
     if (!anterior?.horizontal) return;
     escena.classList.remove("arrastrando");
-    const umbral = Math.min(anterior.rueda ? 48 : 84, anterior.recorrido * 0.32);
-    terminar(!cancelado && Math.abs(anterior.dx) >= umbral);
+    const umbral = Math.min(anterior.rueda ? 44 : anterior.accion.umbral, anterior.recorrido * 0.22);
+    const confirmado = !cancelado && Math.abs(anterior.dx) >= umbral;
+    anterior.accion.terminar(confirmado ? Math.sign(anterior.dx) : 0);
   }
   const cancelar = () => finalizar(true);
   escena.addEventListener("pointerdown", (e) => {
@@ -178,7 +204,7 @@ function activarGesto(escena, empezar, avanzar, terminar) {
     if (gesto) cancelar();
     bloquearClick = false;
     if (e.target.closest("a,button:not(.copa,.acercar)")) return;
-    gesto = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, accion: accionPara(e) };
   });
   escena.addEventListener("pointermove", (e) => {
     if (gesto?.id !== e.pointerId) return;
@@ -235,8 +261,8 @@ function activarGesto(escena, empezar, avanzar, terminar) {
     }
     const delta = e.deltaX || (e.shiftKey ? e.deltaY : 0);
     if (!delta) return;
-    gesto ??= { rueda: true, dx: 0 };
-    const dx = gesto.dx + delta * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 360 : 1);
+    gesto ??= { rueda: true, dx: 0, accion: accionPara(e) };
+    const dx = gesto.dx - delta * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 360 : 1);
     gesto.dx = dx;
     if (gesto.horizontal || Math.abs(dx) > 6) mover(dx);
     clearTimeout(temporizador);
@@ -342,7 +368,10 @@ export function iniciarPortada(productos, src) {
     .to(".frutas", { scale: 1.56, yPercent: -18, opacity: 0, duration: 0.55 }, 0)
     .to(".rotulo h1", { yPercent: -44, scale: 1.1, duration: 0.5 }, 0)
     .to(".rotulo", { opacity: 0, duration: 0.38 }, 0)
-    .to([".mandos", ".pasos", pausa], { opacity: 0, duration: 0.28 }, 0)
+    .to([".sabores", ".pista-copas", ".mandos .descubrir", ".pasos", pausa], { opacity: 0, duration: 0.28 }, 0)
+    .to(["#pista-video", ".avance-video"], { opacity: 0, duration: 0.18 }, 0)
+    .to(".riel", { xPercent: 100, duration: 0.67 }, 0)
+    .to(acercar, { opacity: 0, duration: 0.1 }, 0.57)
     .fromTo(".encuadre", { scale: 1.12 }, { scale: 1, duration: 0.65 }, 0.35)
     .fromTo(".texto-copa", { opacity: 0 }, { opacity: 1, duration: 0.28 }, 0.65)
     .fromTo(".barra-detalle", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 0.82);
@@ -385,18 +414,25 @@ export function iniciarPortada(productos, src) {
       onComplete: acabar,
     });
   }
-  activarGesto(escena,
-    () => {
+  const zoom = {
+    empezar() {
       animacion?.kill();
       base = camara.progress();
       escena.classList.remove("en-video");
-      if (!detalleAbierto()) prepararFicha();
+      if (detalleAbierto()) return Math.min(360, escena.clientWidth * 0.43);
+      prepararFicha();
+      return $(".riel", acercar).offsetWidth / 0.67;
     },
-    (avance) => {
-      if (puedeAnimar()) camara.progress(base + ((detalleAbierto() ? 0 : 1) - base) * avance);
+    avanzar(fraccion) {
+      if (!puedeAnimar()) return;
+      const destino = detalleAbierto() ? 0 : 1;
+      camara.progress(base + (destino - base) * Math.abs(fraccion));
     },
-    (confirmado) => verPlano(confirmado ? !detalleAbierto() : detalleAbierto()),
-  );
+    terminar(sentido) {
+      verPlano(sentido ? !detalleAbierto() : detalleAbierto());
+    },
+    umbral: 32,
+  };
   acercar.onclick = (e) => verPlano(true, e.detail === 0);
   $(".regresar").onclick = (e) => verPlano(false, e.detail === 0);
   verVideo.onclick = () => {
@@ -409,7 +445,12 @@ export function iniciarPortada(productos, src) {
     $("path", pausa).setAttribute("d", pausado ? "M5 3v14l12-7Z" : "M4 3h4v14H4zm8 0h4v14h-4z");
     actualizarMovimiento();
   };
-  crearCarrusel(disponibles, src, seleccionar, puedeAnimar, acercar.onclick);
+  const carrusel = crearCarrusel(disponibles, src, seleccionar, puedeAnimar, acercar.onclick);
+  activarGesto(escena, (e) => {
+    if (!carrusel || detalleAbierto() || acercar.contains(e.target) || (e.type === "wheel" && e.shiftKey))
+      return zoom;
+    return carrusel;
+  });
   for (const img of all("[data-fruta]")) img.src = src("escena-fruta-" + img.dataset.fruta + ".webp");
   // Una franja cubierta por la cabecera fija no justifica decodificar el vídeo.
   const umbralVisible = 0.1;

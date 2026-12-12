@@ -149,10 +149,10 @@ body[data-view="home"] {
   transform-origin: 33% 52%;
 }
 .copa {
-  height: min(59%, 51vw);
+  height: min(56%, 51vw);
   aspect-ratio: 780/1150;
   position: absolute;
-  top: 55%;
+  top: 53%;
   left: 50%;
   pointer-events: auto;
   cursor: pointer;
@@ -271,7 +271,7 @@ body[data-view="home"] {
   position: absolute;
   left: var(--margen);
   right: var(--margen);
-  bottom: 5%;
+  bottom: 3.5%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -331,28 +331,73 @@ body[data-view="home"] {
 .descubrir:hover {
   background: var(--amarillo);
 }
+.pista-copas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  position: absolute;
+  bottom: calc(100% + clamp(11px, 2.2svh, 24px));
+  left: 50%;
+  translate: -50% 0;
+  font-size: clamp(14px, 1.08vw, 18px);
+  white-space: nowrap;
+  color: var(--nata);
+  text-shadow: 0 1px 5px #4c0416;
+  cursor: grab;
+}
+.pista-copas .icon {
+  color: var(--amarillo);
+  width: 1.15em;
+}
+.pista-copas .icon:first-child {
+  rotate: 180deg;
+}
 .acercar {
+  --diametro: clamp(40px, 3.15vw, 50px);
   position: absolute;
   left: 50%;
   translate: -50% 0;
-  gap: 0.55em;
-  min-width: 116px;
-  font-size: 0.9em;
-}
-.acercar:hover {
-  color: var(--amarillo);
-}
-.acercar {
-  cursor: ew-resize;
+  width: clamp(276px, 23vw, 365px);
+  height: calc(var(--diametro) + 12px);
+  padding: 0 34px 0 calc(var(--diametro) + 12px);
+  border-radius: 99px;
+  border: 1px solid #ffdf9d9e;
+  color: var(--nata);
+  background: linear-gradient(100deg, #380415be, #41051273);
+  font-size: clamp(13.5px, 1.14vw, 19px);
+  white-space: nowrap;
+  cursor: grab;
   touch-action: pan-y pinch-zoom;
 }
-.pista-zoom {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  margin-top: 5px;
-  font-size: 0.81em;
+.acercar:hover {
+  border-color: var(--amarillo);
+}
+.riel {
+  position: absolute;
+  inset: 5px calc(var(--diametro) + 5px) 5px 5px;
+  pointer-events: none;
+}
+.tirador {
+  width: var(--diametro);
+  height: var(--diametro);
+  color: #541110;
+  background: var(--amarillo);
+  border-radius: 50%;
+}
+.avance-video {
+  width: 16px;
+  right: 13px;
+  position: absolute;
   color: var(--amarillo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .escenario:not(.arrastrando):not(.en-reposo) .avance-video {
+    animation: invitar 1.65s ease-in-out infinite;
+  }
+  @keyframes invitar {
+    50% { transform: translateX(4px); }
+  }
 }
 .con-dedo {
   display: none;
@@ -608,20 +653,35 @@ body[data-view="home"] {
     letter-spacing: -0.05em;
   }
   .copa {
-    height: min(45%, 87vw);
-    top: 50%;
+    height: min(43%, 87vw);
+    top: 48%;
   }
   .pasos {
     width: 88%;
-    top: 67%;
+    top: 60%;
   }
   .pasos button {
     width: 44px;
   }
   .mandos {
-    bottom: 4.5%;
-    flex-wrap: wrap;
-    row-gap: 2.2svh;
+    bottom: max(1.3svh, env(safe-area-inset-bottom));
+    display: grid;
+    justify-items: center;
+    justify-content: stretch;
+    row-gap: clamp(2px, 0.8svh, 8px);
+  }
+  .pista-copas {
+    position: static;
+    translate: none;
+    font-size: clamp(14px, 3.6vw, 17px);
+  }
+  .mandos > .descubrir {
+    background: transparent;
+    color: var(--nata);
+    padding-block: 0;
+  }
+  .mandos > .descubrir .icon {
+    color: var(--amarillo);
   }
   .sabores {
     width: 100%;
@@ -630,11 +690,10 @@ body[data-view="home"] {
     font-size: 1.13em;
   }
   .acercar {
-    position: static;
+    position: relative;
+    left: auto;
     translate: none;
-    flex-direction: row;
-    min-width: auto;
-    gap: 0.5em;
+    width: min(100%, 345px);
     font-size: 1em;
   }
   .descubrir {
@@ -716,6 +775,25 @@ body[data-view="home"] {
     font-size: 9px;
   }
 }
+@media (max-width: 700px) and (max-height: 735px) {
+  .copa {
+    height: 38%;
+    top: 45%;
+  }
+  .rotulo h1 {
+    font-size: min(20.5vw, 13svh);
+  }
+  .mandos {
+    row-gap: 1px;
+    bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .mandos .sabores {
+    font-size: 1em;
+  }
+  .acercar {
+    --diametro: 36px;
+  }
+}
 @media (max-height: 575px) and (orientation: landscape) {
   body[data-view="home"] {
     --alto: 100svh;
@@ -731,8 +809,8 @@ body[data-view="home"] {
     display: none;
   }
   .copa {
-    height: 53%;
-    top: 54%;
+    height: min(51%, calc(100svh - 172px));
+    top: 49%;
   }
   .guinda {
     width: 3vw;
@@ -749,6 +827,8 @@ body[data-view="home"] {
   }
   .mandos {
     bottom: 2%;
+    display: flex;
+    justify-content: space-between;
     row-gap: 0;
     flex-wrap: nowrap;
     font-size: 14px;
@@ -762,7 +842,16 @@ body[data-view="home"] {
     position: absolute;
     left: 50%;
     translate: -50%;
-    flex-direction: row;
+    --diametro: 34px;
+    width: 238px;
+    font-size: 12.5px;
+  }
+  .pista-copas {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(100% + 4px);
+    font-size: 13px;
   }
   .pasos {
     width: 46%;
@@ -807,15 +896,41 @@ body[data-view="home"] {
     padding: 0;
   }
 }
-@media (max-height: 575px) and (max-width: 680px) and (orientation: landscape) {
-  .mandos .sabores {
-    gap: 0.65em;
+@media (max-height: 575px) and (max-width: 735px) and (orientation: landscape) {
+  .mandos .sabores, .pista-larga {
+    display: none;
+  }
+  .pista-copas {
+    position: static;
+    translate: none;
+    gap: 4px;
+  }
+  .mandos > .descubrir {
+    margin-left: auto;
+    background: transparent;
+    color: var(--nata);
+  }
+  .mandos > .descubrir .icon {
+    display: none;
   }
   .mandos .descubrir {
     padding: 0.65em 0.9em;
   }
   .acciones-copa .descubrir .icon {
     display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 820px) and (min-height: 576px) {
+  .acercar {
+    width: 266px;
+  }
+  .mandos .sabores {
+    font-size: 13px;
+    gap: 0.65em;
+  }
+  .mandos > .descubrir {
+    padding-inline: 0.8em;
+    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
