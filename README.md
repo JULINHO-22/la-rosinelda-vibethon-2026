@@ -1,5 +1,7 @@
 # La Rosinelda · VibeThon 2026
 
+[Abrir la web](https://la-rosinelda-vibethon-2026.vercel.app/) · [Cuentas de prueba](#acceso-a-la-beta-en-vercel) · [Ver el pedido 000017](#pedido-000017) · [Mapa de la base de datos](#mapa-de-la-base-de-datos) · [Probar en local](#probar-en-local)
+
 Aplicación de demostración para la heladería, frutería y cafetería de Ibarra. Los visitantes pueden explorar la carta, ver los videos y armar un pedido de prueba para retirar en el local. Caja y administración comparten catálogo, precios, recetas e inventario a través de la misma API.
 
 Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. En móvil se abren desde «Menú». Los precios de demostración ya incluyen IVA. La misma cifra se muestra en la carta y se cobra en caja. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
@@ -33,7 +35,35 @@ En **Catálogo → Nuevo producto** o **Editar**, el administrador puede elegir 
 
 ## Demostración y pitch
 
-El participante grabará el pitch definitivo sobre la aplicación publicada. El enlace oficial de entrega está pendiente. Hay una demostración anterior de 3:56,6 como referencia del esquema y la venta 000001. [Ver la demostración anterior](https://youtu.be/hCMeTqegLQQ) · [Subtítulos de esa grabación](demo/subtitulos.es.srt)
+El video de entrega está grabado sobre la web publicada en Vercel y pendiente de publicación en YouTube. El recorrido sigue un pedido de retiro en Ibarra. La compra y el pago son simulados. La base de datos conserva los resultados.
+
+### Pedido 000017
+
+Para revisar lo que se ve en el video, entra a [Gestión](https://la-rosinelda-vibethon-2026.vercel.app/gestion) con la cuenta **caja**, abre **Facturas** y busca **000017**. Abre el comprobante y despliega **Insumos descontados del inventario**. Puedes consultar el resultado sin volver a cobrar ni modificar el inventario.
+
+[![El pago aprobado se vincula a una venta de 4,30 dólares, al comprobante 000017 y a su retiro. La receta determina la salida de un cono, tres bolas y 20 ml de salsa.](docs/recorrido-pedido.png)](docs/recorrido-pedido.png)
+
+| Momento del video | Qué comprobar |
+| --- | --- |
+| 0:22 · Portada | Arrastra para cambiar de copa y desliza el control amarillo para acercarte al video. |
+| 0:54 · Nela | El cliente pide opciones sin copas por hasta USD 5. El asistente conserva la preferencia en la siguiente pregunta. |
+| 2:00 · [Crear el helado](https://la-rosinelda-vibethon-2026.vercel.app/catalogo#crear-helado) | Cono de chocolate, fresa y chocolate con salsa. El precio final registrado fue **USD 4,30 con IVA**. |
+| 2:20 · Pago | La tarjeta B deja un intento rechazado. La A aprueba el pago. Los dos intentos producen una sola venta. |
+| 2:41 · Cajero | **Retiros** muestra el pedido y sus sabores. Al marcarlo listo, cambia el estado en el teléfono del cliente. |
+| 2:55 · Datos | Vercel valida la operación y Turso conserva los registros. [Ver el modelo completo](#mapa-de-la-base-de-datos). |
+| 3:13 · Factura | El comprobante muestra el precio y la salida de **1 cono, 3 bolas y 20 ml de salsa**. |
+| 3:26 · Administrador | En **Catálogo → Nuevo producto** se eligen sección, precio, foto, video y cantidades de la receta. Se muestra un borrador. |
+| 3:35 · Entrega | El cajero consulta el catálogo, comprueba el código y confirma la entrega. |
+| 3:46 · [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos) | Dirección del local, redes y acceso al mapa. |
+
+La beta es compartida. Los precios, el inventario y el resumen del día pueden cambiar con otras pruebas. El comprobante conserva los valores de la venta original.
+
+<details>
+<summary>Grabación histórica de la venta 000001</summary>
+
+[Ver el ensayo anterior](https://youtu.be/hCMeTqegLQQ) · [Subtítulos del ensayo](demo/subtitulos.es.srt). Corresponde a una versión anterior del cálculo de IVA.
+
+</details>
 
 ## Probar en local
 
@@ -94,9 +124,9 @@ Ese extra se cuenta una vez por bola elegida, incluida la primera del cono. El s
 - **Inventario** propone compras solo al llegar al mínimo. La cantidad sugerida repone hasta el mínimo más una reserva equivalente al mayor entre una unidad, el mínimo y dos días del consumo semanal promedio. Administración revisa y confirma la entrada.
 - **Facturas** incluye un QR imprimible generado en el servidor con `qrcode-generator`. Contiene un resumen de prueba con número, fecha, IVA, total y estado de emisión. No contiene datos del cliente ni códigos de tarjeta o retiro. Para conocer el estado actualizado de un documento impreso, consultarlo en Gestión.
 
-## Recorrido reproducible para la demo
+## Prueba alternativa de caja
 
-Con los precios e IVA iniciales, este recorrido permite contrastar lo que ve el cliente con los registros que deja una venta.
+Para ensayar otra venta y su anulación, usa la instalación local con los precios y el IVA iniciales. El pedido web y la venta de mostrador son operaciones independientes.
 
 1. Abrir la ficha de la **Copa Tropical**, cambiar de foto y entrar a su video. Añadir el producto y abrir **Mi pedido**.
 2. En otra pestaña, entrar a **Gestión → Caja** y añadir dos **Copas Rosinelda** a USD 4,50. En **Sabores**, registrar las seis bolas elegidas. Aplicar USD 0,25 de descuento sobre USD 9,00. El total es **USD 8,75**, compuesto por USD 7,61 de base y USD 1,14 de IVA incluido al 15 %.
@@ -110,11 +140,34 @@ El panel de gestión muestra un resumen por medio de pago y un gráfico de unida
 
 Frontend responsivo en HTML, CSS y JavaScript. API propia en Node.js, Turso embebido en desarrollo, cliente Turso serverless en producción y medios de la carta en el almacén público de Vercel Blob. Las credenciales de sesión se validan en el servidor.
 
+## Mapa de la base de datos
+
+Empieza en **Ventas**, en el centro. Cada flecha va desde una tabla hacia la que guarda una referencia a ella. El esquema inicializado incluye **26 tablas y 25 relaciones**. Se muestran las claves y los campos principales. El diagrama del [pedido 000017](#pedido-000017) explica el proceso de compra y el siguiente muestra las conexiones entre tablas.
+
+[![Modelo relacional de Rosinelda en Turso. En el centro está Ventas. Sus relaciones conectan pagos, factura, retiro, productos, sabores e inventario.](docs/modelo-datos.png)](docs/modelo-datos.png)
+
+[Ampliar el PNG](docs/modelo-datos.png) · [Abrir el SVG vectorial](docs/modelo-datos.svg) · [Esquema SQL](scripts/schema.sql) · [Tablas del local](scripts/contacto.mjs) · [Inicialización](scripts/seed.mjs)
+
+### Por qué se guardan por separado
+
+- **Pagos y ventas.** Cada intento queda en `payments`. Si se rechaza, su campo `sale` queda vacío. Si se aprueba, apunta a una venta en `sales`. Esto permite explicar dos intentos y un solo cobro.
+- **Factura y entrega.** `invoices` conserva el número de comprobante y la referencia única a la venta. Para pedidos web, `pickups` enlaza con ese comprobante a través de `sale`. El equipo puede pasar de preparación a entrega sin generar otra factura.
+- **Productos y sabores.** `sale_lines` guarda los artículos y precios. `sale_flavors` y `sale_flavor_details` conservan las cantidades, nombres y recargos de cada sabor. Editar la carta después mantiene intacto el historial.
+- **Recetas e inventario.** `recipes` asocia cada producto con cantidades de insumos de `supplies`. La venta registra las salidas en `movements`. Si se anula, se devuelven las cantidades que salieron en su momento.
+- **Responsabilidad del equipo.** `users` identifica quién registró el movimiento, quién entregó el pedido y quién anuló un comprobante cuando corresponde. Las sesiones del equipo se guardan en `sessions`.
+- **Configuración.** `settings`, `media`, `catalog_revision` y `seed_changes` no tienen claves foráneas. La última registra cambios de inicialización para evitar repetirlos.
+
+<details>
+<summary>Consultar las relaciones en Mermaid</summary>
+
 ```mermaid
 erDiagram
     users ||--o{ sessions : inicia
     users ||--o{ sales : registra
     users ||--o{ payments : intenta
+    users o|--o{ invoices : anula
+    users o|--o{ pickups : entrega
+    users ||--o{ movements : registra
     products ||--o{ gallery : muestra
     products ||--o{ recipes : requiere
     supplies ||--o{ recipes : integra
@@ -134,7 +187,15 @@ erDiagram
     promotions ||--o| promotion_discounts : descuenta
     supplies ||--o{ movements : cambia
     sales o|--o{ movements : causa
+    settings
+    media
+    catalog_revision
+    seed_changes
 ```
+
+</details>
+
+### Integridad y mantenimiento
 
 `settings` guarda el IVA y `media` relaciona nombres de archivo con sus URL en Blob. Una aprobación guarda venta, líneas, pago, comprobante y salidas de inventario en una sola transacción. Las líneas conservan nombre y precio de venta. Cada intento tiene un identificador que permite reintentar sin duplicar el cobro. La anulación usa los movimientos originales aunque luego se edite la receta. [Esquema SQL](scripts/schema.sql) · [Operaciones de tienda](lib/shop.mjs) · [Pruebas](tests/venta.test.mjs)
 
