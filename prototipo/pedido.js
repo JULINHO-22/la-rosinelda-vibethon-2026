@@ -205,8 +205,13 @@ export function iniciarPedidos(lista, contact, alCerrar) {
     });
   }
   historial.onclick = historia;
-  function abrir(lineItems, alEditar) {
+  function abrir(lineItems, alEditar, alConfirmar) {
     const lines = lineItems.map(({ title, description, ...item }) => item);
+    const ahora = Date.now();
+    const retiro = (minutos) => {
+      const cuando = ahora + minutos * 60000;
+      return hora(cuando) + " h" + (fecha(cuando) === fecha(ahora) ? "" : "<br>mañana");
+    };
     let total;
     pantalla(
       "Tu pedido",
@@ -223,7 +228,7 @@ export function iniciarPedidos(lista, contact, alCerrar) {
         <div class="pedido-horas">${[15, 30, 60]
           .map(
             (m, i) => `<label><input type="radio" name="minutes" value="${m}" ${!i ? "checked" : ""}>
-        <span>En ${m} min<small>${hora(Date.now() + m * 60000)} h</small></span></label>`,
+        <span>En ${m} min<small>${retiro(m)}</small></span></label>`,
           )
           .join("")}</div>
         </fieldset>
@@ -328,6 +333,18 @@ export function iniciarPedidos(lista, contact, alCerrar) {
         canal?.postMessage("inventario");
         canal?.postMessage("retiros");
         detalle(ticket, r, Boolean(sellos.club));
+        // La confirmación ya es definitiva. Un fallo visual al vaciar la bolsa
+        // no debe presentar una venta aprobada como un intento pendiente.
+        if (r.status !== "voided") {
+          try {
+            alConfirmar?.(lines);
+          } catch {
+            const aviso = document.createElement("p");
+            aviso.className = "pedido-alerta";
+            aviso.textContent = "Pago confirmado. Revisa la bolsa antes de hacer otro pedido.";
+            $(".pedido-estado", modal).after(aviso);
+          }
+        }
       } catch (error) {
         if (!error.status || error.status >= 500) {
           // Si la respuesta se perdió, repetir el mismo identificador no crea otra venta.

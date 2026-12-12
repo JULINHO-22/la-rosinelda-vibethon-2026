@@ -98,19 +98,41 @@ if (data) {
     $(".empty", saved).hidden = favorites.size > 0;
     document.dispatchEvent(new CustomEvent("favoritos", { detail: [...favorites] }));
   }
+  function persistSelection() {
+    try {
+      localStorage.setItem(key, JSON.stringify([...favorites]));
+    } catch {}
+    if (saved.open) paintSaved();
+    else syncSaves();
+  }
   function toggle(product) {
     const id = product.id;
     if (favorites.has(id)) favorites.delete(id);
     else favorites.add(id);
-    try {
-      localStorage.setItem(key, JSON.stringify([...favorites]));
-    } catch {}
-    syncSaves();
+    persistSelection();
     if (saved.open && !detail.open) {
-      paintSaved();
       ($(".save", saved) || $(".close", saved)).focus();
     }
   }
+  document.addEventListener("editar-seleccion", ({ detail: { agregar, quitar = [] } }) => {
+    if (agregar && products.some((p) => p.id === agregar)) favorites.add(agregar);
+    for (const id of quitar) favorites.delete(id);
+    persistSelection();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== key) return;
+    let previous;
+    try {
+      previous = JSON.parse(event.newValue) || [];
+    } catch {
+      return;
+    }
+    if (!Array.isArray(previous)) return;
+    favorites.clear();
+    for (const p of products) if (previous.includes(p.id)) favorites.add(p.id);
+    if (saved.open) paintSaved();
+    else syncSaves();
+  });
   let activeFilm;
   const previews = crearVistasPrevias(reduced, () => !activeFilm && !saved.open && !detail.open);
   function stopFilm() {

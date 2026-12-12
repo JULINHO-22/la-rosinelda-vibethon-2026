@@ -132,6 +132,10 @@ function crearTaller(logo, precios, disponibles) {
       id: identificar(h),
       title: nombre(h),
       creation: { base: h.base, sabores: h.sabores.map((s) => sabores[s]), salsa: h.salsa },
+      vasito: h.base === "cono" ? {
+        id: identificar({ ...h, base: "vaso" }),
+        price: costo({ ...h, base: "vaso" }),
+      } : null,
       price: costo(h),
       description: descripcion(h),
     }));
@@ -151,6 +155,18 @@ function crearTaller(logo, precios, disponibles) {
   document.addEventListener("quitar-combinacion", (event) => {
     guardados = guardados.filter((h) => identificar(h) !== event.detail);
     conservar();
+  });
+  document.addEventListener("creaciones-pagadas", ({ detail }) => {
+    guardados = guardados.filter((h) => !detail.includes(identificar(h)));
+    conservar();
+    if (panel.open) actualizar();
+  });
+  document.addEventListener("pasar-a-vasito", ({ detail }) => {
+    const original = guardados.find((h) => identificar(h) === detail);
+    if (original?.base !== "cono") return;
+    original.base = "vaso";
+    conservar();
+    if (panel.open) actualizar();
   });
   addEventListener("storage", (e) => {
     if (e.key === clave) {

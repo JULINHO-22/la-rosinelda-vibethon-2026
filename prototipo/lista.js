@@ -69,7 +69,16 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
   if (pickupEnabled) guardar.after(directo);
   directo.onclick = () => {
     const p = products.find((p) => p.id === guardar.dataset.id);
-    if (p) pedidos.abrir([{ id: p.id, price: p.price, qty: 1, title: p.title }]);
+    if (!p) return;
+    const incluido = marcados.has(p.id) && !omitidos.has(p.id);
+    pedidos.abrir([{ id: p.id, price: p.price, qty: 1, title: p.title }], null, ([linea]) => {
+      if (!incluido || !marcados.has(p.id)) return;
+      const pendientes = cantidad(p.id) - linea.qty;
+      if (pendientes > 0) {
+        asignar(p.id, pendientes);
+        mostrar();
+      } else retirarPagados([[p, p.id]]);
+    });
   };
   const omitidos = new Set();
   const pedir = $(".lista-pedir", resumen);
@@ -114,6 +123,39 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
     if (actualizarCampo) controles.get(clave)?.fijar(n);
     recordar();
   }
+  function retirarPagados(seleccion) {
+    const quitar = [], hechas = [];
+    for (const [p, clave] of seleccion) {
+      (p.creation ? hechas : quitar).push(p.id);
+      cantidades.delete(clave);
+      omitidos.delete(clave);
+    }
+    recordar();
+    if (quitar.length) document.dispatchEvent(new CustomEvent("editar-seleccion", { detail: { quitar } }));
+    if (hechas.length) document.dispatchEvent(new CustomEvent("creaciones-pagadas", { detail: hechas }));
+  }
+  document.addEventListener("nela-agregar", ({ detail }) => {
+    const { id, qty } = detail;
+    if (!products.some((p) => p.id === id) || !Number.isInteger(qty) || qty < 1) return;
+    const n = (marcados.has(id) ? cantidad(id) : 0) + qty;
+    if (n > 99) {
+      detail.error = "Esa cantidad supera el máximo de 99 unidades. Revisa «Mi pedido».";
+      return;
+    }
+    omitidos.delete(id);
+    asignar(id, n);
+    document.dispatchEvent(new CustomEvent("editar-seleccion", { detail: { agregar: id } }));
+    detail.agregado = true;
+  });
+  window.addEventListener("storage", (e) => {
+    if (e.key !== claveCantidades) return;
+    const cambios = new Map(leer(claveCantidades).filter((par) =>
+      Array.isArray(par) && Number.isInteger(par[1]) && par[1] > 1 && par[1] <= 99));
+    cantidades.clear();
+    for (const [clave, n] of cambios) cantidades.set(clave, n);
+    for (const [clave, control] of controles) control.fijar(cantidad(clave));
+    mostrar();
+  });
 
   function mostrar() {
     const lista = [
@@ -152,6 +194,7 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
           asignar(seleccion[indice][1], n);
           mostrar();
         },
+        () => retirarPagados(seleccion),
       );
     };
     resumen.hidden = zona.hidden = !lista.length;
@@ -224,6 +267,26 @@ export function iniciarLista({ products, media, contact, pickupEnabled }) {
       ($(".lista-quitar", dialogo) || $(".save", dialogo) || $(".close", dialogo)).focus();
     };
     preparar(fila, p, "creacion/" + p.id);
+    // Ofrecer la misma combinación sin cono. No juntar productos que el cliente
+    // haya decidido dejar fuera del retiro.
+    if (p.vasito && !creaciones.some((c) => c.id === p.vasito.id)) {
+      const cambio = document.createElement("button");
+      cambio.className = "cambiar-vasito";
+      cambio.type = "button";
+      cambio.textContent = "Pasar a vasito · " + money(p.vasito.price) + " c/u";
+      cambio.onclick = () => {
+        const origen = "creacion/" + p.id;
+        const destino = "creacion/" + p.vasito.id;
+        const n = controles.get(origen)?.valor();
+        if (!n) return controles.get(origen)?.raiz.querySelector("input").focus();
+        if (omitidos.has(origen)) omitidos.add(destino);
+        asignar(destino, n);
+        document.dispatchEvent(new CustomEvent("pasar-a-vasito", { detail: p.id }));
+        estado.textContent = "Cambiamos la base a vasito. Conservas los sabores y los extras.";
+        controles.get(destino)?.raiz.querySelector("input").focus({ preventScroll: true });
+      };
+      fila.append(cambio);
+    }
     return fila;
   }
 
