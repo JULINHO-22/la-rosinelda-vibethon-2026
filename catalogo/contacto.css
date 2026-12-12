@@ -149,6 +149,21 @@
   display: block;
   font-size: 0.86em;
 }
+.postal-acciones:has([data-canal="instagram"]:not([hidden])) {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  row-gap: 6px;
+}
+.postal-acciones:has([data-canal="instagram"]:not([hidden])) .red-invitacion {
+  display: none;
+}
+.postal-acciones .postal-mapa {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+@media (max-width: 1020px) {
+  .postal-acciones .postal-mapa { justify-self: center; }
+}
 .postal-acciones .postal-red {
   min-height: 46px;
   gap: 0.43em;

@@ -118,11 +118,22 @@ function login() {
   data = null;
   tab = "Caja";
 }
+const claveEquipo = $("#clave");
+const verClave = $("#ver-clave");
+function mostrarClave(visible) {
+  claveEquipo.type = visible ? "text" : "password";
+  verClave.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
+}
+verClave.onclick = () => mostrarClave(claveEquipo.type === "password");
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) mostrarClave(false);
+});
 $("#signin").onsubmit = async (ev) => {
   ev.preventDefault();
-  const boton = $("button", ev.target);
+  mostrarClave(false);
+  const boton = $('button[type="submit"]', ev.target);
   if (boton.disabled) return;
-  boton.disabled = true;
+  verClave.disabled = boton.disabled = true;
   boton.textContent = "Abriendo caja…";
   try {
     await api("login", Object.fromEntries(new FormData(ev.target)));
@@ -132,7 +143,7 @@ $("#signin").onsubmit = async (ev) => {
   } catch (err) {
     report(err);
   } finally {
-    boton.disabled = false;
+    verClave.disabled = boton.disabled = false;
     boton.textContent = "Entrar";
   }
 };

@@ -107,6 +107,28 @@ select:focus {
   width: 88px;
   height: auto;
 }
+.clave-equipo {
+  margin-block: 13px;
+  font-size: 15px;
+}
+.clave-equipo label { margin: 0 0 6px; }
+.campo-clave { position: relative; }
+#clave { padding-right: 51px; }
+#clave::-ms-reveal { display: none; }
+#ver-clave {
+  position: absolute;
+  inset: 0 2px 0 auto;
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--cacao);
+}
+#ver-clave:is(:hover,:focus-visible) { color: var(--red); }
+#ver-clave:focus-visible { outline: 2px solid var(--red); }
+#clave[type="password"] + button .tachado { display: none; }
 #signin h1 {
   color: var(--cacao);
   width: auto;

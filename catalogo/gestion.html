@@ -33,10 +33,20 @@
             autocapitalize="none"
             spellcheck="false"
         /></label>
-        <label
-          >Contraseña<input required name="password" type="password" autocomplete="current-password"
-        /></label>
-        <button class="solid">Entrar</button>
+        <div class="clave-equipo">
+          <label for="clave">Contraseña</label>
+          <div class="campo-clave">
+            <input id="clave" required name="password" type="password" autocomplete="current-password" />
+            <button type="button" id="ver-clave" aria-label="Mostrar contraseña" aria-controls="clave">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                <path class="tachado" d="M3 3l18 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="solid">Entrar</button>
       </form>
     </main>
     <main id="app" hidden>

@@ -20,6 +20,11 @@ export const perfilDelLocal = [
 
 // Ficha municipal, pin de Rosinelda en Maps y tarjeta de la casa en la revista del Geoparque.
 // Las fuentes y la fecha de comprobación constan en PROYECTO.md.
+// Perfil facilitado por el participante el 12 de diciembre de 2026.
+export const instagramLocal = {
+  sql: "UPDATE store_contact SET instagram=? WHERE id=1 AND COALESCE(instagram,'')=''",
+  args: ["https://www.instagram.com/rosinelda_ec/"],
+};
 export const fichaDelLocal = [
   {
     sql: `CREATE TABLE IF NOT EXISTS store_contact (
@@ -39,8 +44,7 @@ export const fichaDelLocal = [
       null,
       null,
       "artisanrosinelda@gmail.com",
-      // Visit Ibarra enlaza este perfil. El arte del Drive incluye el icono de Instagram
-      // sin identificar la cuenta. No deducir el usuario a partir del de Facebook.
+      // Facebook figura en Visit Ibarra.
       "https://www.facebook.com/rosineldaec",
       null,
       "https://www.google.com/maps/dir/?api=1&destination=Rosinelda%2C%20Ibarra&destination_place_id=ChIJSX7JQM88Ko4RBcCeIseaEd0",
@@ -53,6 +57,7 @@ export const fichaDelLocal = [
     sql: "UPDATE store_contact SET phone=NULL,phoneLabel=NULL WHERE id=1 AND phone=?",
     args: ["+59362640108"],
   },
+  instagramLocal,
   ...perfilDelLocal,
 ];
 

@@ -94,11 +94,38 @@ const cuentas = () => useDb((db) => db.get(`
          (SELECT COUNT(*) FROM loyalty_events) AS sellos,
          (SELECT stock FROM supplies WHERE id='cono') AS conos`));
 
+for (const dispositivo of dispositivos) {
+  test(dispositivo.nombre + " · el ojo conserva la clave, no envía el formulario y se oculta al entrar", async (t) => {
+    const page = await abrir(t, dispositivo);
+    await page.goto("/gestion");
+    const clave = page.locator("#signin [name=password]");
+    const ojo = page.getByRole("button", { name: "Mostrar contraseña" });
+    await clave.fill("ejemplo");
+    assert.equal(await clave.getAttribute("type"), "password");
+    assert.equal(await ojo.count(), 1);
+    await ojo.click();
+    assert.equal(await clave.getAttribute("type"), "text");
+    assert.equal(await clave.inputValue(), "ejemplo");
+    await page.getByRole("button", { name: "Ocultar contraseña" }).press("Space");
+    assert.equal(await clave.getAttribute("type"), "password");
+    await page.locator("#signin [name=username]").fill("caja");
+    await clave.fill(process.env.ROSINELDA_CASHIER_PASSWORD);
+    await ojo.click();
+    await clave.press("Enter");
+    await page.locator("#who").waitFor();
+    assert.equal(await page.locator("#who").textContent(), "Cajero");
+    await page.locator("#logout").click();
+    await clave.waitFor();
+    assert.equal(await clave.getAttribute("type"), "password");
+    assert.equal(await clave.inputValue(), "");
+  });
+}
+
 async function editarEnGestion(page, accion, id) {
   await page.goto("/gestion");
   await page.locator("#signin [name=username]").fill("admin");
   await page.locator("#signin [name=password]").fill(process.env.ROSINELDA_ADMIN_PASSWORD);
-  await page.locator("#signin button").click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.locator('#tabs [data-id="Catálogo"]').click();
   await page.locator(`#view [data-action="${accion}"][data-id="${id}"]`).click();
   return page.locator("#inside form");
@@ -245,6 +272,14 @@ test("La portada, carta y visita reflejan cambios de la ficha de la tienda y de 
   assert.match(await page.locator(".origen-carta").textContent(), /Quito\s+Desde 1999/);
   await page.goto("/visitanos");
   await page.locator(".lugar-titulo").waitFor();
+  for (const area of [".postal-acciones", ".pie-redes"]) {
+    const enlace = page.locator(area + " [data-canal=instagram]");
+    assert.equal(await enlace.isVisible(), true);
+    assert.equal(await enlace.getAttribute("href"), "https://www.instagram.com/rosinelda_ec/");
+    assert.equal(await enlace.getAttribute("target"), "_blank");
+    assert.ok(await page.locator(area + " [data-canal=facebook]").isVisible());
+  }
+  assert.equal(await page.locator("[data-canal=instagram] [data-perfil]").textContent(), "@rosinelda_ec");
   assert.match(await page.locator(".lugar-titulo").textContent(), /Quito/);
   assert.equal(await page.locator(".lugar-sello b").textContent(), "1999");
   assert.equal(

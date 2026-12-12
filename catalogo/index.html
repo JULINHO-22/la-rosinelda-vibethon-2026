@@ -48,6 +48,13 @@
         <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
         <path d="m3.5 6 8.5 6.5L20.5 6" />
       </symbol>
+      <symbol id="red-instagram" viewBox="0 0 24 24">
+        <g stroke="currentColor" stroke-width="2.2" fill="none">
+          <rect x="2" y="2" width="20" height="20" rx="6" />
+          <circle cx="12" cy="12" r="4.6" />
+        </g>
+        <circle cx="18" cy="6" r="1.35" fill="currentColor" />
+      </symbol>
       <symbol id="red-facebook" viewBox="0 0 24 24">
         <path
           fill="currentColor"
@@ -230,6 +237,11 @@
                   <span><span class="red-invitacion">Síguenos en </span>Facebook</span>
                   <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
                 </a>
+                <a class="postal-red" data-canal="instagram" hidden target="_blank" rel="noopener noreferrer">
+                  <svg class="red-icono" aria-hidden="true"><use href="#red-instagram" /></svg>
+                  <span>Instagram</span>
+                  <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
+                </a>
                 <a class="postal-telefono" data-canal="phone" hidden>
                   <svg class="icon" aria-hidden="true"><use href="#telefono" /></svg>
                   <span data-etiqueta></span>
@@ -391,9 +403,11 @@
             <span>Facebook <small data-perfil></small></span>
             <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
           </a>
-          <a data-canal="instagram" hidden target="_blank" rel="noopener"
-            >Instagram <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg></a
-          >
+          <a data-canal="instagram" hidden target="_blank" rel="noopener noreferrer">
+            <svg class="red-icono" aria-hidden="true"><use href="#red-instagram" /></svg>
+            <span>Instagram <small data-perfil></small></span>
+            <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
+          </a>
           <span id="nela-pie-slot"></span>
         </div>
         <div class="pie-navegacion">
