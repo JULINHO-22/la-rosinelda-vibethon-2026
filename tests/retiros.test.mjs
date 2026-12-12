@@ -137,6 +137,22 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     assert.deepEqual((await panel()).attempts, []);
   });
 
+  await t.test("si se agotan los conos, cambiar la cantidad de bolas no es la solución", async () => {
+    await useDb((db) => db.run("UPDATE supplies SET stock=0 WHERE id='cono'"), true);
+    try {
+      const item = { ...cono, price: 150, creation: { base: "cono", sabores: ["Fresa"], salsa: false } };
+      for (const line of [cono, item]) {
+        const result = await api("availability", { lines: [line] });
+        assert.deepEqual(result.limits, [0]);
+        assert.match(result.message, /agotaron los conos.*vasito/);
+        assert.equal(result.ok, false);
+      }
+      assert.equal((await api("availability", { lines: [vaso] })).ok, true);
+    } finally {
+      await useDb((db) => db.run("UPDATE supplies SET stock=? WHERE id='cono'", before.cono), true);
+    }
+  });
+
   await t.test("cada máximo descuenta las otras recetas y el regalo antes de confirmar", async () => {
     const payaso = { id: "payaso", price: 375, qty: 2 };
     const lines = [payaso, { ...cono, qty: 8 }];
@@ -287,7 +303,7 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     const current = await api("availability", { lines: body.lines });
     assert.equal(current.ok, false);
     assert.equal(current.limits.at(-1), 0);
-    assert.match(conflict.error, /Cono de 3 bolas.*no está disponible/);
+    assert.match(conflict.error, /Se agotaron los conos.*vasito/);
     assert.equal(conflict.error, current.message);
     assert.doesNotMatch(conflict.error, /desmarca/i);
     assert.deepEqual(await stock(), baseline);

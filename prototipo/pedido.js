@@ -215,6 +215,7 @@ export function iniciarPedidos(lista, contact, alCerrar) {
           <div class="pedido-producto">
             <div><b>${esc(p.title)}</b><strong></strong></div>
             ${p.description ? `<small>${esc(p.description)}</small>` : ""}
+            ${p.id === "paletas" ? "<small>Consulta los sabores de paletas en el local.</small>" : ""}
             <div class="pedido-cantidad"><small>${money(p.price)} c/u</small></div>
           </div>`).join("")}</div>
         ${totalHtml(0)}

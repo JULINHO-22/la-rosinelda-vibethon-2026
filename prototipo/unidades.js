@@ -111,6 +111,10 @@ export function disponibilidad(boton, panel, aplicar) {
           ajustar.textContent = filas.length === 1 ? "Usar " + unidades(r.suggested[0]) : "Ajustar cantidades";
           ajustar.onclick = () => aplicar(r.suggested);
           ajustar.hidden = false;
+        } else if (!r.ok) {
+          ajustar.textContent = "Volver a consultar";
+          ajustar.onclick = () => revisar(filas, canje, 0);
+          ajustar.hidden = false;
         }
       } catch (error) {
         if (version !== actual || !boton.isConnected) return;
