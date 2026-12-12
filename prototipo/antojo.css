@@ -158,7 +158,11 @@ body[data-view="home"] #top {
   top: 9%;
   height: 82%;
   z-index: -1;
-  filter: drop-shadow(4px 16px 12px #5c112446);
+}
+.simples-dibujo > * {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .simples-texto {
   display: grid;

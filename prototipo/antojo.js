@@ -66,7 +66,31 @@ function activarMarca(src) {
   );
 }
 
-function presentarSencillos(data, src, logo) {
+// Pintar el cono de muestra una sola vez. El trazado vectorial completo de la
+// galleta y las bolas durante el primer desplazamiento era costoso en móvil.
+async function ilustrarCono(destino, sabores) {
+  const plantilla = document.createElement("template");
+  plantilla.innerHTML = dibujarHelado({ base: "cono", sabores, salsa: false }, "", true);
+  const dibujo = plantilla.content.firstElementChild;
+  const marco = dibujo.viewBox.baseVal;
+  const lienzo = document.createElement("canvas");
+  lienzo.height = 880;
+  lienzo.width = Math.round(lienzo.height * marco.width / marco.height);
+  dibujo.setAttribute("width", lienzo.width);
+  dibujo.setAttribute("height", lienzo.height);
+  try {
+    const imagen = new Image();
+    imagen.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(dibujo.outerHTML);
+    await imagen.decode();
+    const contexto = lienzo.getContext("2d", { willReadFrequently: true });
+    contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    destino.replaceChildren(lienzo);
+  } catch {
+    destino.replaceChildren(dibujo);
+  }
+}
+
+function presentarSencillos(data, src) {
   const lugar = $(".viaje");
   const palo = data.products.find((p) => p.id === "paletas");
   if (!lugar || !palo || document.body.dataset.view !== "home") return;
@@ -80,29 +104,11 @@ function presentarSencillos(data, src, logo) {
     </button>
     <button class="simples-crear" type="button" data-crear aria-haspopup="dialog" disabled>
        <span class="simples-texto"><small>Cono o vasito</small><strong>Crea tu<br>helado</strong><span>Elegir sabores ${flecha}</span></span>
-       <span class="simples-dibujo"></span>
+       <span class="simples-dibujo" aria-hidden="true"></span>
     </button>`;
   lugar.after(seccion);
-  // Reservar el espacio desde el principio y construir la ilustración solo al acercarse a ella.
-  const ilustrar = new IntersectionObserver(
-    ([entrada]) => {
-      if (!entrada.isIntersecting) return;
-      ilustrar.disconnect();
-      $(".simples-dibujo", seccion).innerHTML = dibujarHelado(
-        {
-          base: "cono",
-          sabores: saboresActivos(data)
-            .slice(0, 3)
-            .map((f) => f.color),
-          salsa: false,
-        },
-        logo,
-        true,
-      );
-    },
-    { rootMargin: "25% 0px" },
-  );
-  ilustrar.observe(seccion);
+  const colores = saboresActivos(data).slice(0, 3).map((f) => f.color);
+  ilustrarCono($(".simples-dibujo", seccion), colores);
   const foto = $(".simples-palo img", seccion);
   foto.src = src(palo.image);
   $(".simples-palo", seccion).onclick = () => abrirFicha(palo);
@@ -344,7 +350,7 @@ function crearTaller(logo, precios, disponibles) {
 export function iniciarAntojo(data, src) {
   activarMarca(src);
   const logo = src("rosinelda_logo_Color.svg");
-  presentarSencillos(data, src, logo);
+  presentarSencillos(data, src);
   const slot = $("#crear-helado-slot");
   if (slot)
     slot.innerHTML =
