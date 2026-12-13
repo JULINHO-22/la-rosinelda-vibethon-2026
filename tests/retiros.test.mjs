@@ -240,7 +240,15 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     assert.equal(a.status, "preparing");
     assert.match(code, /^\d{6}$/);
     assert.ok(Math.abs(Date.parse(pickupAt) - Date.parse(created) - 1800000) < 5000);
-    assert.deepEqual(await status(), a);
+    const { invoice: personal, ...resumen } = a;
+    assert.ok(personal, "El pago aprobado debe devolver una factura lista para guardar sin conexión");
+    assert.deepEqual(await status(), resumen);
+    const conFactura = () => api("pickupStatus", { ticket: body.ticket, includeInvoice: true });
+    assert.deepEqual(await conFactura(), a);
+    await api("pickupStatus", { ticket: order().ticket, includeInvoice: true }, "", 404);
+    await api("pickupStatus", { ticket: body.ticket, includeInvoice: true, number: 99 }, "", 400);
+    await api("pickupStatus", { ticket: body.ticket, includeInvoice: "true" }, "", 400);
+    await api("invoice&number=" + number, null, "", 401);
     assert.deepEqual(
       lines.map((l) => l.price),
       [380, 240, 430],
@@ -253,13 +261,22 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     assert.equal(snapshot.attempts.length, 2);
     assert.equal(snapshot.pickups.length, 1);
     assert.deepEqual(snapshot.pickups, await pickups());
-    for (const key of ["code", "ticket", "ticketHash"]) assert.ok(!(key in snapshot.pickups[0]));
+    for (const key of ["code", "ticket", "ticketHash", "invoice"]) assert.ok(!(key in snapshot.pickups[0]));
     const invoice = await api("invoice&number=" + number, null, caja);
     assert.equal(invoice.total, body.total);
     assert.equal(invoice.username, "web");
     assert.equal(invoice.tax, 187);
     assert.equal(invoice.method, "Tarjeta");
     assert.equal(invoice.lines.find((l) => l.product === banana.id).price, 380);
+    const visibles = [
+      "number", "created", "issuerRuc", "customer", "customerDocument", "subtotal", "discount",
+      "taxIncluded", "base", "rate", "tax", "total", "method", "voided", "qr",
+    ];
+    assert.deepEqual(personal, {
+      ...Object.fromEntries(visibles.map((key) => [key, invoice[key]])),
+      lines,
+    });
+    assert.equal(personal.lines.reduce((suma, l) => suma + l.price * l.qty, 0), personal.subtotal);
     const after = await stock();
     for (const [id, used] of Object.entries({ helado: 11, fruta: 200, fresa: 80, cono: 1, salsa: 20 }))
       assert.equal(before[id] - after[id], used);
@@ -273,6 +290,7 @@ test("Pedidos para retirar con pago simulado", async (t) => {
     await api("pickupState", deliver, caja);
     await api("pickupState", deliver, caja, 409);
     assert.equal((await status()).status, "collected");
+    assert.deepEqual((await conFactura()).invoice, personal);
     assert.ok(!("code" in (await api("preorder", body))));
     assert.deepEqual(await stock(), after);
   });
@@ -280,14 +298,18 @@ test("Pedidos para retirar con pago simulado", async (t) => {
   await t.test("la anulación de administración restituye insumos y bloquea la entrega", async () => {
     const baseline = await stock();
     const body = order();
-    const { number, code } = await api("preorder", body);
+    const { number, code, invoice } = await api("preorder", body);
     await api("pickupState", { number, status: "ready" }, caja);
     const cancellation = { number, reason: "Prueba de anulación" };
     await api("void", cancellation, caja, 403);
     await api("void", cancellation, admin);
-    const receipt = await api("pickupStatus", { ticket: body.ticket });
+    const receipt = await api("pickupStatus", { ticket: body.ticket, includeInvoice: true });
     assert.equal(receipt.status, "voided");
     assert.ok(!("code" in receipt));
+    const cancelada = await api("invoice&number=" + number, null, caja);
+    assert.ok(receipt.invoice.voided);
+    assert.notEqual(receipt.invoice.qr, invoice.qr);
+    assert.deepEqual(receipt.invoice, { ...invoice, voided: cancelada.voided, qr: cancelada.qr });
     assert.equal((await pickups()).find((p) => p.number === number).status, "voided");
     await api("pickupState", { number, status: "collected", code }, caja, 409);
     assert.deepEqual(await stock(), baseline);

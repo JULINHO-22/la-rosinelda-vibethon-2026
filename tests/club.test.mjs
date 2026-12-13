@@ -120,6 +120,9 @@ test("Sellos compartidos por caja y retiro, con comprobantes QR de prueba", asyn
         [240, 120, 120, 16, 2],
       );
       assert.equal(inv.redeemed, 1);
+      assert.deepEqual(a.invoice.lines.at(-1), { ...a.lines.at(-1), price: inv.discount });
+      assert.equal(a.invoice.lines.reduce((sum, l) => sum + l.price * l.qty, 0), inv.subtotal);
+      assert.equal(a.invoice.subtotal - a.invoice.discount, a.invoice.total);
       assert.match(inv.qr, /^data:image\/svg\+xml;base64,/);
       assert.equal(
         inv.qr,

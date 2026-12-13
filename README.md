@@ -17,7 +17,7 @@ Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. E
 | Administrador | `admin` | `admin1` |
 | Cajero | `caja` | `caja1` |
 
-Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador empieza en **Catálogo**, gestiona productos, precios, promociones, existencias, IVA y anulaciones. También puede vender. El cajero empieza en **Caja**, registra ventas y gestiona retiros. En **Facturas** puede buscar e imprimir. En **Consultas** puede ver catálogo, inventario, promociones y resumen. Las pestañas del mismo navegador comparten sesión. Para comparar los dos perfiles a la vez, usa una ventana normal y otra privada. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
+Para cambiar de rol, pulsa **Salir** y vuelve a entrar. El administrador empieza en **Catálogo**, gestiona productos, precios, promociones, existencias, IVA y anulaciones. También puede vender. El cajero empieza en **Caja**, registra ventas y gestiona retiros. En **Facturas** puede buscar, descargar e imprimir. En **Consultas** puede ver catálogo, inventario, promociones y resumen. Las pestañas del mismo navegador comparten sesión. Para comparar los dos perfiles a la vez, usa una ventana normal y otra privada. Al terminar la evaluación, rota las dos contraseñas antes de usar el sistema con datos reales.
 
 ### Gestión por sección
 
@@ -35,7 +35,7 @@ En **Catálogo → Nuevo producto** o **Editar**, el administrador puede elegir 
 
 ## Demostración y pitch
 
-El video de entrega está grabado sobre la web publicada en Vercel y pendiente de publicación en YouTube. El recorrido sigue un pedido de retiro en Ibarra. La compra y el pago son simulados. La base de datos conserva los resultados.
+El recorrido de «La última copa» sigue un pedido para retirar en Ibarra. Se grabó sobre la web publicada en Vercel. El pago es simulado y Turso conserva el resultado.
 
 ### Pedido 000017
 
@@ -45,25 +45,31 @@ Para revisar lo que se ve en el video, entra a [Gestión](https://la-rosinelda-v
 
 | Momento del video | Qué comprobar |
 | --- | --- |
-| 0:22 · Portada | Arrastra para cambiar de copa y desliza el control amarillo para acercarte al video. |
-| 0:54 · Nela | El cliente pide opciones sin copas por hasta USD 5. El asistente conserva la preferencia en la siguiente pregunta. |
-| 2:00 · [Crear el helado](https://la-rosinelda-vibethon-2026.vercel.app/catalogo#crear-helado) | Cono de chocolate, fresa y chocolate con salsa. El precio final registrado fue **USD 4,30 con IVA**. |
-| 2:20 · Pago | La tarjeta B deja un intento rechazado. La A aprueba el pago. Los dos intentos producen una sola venta. |
-| 2:41 · Cajero | **Retiros** muestra el pedido y sus sabores. Al marcarlo listo, cambia el estado en el teléfono del cliente. |
-| 2:55 · Datos | Vercel valida la operación y Turso conserva los registros. [Ver el modelo completo](#mapa-de-la-base-de-datos). |
-| 3:13 · Factura | El comprobante muestra el precio y la salida de **1 cono, 3 bolas y 20 ml de salsa**. |
-| 3:26 · Administrador | En **Catálogo → Nuevo producto** se eligen sección, precio, foto, video y cantidades de la receta. Se muestra un borrador. |
-| 3:35 · Entrega | El cajero consulta el catálogo, comprueba el código y confirma la entrega. |
-| 3:46 · [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos) | Dirección del local, redes y acceso al mapa. |
+| 0:18–0:54 | El problema de la última copa, el alta de un producto en borrador y el resumen del día. |
+| 0:54–1:23 | Cambio de copa, acercamiento al video y catálogo en móvil y escritorio. |
+| 1:23–2:00 | Nela recomienda según el presupuesto. Promociones y funcionamiento local del asistente. |
+| 2:00–2:18 | [Crear el helado](https://la-rosinelda-vibethon-2026.vercel.app/catalogo#crear-helado) con chocolate, fresa, chocolate y salsa. Total de **USD 4,30 con IVA**. |
+| 2:18–2:41 | Rechazo con la tarjeta B, uso de IA en pruebas y aprobación con la tarjeta A. Una sola venta. |
+| 2:41–2:53 | Acceso del equipo, retiros y aviso al cliente. |
+| 2:53–3:16 | Vercel, Turso y relaciones del [modelo de datos](#mapa-de-la-base-de-datos). |
+| 3:16–3:26 | Qué pasa al vender la última copa. |
+| 3:26–3:39 | Factura 000017, importes en centavos y salida de **1 cono, 3 bolas y 20 ml de salsa**. |
+| 3:39–3:49 | Entrega del pedido y comparación del precio promocional en la web y en caja. |
+| 3:49–3:59 | [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos) y QR del creador. |
 
 La beta es compartida. Los precios, el inventario y el resumen del día pueden cambiar con otras pruebas. El comprobante conserva los valores de la venta original.
 
-<details>
-<summary>Grabación histórica de la venta 000001</summary>
+### Guardar una factura sin conexión
 
-[Ver el ensayo anterior](https://youtu.be/hCMeTqegLQQ) · [Subtítulos del ensayo](demo/subtitulos.es.srt). Corresponde a una versión anterior del cálculo de IVA.
+- **Cliente.** Tras aprobar el pago, pulsa **Descargar factura PDF**. Para recuperarla en el mismo navegador, abre **Mi pedido → Mis pedidos** y elige el pedido.
+- **Caja y administración.** Abre **Facturas**, busca el comprobante y elige **Descargar factura PDF** o **Imprimir**.
+- **Prueba sin red.** Abre la factura 000017 con conexión, desconecta el navegador y descarga el PDF. Comprueba el total de USD 4,30 y los USD 0,56 de IVA en el QR.
 
-</details>
+La aplicación usa pdf-lib en el dispositivo. Una vez cargada la factura, puedes descargarla desde esa pestaña aunque pierdas la conexión. El PDF guardado se abre sin internet. Para recuperar datos después de recargar la web o comprobar una anulación posterior necesitas conexión. Los comprobantes son internos, de demostración y sin validez tributaria.
+
+### Contacto y horarios
+
+[Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos#contacto), el pie de página y Nela consultan la misma ficha en Turso. El teléfono procede de [Visit Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148). El [horario de referencia](https://es.restaurantguru.com/Rosinelda-Ibarra) se identifica como orientativo para que el visitante pueda confirmarlo antes de ir.
 
 ## Probar en local
 

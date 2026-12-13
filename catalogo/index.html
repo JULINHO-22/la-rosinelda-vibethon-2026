@@ -44,6 +44,9 @@
       <symbol id="telefono" viewBox="0 0 24 24">
         <path d="m7 3 3 5-2 2c1.5 2.8 3.2 4.5 6 6l2-2 5 3-1 4C12 22 2 12 3 4z" />
       </symbol>
+      <symbol id="reloj" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" /><path d="M12 6v6l4 2" />
+      </symbol>
       <symbol id="correo" viewBox="0 0 24 24">
         <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
         <path d="m3.5 6 8.5 6.5L20.5 6" />
@@ -224,8 +227,13 @@
                 </svg>
                 <span><span data-direccion></span><small data-ciudad></small></span>
               </address>
+              <div data-horario hidden></div>
               <div class="postal-acciones">
                 <a class="postal-mapa" href="#mapa">Ver en el mapa <svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg></a>
+                <a class="postal-telefono" data-canal="phone" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#telefono" /></svg>
+                  <span data-etiqueta></span>
+                </a>
                 <a
                   class="postal-red"
                   data-canal="facebook"
@@ -241,10 +249,6 @@
                   <svg class="red-icono" aria-hidden="true"><use href="#red-instagram" /></svg>
                   <span>Instagram</span>
                   <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
-                </a>
-                <a class="postal-telefono" data-canal="phone" hidden>
-                  <svg class="icon" aria-hidden="true"><use href="#telefono" /></svg>
-                  <span data-etiqueta></span>
                 </a>
               </div>
             </div>
@@ -396,6 +400,7 @@
               ><svg class="icon" aria-hidden="true"><use href="#correo" /></svg><span data-etiqueta></span
             ></a>
           </div>
+          <div data-horario hidden></div>
         </div>
         <div class="pie-redes">
           <a data-canal="facebook" hidden target="_blank" rel="noopener noreferrer">

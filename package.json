@@ -19,6 +19,7 @@
     "@tursodatabase/database": "^0.8.4",
     "@tursodatabase/serverless": "^1.4.1",
     "@vercel/blob": "^2.9.0",
+    "pdf-lib": "1.17.1",
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {

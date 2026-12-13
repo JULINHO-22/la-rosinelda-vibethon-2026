@@ -1113,6 +1113,24 @@ tr:last-child td {
   #tabs details > div { justify-content: center; }
   #tabs details summary { font-size: 14px; padding-inline: 7px; }
 }
+.acciones-factura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 4px;
+}
+.acciones-factura button { flex: 1 1 auto; }
+.factura-pdf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+}
+#aviso-pdf { flex-basis: 100%; line-height: 1.45; }
+@media (max-width: 620px) {
+  .acciones-factura .factura-pdf { flex-basis: 100%; }
+}
 @media print {
   body:has(dialog[open]) {
     overflow: visible;
@@ -1121,6 +1139,7 @@ tr:last-child td {
   #entrada-equipo,
   #message,
   #sheet button,
+  .acciones-factura,
   #sheet .consumo,
   #login {
     display: none !important;

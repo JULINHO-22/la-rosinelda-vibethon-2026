@@ -32,6 +32,12 @@ async function atender(request, response, preview) {
       return;
     }
     if (preview && (await preview.servir(pathname, request, response))) return;
+    if (pathname === "/pdf-lib.esm.min.js") {
+      const pdf = await readFile(resolve(root, "../node_modules/pdf-lib/dist/pdf-lib.esm.min.js"));
+      response.writeHead(200, { "Content-Type": types[".js"], "Content-Length": pdf.length });
+      response.end(request.method === "HEAD" ? undefined : pdf);
+      return;
+    }
     if (/^\/(catalogo|promociones|visitanos|videos|gestion)\/+$/.test(url.pathname)) {
       const canonical = url.pathname.replace(/\/+$/, "");
       response.writeHead(308, { Location: canonical + url.search }).end();

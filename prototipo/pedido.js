@@ -1,6 +1,7 @@
 import { $, all, api, money, esc } from "./shared.js";
 import { tarjetaSellos } from "./club.js";
 import { disponibilidad, editorUnidades } from "./unidades.js";
+import { descargarFactura, prepararFactura } from "./factura.js";
 
 const bolsa = '<svg class="icon" aria-hidden="true"><use href="#bolsa"/></svg>';
 const estados = {
@@ -80,9 +81,23 @@ export function iniciarPedidos(lista, contact, alCerrar) {
   atajos.append(sellos, historial);
   $(".lista-cabecera", lista).after(atajos);
   historial.hidden = !ids.length;
-  function recordar(actuales) {
+  // Copias de esta pestaña. No escribir facturas ni códigos de retiro en el almacenamiento.
+  const copias = new Map();
+  function actualizarHistorial(actuales) {
     ids = actuales;
     historial.hidden = !ids.length;
+    for (const ticket of copias.keys()) if (!ids.includes(ticket)) copias.delete(ticket);
+  }
+  function conservarFactura(ticket, pedido) {
+    const { number, pickupAt, lines, total, status, invoice } = pedido;
+    const previa = copias.get(ticket);
+    if (previa && (previa.number !== number || Boolean(previa.invoice.voided) !== (status === "voided")))
+      copias.delete(ticket);
+    if (invoice && invoice.number === number && Boolean(invoice.voided) === (status === "voided"))
+      copias.set(ticket, { number, pickupAt, lines, total, invoice });
+  }
+  function recordar(actuales) {
+    actualizarHistorial(actuales);
     try {
       localStorage.setItem(clave, JSON.stringify(ids));
       almacenado = true;
@@ -91,10 +106,7 @@ export function iniciarPedidos(lista, contact, alCerrar) {
     }
   }
   window.addEventListener("storage", (evento) => {
-    if (evento.key === clave) {
-      ids = leer();
-      historial.hidden = !ids.length;
-    }
+    if (evento.key === clave || evento.key === null) actualizarHistorial(leer());
   });
   const canal = "BroadcastChannel" in window ? new BroadcastChannel("rosinelda") : null;
   function parar() {
@@ -133,6 +145,13 @@ export function iniciarPedidos(lista, contact, alCerrar) {
         <div class="pedido-lugar"><b>Retiro · ${fecha(r.pickupAt)} · ${hora(r.pickupAt)} h</b><span>${ubicacion}</span></div>
       </div>
       <div class="pedido-detalle">${lineas(r.lines)}</div>${totalHtml(r.total)}
+      <div class="pedido-documento">
+        <button type="button" class="pedido-factura" aria-describedby="factura-ayuda">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+          Descargar factura PDF
+        </button>
+        <small id="factura-ayuda" role="status"></small>
+      </div>
       ${sello && r.status !== "voided" ? '<p class="club-aviso">+1 sello · Consulta tu tarjeta en «Mi pedido» → «Mis sellos».</p>' : ""}
       <p class="pedido-nota">Pago simulado. Este pedido de prueba no llegará a la heladería.</p>
       <p class="pedido-nota">${almacenado ? "Para consultar el estado en este navegador, abre «Mi pedido» y luego «Mis pedidos»." : "El navegador bloqueó el almacenamiento. Conserva el código antes de salir."}</p>
@@ -145,40 +164,87 @@ export function iniciarPedidos(lista, contact, alCerrar) {
     const boton = $(".pedido-actualizar", modal);
     const etiqueta = $(".pedido-estado", modal);
     const respuesta = $(".pedido-respuesta", modal);
+    const descargar = $(".pedido-factura", modal);
+    const ayuda = $("#factura-ayuda", modal);
+    const indicacion = "Guarda el PDF en tu dispositivo para abrirlo sin internet.";
     $(".pedido-volver", modal).onclick = historia;
+    descargar.onclick = async () => {
+      if (!copias.has(ticket)) await refrescar(true);
+      const factura = copias.get(ticket)?.invoice;
+      if (!factura || vista !== actual) return;
+      descargar.disabled = true;
+      try {
+        await descargarFactura(factura);
+        ayuda.textContent = "Abre el PDF desde las descargas de tu dispositivo, incluso sin internet.";
+      } catch {
+        ayuda.textContent = "No se pudo descargar. Permite las descargas e inténtalo de nuevo.";
+      } finally {
+        descargar.disabled = false;
+      }
+    };
     function estado(order) {
-      etiqueta.textContent = estados[order.status];
-      etiqueta.dataset.estado = order.status;
+      // Al consultar sin red se ofrece solo el documento, nunca un estado de retiro obsoleto.
+      if (order.status) conservarFactura(ticket, order);
+      etiqueta.textContent = estados[order.status] || "Copia de la factura · Estado sin consultar";
+      etiqueta.dataset.estado = order.status || "copia";
+      if (copias.has(ticket) && (!ayuda.textContent || order.invoice)) {
+        ayuda.textContent = indicacion;
+        descargar.disabled = false;
+      }
       if (order.status === "voided") $(".club-aviso", modal)?.remove();
       $(".pedido-codigo", modal).hidden = !order.code;
       $(".pedido-codigo strong", modal).textContent = order.code || "";
-      if (!order.code) {
+      const finalizado = ["voided", "collected"].includes(order.status);
+      boton.hidden = $(".pedido-consulta", modal).hidden = finalizado;
+      if (finalizado) {
         clearInterval(consulta);
-        boton.hidden = true;
-        $(".pedido-consulta", modal).hidden = true;
+        consulta = null;
+      } else if (!consulta) {
+        consulta = setInterval(refrescar, 6500);
       }
     }
     async function refrescar(manual = false) {
       if (document.hidden || boton.disabled || !modal.open || vista !== actual) return;
+      if (!navigator.onLine && copias.has(ticket)) {
+        respuesta.textContent = "Sin conexión. Puedes descargar la factura guardada en esta pestaña.";
+        if (estados[etiqueta.dataset.estado])
+          etiqueta.textContent = "Último estado · " + estados[etiqueta.dataset.estado];
+        return;
+      }
       boton.disabled = true;
       if (manual) respuesta.textContent = "Consultando al local…";
+      const solicitarFactura = !copias.has(ticket);
+      if (solicitarFactura) {
+        descargar.disabled = true;
+        ayuda.textContent = "Preparando la factura…";
+      }
       try {
-        const info = await api("pickupStatus", { ticket });
+        const info = await api("pickupStatus", solicitarFactura ? { ticket, includeInvoice: true } : { ticket });
         if (vista === actual) {
           estado(info);
           respuesta.textContent = "Última consulta a las " + hora(Date.now()) + " h · " + estados[info.status];
         }
-      } catch {
-        if (vista === actual) respuesta.textContent = "No pudimos consultar el estado. Volveremos a intentarlo.";
+      } catch (error) {
+        if (vista !== actual) return;
+        if (error.status === 404) copias.delete(ticket);
+        respuesta.textContent = "No pudimos consultar el estado. Volveremos a intentarlo.";
+        if (estados[etiqueta.dataset.estado])
+          etiqueta.textContent = "Último estado · " + estados[etiqueta.dataset.estado];
       } finally {
         boton.disabled = false;
       }
+      if (vista !== actual || copias.has(ticket)) return;
+      // Una anulación invalida la copia en cuanto la detectamos. Pedir su versión anulada.
+      if (!solicitarFactura && etiqueta.dataset.estado === "voided") return refrescar();
+      descargar.disabled = false;
+      ayuda.textContent = "Conéctate a internet y pulsa de nuevo para obtener la factura.";
     }
     boton.onclick = () => refrescar(true);
-    if (r.code) consulta = setInterval(refrescar, 6500);
     estado(r);
+    if (!copias.has(ticket)) refrescar();
   }
   async function historia() {
+    prepararFactura();
     const actual = pantalla(
       "Mis pedidos",
       `<p class="pedido-nota">Elige un pedido de prueba para ver su detalle y consultar el estado del retiro.</p>
@@ -186,17 +252,22 @@ export function iniciarPedidos(lista, contact, alCerrar) {
     );
     const zona = $(".pedido-historial", modal);
     const tickets = ids.slice();
-    const resultados = await Promise.allSettled(tickets.map((ticket) => api("pickupStatus", { ticket })));
+    const resultados = navigator.onLine
+      ? await Promise.allSettled(tickets.map((ticket) => api("pickupStatus", { ticket })))
+      : tickets.map(() => ({ status: "rejected" }));
     if (actual !== vista) return;
     zona.replaceChildren();
     resultados.forEach((res, i) => {
       const b = document.createElement("button");
-      if (res.status === "fulfilled") {
-        const r = res.value;
+      const ticket = tickets[i];
+      if (res.status === "fulfilled") conservarFactura(ticket, res.value);
+      else if (res.reason?.status === 404) copias.delete(ticket);
+      const r = res.status === "fulfilled" ? res.value : copias.get(ticket);
+      if (r) {
         b.innerHTML = `<span>#${numero(r.number)}<small>${fecha(r.pickupAt)} · ${hora(r.pickupAt)} h</small>
-          <span class="pedido-fase">${estados[r.status]}</span></span><strong>${money(r.total)}</strong>
+          <span class="pedido-fase">${estados[r.status] || "Ver copia de la factura"}</span></span><strong>${money(r.total)}</strong>
           <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>`;
-        b.onclick = () => detalle(tickets[i], r);
+        b.onclick = () => detalle(ticket, r);
       } else {
         b.textContent = "No se pudo consultar · Reintentar";
         b.onclick = historia;
@@ -206,6 +277,7 @@ export function iniciarPedidos(lista, contact, alCerrar) {
   }
   historial.onclick = historia;
   function abrir(lineItems, alEditar, alConfirmar) {
+    prepararFactura();
     const lines = lineItems.map(({ title, description, ...item }) => item);
     const ahora = Date.now();
     const retiro = (minutos) => {

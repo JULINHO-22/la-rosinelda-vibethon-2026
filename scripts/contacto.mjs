@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { batch, close, cloud } from "../lib/db.mjs";
+import { batch, close, cloud, useDb } from "../lib/db.mjs";
 
 // Datos de presentación verificados en la marca y en la ficha municipal.
 // El texto acompaña al año y la ciudad de la ficha, sin repetirlos dentro de la historia.
@@ -25,6 +25,40 @@ export const instagramLocal = {
   sql: "UPDATE store_contact SET instagram=? WHERE id=1 AND COALESCE(instagram,'')=''",
   args: ["https://www.instagram.com/rosinelda_ec/"],
 };
+
+// Celular de Visit Ibarra (ficha 148). El horario del directorio es orientativo.
+// La migración no reemplaza datos posteriores del establecimiento.
+const correo = "artisanrosinelda@gmail.com";
+const camposHorario = {
+  hours: "TEXT",
+  hoursSource: "TEXT",
+  hoursDemo: "INTEGER NOT NULL DEFAULT 0 CHECK(hoursDemo IN (0,1))",
+};
+
+// En instalaciones anteriores se amplía la ficha sin cambiar sus relaciones.
+export async function atencionDelLocal() {
+  const campos = await useDb((db) => db.all("PRAGMA table_info(store_profile)"));
+  const cambios = Object.entries(camposHorario)
+    .filter(([campo]) => !campos.some(({ name }) => name === campo))
+    .map(([campo, tipo]) => ({ sql: `ALTER TABLE store_profile ADD COLUMN ${campo} ${tipo}`, args: [] }));
+  return [...cambios, ...datosDeAtencion];
+}
+
+const datosDeAtencion = [
+  {
+    sql: "UPDATE store_contact SET phone=?,phoneLabel=? WHERE id=1 AND TRIM(COALESCE(phone,'')) IN ('',?)",
+    args: ["+593992579079", "099 257 9079", "+59362640108"],
+  },
+  {
+    sql: "UPDATE store_contact SET email=? WHERE id=1 AND TRIM(COALESCE(email,''))=''",
+    args: [correo],
+  },
+  {
+    sql: "UPDATE store_profile SET hours=?,hoursSource=?,hoursDemo=0 WHERE id=1 AND hours IS NULL",
+    args: ["Lunes a domingo de 09:30 a 19:30", "https://es.restaurantguru.com/Rosinelda-Ibarra"],
+  },
+];
+
 export const fichaDelLocal = [
   {
     sql: `CREATE TABLE IF NOT EXISTS store_contact (
@@ -43,7 +77,7 @@ export const fichaDelLocal = [
       "Ibarra, Imbabura · Ecuador",
       null,
       null,
-      "artisanrosinelda@gmail.com",
+      correo,
       // Facebook figura en Visit Ibarra.
       "https://www.facebook.com/rosineldaec",
       null,
@@ -52,11 +86,6 @@ export const fichaDelLocal = [
       "https://visitibarra.ec/servicios_detalle.php?id=148",
     ],
   },
-  // El participante descartó la antigua línea. Conservar cualquier sustitución posterior.
-  {
-    sql: "UPDATE store_contact SET phone=NULL,phoneLabel=NULL WHERE id=1 AND phone=?",
-    args: ["+59362640108"],
-  },
   instagramLocal,
   ...perfilDelLocal,
 ];
@@ -64,8 +93,11 @@ export const fichaDelLocal = [
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const soloPerfil = process.argv.includes("--perfil");
-    await batch(soloPerfil ? perfilDelLocal : fichaDelLocal);
-    console.log(soloPerfil ? "Perfil del local preparado" : "Ficha del local preparada", cloud ? "en Turso Cloud" : "en Turso local");
+    const soloAtencion = process.argv.includes("--horario");
+    if (process.argv.includes("--cloud") && !cloud) throw Error("No se configuró la conexión a Turso Cloud.");
+    const base = soloAtencion ? [] : soloPerfil ? perfilDelLocal : fichaDelLocal;
+    await batch([...base, ...await atencionDelLocal()]);
+    console.log("Datos del local preparados", cloud ? "en Turso Cloud" : "en Turso local");
   } finally {
     await close();
   }

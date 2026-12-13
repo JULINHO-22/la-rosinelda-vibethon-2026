@@ -18,6 +18,8 @@ if (process.env.VERCEL || process.env.TURSO_DATABASE_URL) {
 }
 await mkdir("dist/assets", { recursive: true });
 await mkdir("dist/prototipo", { recursive: true });
+await cp("node_modules/pdf-lib/dist/pdf-lib.esm.min.js", "dist/pdf-lib.esm.min.js");
+await cp("node_modules/pdf-lib/LICENSE.md", "dist/pdf-lib-LICENSE.txt");
 const conMedios = (html) => html.replace(/\/assets\/([\w.-]+)/g, (local, file) => media.get(file) || local);
 for (const name of await readdir("catalogo")) {
   if (!/\.(css|js|html)$/.test(name) || name === "index.html" || recursosPublicos.includes("/" + name))

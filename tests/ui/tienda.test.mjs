@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
+import { PDFDocument } from "pdf-lib";
+import { readFile } from "node:fs/promises";
 
 // El backend lee su configuración al importarse. Aislarlo antes de cargar la tienda.
 delete process.env.TURSO_DATABASE_URL;
@@ -15,6 +17,7 @@ process.env.ROSINELDA_CASHIER_PASSWORD = randomBytes(24).toString("hex");
 const { close, useDb, cloud } = await import("../../lib/db.mjs");
 assert.equal(cloud, false);
 const { seed } = await import("../../scripts/seed.mjs");
+const { manage } = await import("../../lib/shop.mjs");
 const { crearServidor } = await import("../../catalogo/servir.mjs");
 
 let browser;
@@ -224,6 +227,24 @@ for (const dispositivo of dispositivos) {
   });
 }
 
+async function comprobarDescarga(page, caso, anulada = false) {
+  const boton = page.getByRole("button", { name: "Descargar factura PDF", exact: true });
+  await boton.waitFor();
+  const [archivo] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), boton.click()]);
+  assert.equal(archivo.suggestedFilename(), "Rosinelda-Factura-000001" + (anulada ? "-anulada" : "") + ".pdf");
+  const bytes = await readFile(await archivo.path());
+  assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
+  const pdf = await PDFDocument.load(bytes);
+  assert.equal(pdf.getPageCount(), 1);
+  assert.match(pdf.getTitle(), /La Rosinelda · Factura N.º 000001/);
+  assert.equal(pdf.getTitle().includes("Anulada"), anulada);
+  assert.match(pdf.getSubject(), /sin validez tributaria/);
+  if (process.env.ROSINELDA_MUESTRAS_PDF === "1") {
+    await archivo.saveAs("output/pdf/" + caso + ".pdf");
+    await page.screenshot({ path: "output/playwright/factura-" + caso + ".png" });
+  }
+}
+
 test("Caja cobra e imprime una factura y solo administración puede anularla", async (t) => {
   const page = await abrir(t, dispositivos[1]);
   await page.goto("/gestion");
@@ -251,6 +272,9 @@ test("Caja cobra e imprime una factura y solo administración puede anularla", a
   assert.match(await page.locator("#inside").innerText(), /RUC ficticio del emisor/);
   assert.equal(await page.locator('[data-action=void]').count(), 0);
   assert.equal((await cuentas()).conos, before.conos - 1);
+  await page.context().setOffline(true);
+  await comprobarDescarga(page, "caja");
+  await page.context().setOffline(false);
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
   await page.click("[data-action=print]");
   assert.equal(await page.getAttribute("body", "data-printed"), "yes");
@@ -265,6 +289,10 @@ test("Caja cobra e imprime una factura y solo administración puede anularla", a
   await page.fill("#inside [name=reason]", "Revisión de inventario");
   await page.click("#inside [type=submit]");
   await page.locator("#view").getByText("Anulado", { exact: true }).waitFor();
+  await page.click("[data-action=invoice]");
+  await page.locator(".factura-pdf").waitFor();
+  await page.context().setOffline(true);
+  await comprobarDescarga(page, "anulada", true);
   assert.deepEqual(await cuentas(), { ...before, ventas: 1, rechazos: 1, facturas: 1 });
 });
 
@@ -424,6 +452,54 @@ test("La portada, carta y visita reflejan cambios de la ficha de la tienda y de 
 });
 
 for (const { nombre, ...opciones } of dispositivos) {
+  test(nombre + " · horario y canales de Visítanos, pie y Nela usan la misma ficha", async (t) => {
+    const page = await abrir(t, opciones);
+    await page.goto("/visitanos");
+    await page.locator(".lugar-titulo").waitFor();
+    for (const area of [".lugar-datos", "#contacto"]) {
+      const zona = page.locator(area);
+      const horario = zona.locator("[data-horario]");
+      assert.match(await horario.innerText(), /Horario de referencia/i);
+      assert.match(await horario.innerText(), /Lunes a domingo de 09:30 a 19:30/);
+      assert.match(await horario.locator("a").getAttribute("href"), /^https:\/\/es\.restaurantguru\.com\//);
+      const llamada = zona.locator("[data-canal=phone]");
+      assert.equal(await llamada.getAttribute("href"), "tel:+593992579079");
+      assert.match(await llamada.innerText(), /099 257 9079/);
+      assert.ok(await llamada.isVisible());
+    }
+    assert.equal(await page.locator("#contacto [data-canal=email]").getAttribute("href"), "mailto:artisanrosinelda@gmail.com");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    async function preguntar(texto) {
+      const respuestas = page.locator(".chat-respuesta");
+      const nueva = respuestas.nth(await respuestas.count());
+      await page.locator("#chat input").fill(texto);
+      await page.locator("#chat input").press("Enter");
+      await nueva.waitFor();
+      return nueva;
+    }
+    await page.locator(".chat-flotante").click();
+    const hora = await preguntar("¿Hasta qué hora atienden?");
+    assert.match(await hora.innerText(), /09:30 a 19:30/);
+    assert.ok(await hora.locator('a[href="tel:+593992579079"]').isVisible());
+    const whatsapp = await preguntar("¿Tienen WhatsApp?");
+    assert.match(await whatsapp.innerText(), /No tengo un WhatsApp confirmado/);
+    assert.ok(await whatsapp.getByRole("link", { name: "Instagram" }).isVisible());
+    await useDb(async (db) => {
+      await db.run("UPDATE store_contact SET phone=?,email=? WHERE id=1", "inválido", "sin-correo");
+      await db.run("UPDATE store_profile SET hours=?,hoursDemo=1,hoursSource=? WHERE id=1", "Martes de 12:00 a 14:00", "javascript:void(0)");
+    }, true);
+    await page.reload();
+    await page.locator(".lugar-titulo").waitFor();
+    assert.match(await page.locator(".lugar-datos [data-horario]").innerText(), /ejemplo/i);
+    assert.equal(await page.locator("[data-horario] a[href], a[href^='tel:'], a[href^='mailto:']").count(), 0);
+    await page.locator(".chat-flotante").click();
+    const telefono = await preguntar("¿Cuál es el teléfono?");
+    assert.match(await telefono.innerText(), /No tengo un teléfono confirmado/);
+    assert.ok(await telefono.getByRole("link", { name: "Instagram" }).isVisible());
+    assert.match(await (await preguntar("¿Cuál es el horario?")).innerText(), /ejemplo.*Martes de 12:00 a 14:00/i);
+    assert.equal(await page.locator("#chat a[href^='tel:'], #chat a[href^='mailto:']").count(), 0);
+  });
+
   test(nombre + " · al agotarse los conos se conserva la receta y se ofrece el vasito", async (t) => {
     const page = await abrir(t, opciones);
     await page.clock.setFixedTime(new Date("2026-12-11T23:46:00-05:00"));
@@ -456,6 +532,42 @@ for (const { nombre, ...opciones } of dispositivos) {
     assert.equal(await page.locator("#combinaciones li").count(), 0);
   });
 
+  test(nombre + " · descarga de factura sin conexión desde el pago y desde Mis pedidos", async (t) => {
+    const page = await abrir(t, opciones);
+    await conoTriple(page);
+    await page.locator(".lista-pedir").click();
+    assert.equal(await page.locator(".pedido-factura").count(), 0);
+    await page.locator(".pedido-pagar").click();
+    await page.locator(".pedido-codigo strong").waitFor();
+    const antes = await cuentas();
+    await page.context().setOffline(true);
+    await comprobarDescarga(page, nombre);
+    await page.locator(".pedido-volver").click();
+    await page.getByText("Ver copia de la factura").click();
+    assert.ok(await page.locator(".pedido-codigo").isHidden());
+    await comprobarDescarga(page, nombre + "-copia");
+    await page.context().setOffline(false);
+    await page.reload();
+    await page.locator(".favorites").click();
+    await page.locator(".mis-pedidos").click();
+    await page.locator(".pedido-historial button").first().click();
+    await page.locator("#factura-ayuda").filter({ hasText: /Guarda el PDF/ }).waitFor();
+    await page.context().setOffline(true);
+    await comprobarDescarga(page, nombre + "-historial");
+    assert.deepEqual(await cuentas(), antes);
+    await page.context().setOffline(false);
+    await useDb(db => manage(db, "void", { number: 1, reason: "Prueba de devolución" },
+      { username: "admin", role: "admin" }), true);
+    const actualizada = page.waitForResponse(r => r.url().endsWith("op=pickupStatus") &&
+      r.request().postDataJSON().includeInvoice === true);
+    await page.locator(".pedido-actualizar").click();
+    await actualizada;
+    await page.locator(".pedido-estado").filter({ hasText: "Anulado" }).waitFor();
+    await page.locator(".pedido-factura:enabled").waitFor();
+    await page.context().setOffline(true);
+    await comprobarDescarga(page, nombre + "-anulada", true);
+  });
+
   test(nombre + " · rechazo, doble pulsación, historial, sellos y limpieza de la selección pagada", async (t) => {
     const page = await abrir(t, opciones);
     await conoTriple(page);
@@ -476,6 +588,7 @@ for (const { nombre, ...opciones } of dispositivos) {
     await modal.locator(".pedido-pagar").click();
     await modal.locator(".pedido-alerta").filter({ hasText: /rechazado/i }).waitFor();
     const rechazado = await cuentas();
+    assert.equal(await modal.locator(".pedido-factura").count(), 0);
     assert.deepEqual(rechazado, { ventas: 0, facturas: 0, retiros: 0, rechazos: 1, sellos: 0, conos: 10 });
     assert.equal(await modal.locator(".pedido-total strong").innerText(), "$4,50");
     await modal.locator('input[value="prueba-ok"]').check();

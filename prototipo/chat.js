@@ -8,7 +8,7 @@ const sugerencias = {
   home: ["¿Qué me recomiendas?", "¿Cuánto cuestan tres paletas?", "¿Cómo llego al local?"],
   catalogo: ["Quiero algo con chocolate", "¿Qué hay por menos de $4?", "¿Qué sabores tienen?"],
   promociones: ["¿Qué promociones tienen?", "¿Algo para compartir?", "¿Cómo llego al local?"],
-  visitanos: ["¿Cómo llego al local?", "¿Qué hay para desayunar?", "Quiero hablar con alguien"],
+  visitanos: ["¿Cómo llego al local?", "¿Cuál es el horario?", "Quiero hablar con alguien"],
 };
 function crear(tag, clase, texto) {
   const nodo = document.createElement(tag);

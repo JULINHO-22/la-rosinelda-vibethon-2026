@@ -298,6 +298,13 @@ test("Las consultas externas al asesor recuerdan solo fichas actuales y conserva
   assert.match(pedir("¿A cuánto están las copas?").texto, /\$3,50.*\$4,75/);
 });
 
+test("Nela distingue una presentación de una solicitud del teléfono del local", () => {
+  const pedir = iniciar({ contact: { ...contact, phone: "+593990000000", phoneLabel: "099 000 0000" } });
+  assert.match(pedir("Me llamo Esteban").texto, /No tengo ese dato/);
+  for (const q of ["¿Cómo les llamo?", "¿A qué número llamo?", "¿Cómo llamo al local?"])
+    assert.equal(pedir(q).enlaces[0]?.[1], "tel:+593990000000", q);
+});
+
 test("El asesor se abstiene ante temas desconocidos, stock impreciso y datos alimentarios sin confirmar", () => {
   const pedir = iniciar({ products: ampliada, pickupEnabled: true });
   for (const q of ["Me llamo Esteban", "cuánto mide el Everest", "¿Me venden autos?", "No acepto términos"])

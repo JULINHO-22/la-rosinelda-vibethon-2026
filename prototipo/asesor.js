@@ -44,6 +44,7 @@ const categorias = {
   fruteria: /\bfruteria\b/,
 };
 const tiposDeContacto = {
+  whatsapp: "No tengo un WhatsApp confirmado. Puedes contactar al local por estos medios.",
   telefono: "No tengo un teléfono confirmado. Puedes escribir al equipo de Rosinelda por estos canales.",
   contacto: "Puedes hablar directamente con el equipo de Rosinelda por estos canales.",
   horarios: "No tengo un horario confirmado. Te recomiendo consultar al local antes de ir.",
@@ -84,9 +85,10 @@ function leerPresupuesto(frase, esperandoMonto) {
 }
 
 function intencion(q, inferida) {
-  if (/\b(whats\w*|wsp|telef\w*|llamar\w*|celular|numero)\b/.test(q)) return "telefono";
-  if (/\b(redes sociales|instagram|facebook|correo|contactar|contacto)\b/.test(q)) return "contacto";
-  if (/\b(horarios?|abiert\w*|cierran|abren|atienden)\b/.test(q)) return "horarios";
+  if (/\b(whats\s*\w*|wsp|wasap)\b/.test(q)) return "whatsapp";
+  if (/\b(telef\w*|llamar\w*|como (?:les |los )?llamo|llamo al local|celular|numero)\b/.test(q)) return "telefono";
+  if (/\b(redes sociales|instagram|facebook|correo|e ?mail|mail|contactar\w*|contacto)\b/.test(q)) return "contacto";
+  if (/\b(horarios?|abiert\w*|cerrad\w*|cierran?|abren?|atienden?|apertura|cierre|hasta que hora)\b/.test(q)) return "horarios";
   if (/\b(llegar|llego|direccion|ubicacion|mapa|quiero ir|en que calle)\b/.test(q)) return "ubicacion";
   if (/\b(promos?|promociones?|promocion|ofertas?|descuentos?)\b/.test(q)) return "promos";
   if (/\b(precios?|cuestan?|valen?|valor|total|iva|costaria|costara|cuanto salen?|a cuanto estan)\b/.test(q)) return "precio";
@@ -178,9 +180,10 @@ export function crearAsesor(
     return lista;
   }
   const canales = [];
+  if (contact?.phone) canales.push(["Llamar al " + (contact.phoneLabel || contact.phone), "tel:" + contact.phone]);
+  if (contact?.instagram) canales.push(["Instagram", contact.instagram]);
   if (contact?.email) canales.push([contact.email, "mailto:" + contact.email]);
   if (contact?.facebook) canales.push(["Facebook", contact.facebook]);
-  if (contact?.instagram) canales.push(["Instagram", contact.instagram]);
   const carta = [["Explorar la carta", "/catalogo"]];
   const respuesta = (texto, lista = [], sugerencias = opciones, enlaces = []) => ({
     texto,
@@ -307,6 +310,13 @@ export function crearAsesor(
         [["Abrir mi pedido", "#favoritos"], ...carta],
       );
     }
+    if (tipo === "horarios" && contact?.hours) {
+      const titulo = contact.hoursDemo ? "Horario de ejemplo" : "Horario de referencia";
+      const confirmar = canales.length ? " Antes de ir, confirma el horario con el local." : "";
+      return respuesta(titulo + " · " + contact.hours + "." + confirmar, [], ["¿Cómo llego al local?"], canales.slice(0, 2));
+    }
+    if (tipo === "telefono" && contact?.phone)
+      return respuesta("Puedes llamar directamente a Rosinelda.", [], ["¿Cuál es el horario?"], canales);
     if (Object.hasOwn(tiposDeContacto, tipo))
       return respuesta(tiposDeContacto[tipo], [], opciones, canales);
     if ((tipo === "presupuesto" || /\b(presupuesto|me alcanza|quiero gastar)\b/.test(q)) &&

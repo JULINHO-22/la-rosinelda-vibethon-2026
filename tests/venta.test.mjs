@@ -119,8 +119,12 @@ test("Turso y API de tienda", async (t) => {
   );
   await t.test("el contacto público procede de Turso y la carga inicial conserva sus cambios", async () => {
     const contact = (await api("catalog")).contact;
-    assert.equal(contact.phone, null);
-    assert.equal(contact.phoneLabel, null);
+    assert.equal(contact.phone, "+593992579079");
+    assert.equal(contact.phoneLabel, "099 257 9079");
+    assert.equal(contact.email, "artisanrosinelda@gmail.com");
+    assert.equal(contact.hours, "Lunes a domingo de 09:30 a 19:30");
+    assert.equal(contact.hoursSource, "https://es.restaurantguru.com/Rosinelda-Ibarra");
+    assert.equal(contact.hoursDemo, false);
     assert.equal(contact.embedUrl, undefined);
     assert.match(contact.directionsUrl, /^https:\/\/www\.google\.com\/maps\/dir\//);
     await useDb(
@@ -134,8 +138,8 @@ test("Turso y API de tienda", async (t) => {
     );
     await seed();
     const corregido = (await api("catalog")).contact;
-    assert.equal(corregido.phone, null);
-    assert.equal(corregido.phoneLabel, null);
+    assert.equal(corregido.phone, contact.phone);
+    assert.equal(corregido.phoneLabel, contact.phoneLabel);
     await useDb(
       (db) =>
         db.run("UPDATE store_contact SET phone=?,phoneLabel=? WHERE id=1", "prueba", "Teléfono de prueba"),

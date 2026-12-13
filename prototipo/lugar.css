@@ -357,9 +357,21 @@
   .lugar-datos small {
     font-size: 0.85em;
   }
+  .lugar-datos [data-horario] {
+    margin: 10px auto 0;
+    text-align: center;
+    justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lugar-datos [data-horario] > .icon {
+    display: none;
+  }
+  .lugar-datos [data-horario] > :last-child {
+    grid-column: 1;
+  }
   .lugar-datos .postal-acciones {
     justify-content: center;
-    gap: 20px;
+    gap: 4px 20px;
     margin-top: 18px;
   }
   .lugar-datos .postal-acciones a {

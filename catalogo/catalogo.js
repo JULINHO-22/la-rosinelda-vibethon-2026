@@ -3,7 +3,7 @@ import { $, all, api, money, asset, norm } from "./shared.js";
 import { iniciarPortada } from "./portada.js";
 import { copasConEscena, familiasActivas, nombreVistaPrevia } from "./portadas-medios.js";
 import { iniciarCartel } from "./cartel.js";
-import { iniciarContacto } from "./contacto.js";
+import { iniciarContacto, normalizarContacto } from "./contacto.js";
 import { iniciarAyuda } from "./ayuda.js";
 import { crearVistasPrevias } from "./vista-previa.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,6 +64,7 @@ if (data) {
   $(".logo img").src = src("rosinelda_logo_Color.svg");
   $("#loading").hidden = true;
   page.hidden = false;
+  data.contact = normalizarContacto(data.contact);
   iniciarContacto(data.contact, path);
   abrirFicha = openProduct;
   iniciarAyuda(data, openProduct);

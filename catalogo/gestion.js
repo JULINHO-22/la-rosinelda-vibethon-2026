@@ -2,6 +2,7 @@ import { $, all, api, money, asset, norm, esc as e } from "./shared.js";
 import { desglosar, precioConDescuento } from "./importes.js";
 import { graficosDelDia, sugerenciasDeCompra } from "./metricas.js";
 import { tarjetaSellos } from "./club.js";
+import { descargarFactura, prepararFactura } from "./factura.js";
 import { mediaEditor, bindMedia, uploadMedia } from "./gestion-medios.js";
 let data,
   tab = "Caja",
@@ -451,6 +452,7 @@ function change(id, d) {
   cart();
 }
 function charge() {
+  prepararFactura();
   const t = totals();
   modal(
     "Cobrar " + money(t.total),
@@ -732,7 +734,7 @@ function confirmPickup(id) {
 function bills() {
   view.innerHTML =
     heading("Facturas", act("refresh", "", "Actualizar")) +
-    `<p>Comprobantes internos de demostración. ${admin() ? "Puedes consultar, imprimir o anular con motivo." : "Puedes consultar e imprimir."}</p>` +
+    `<p>Abre una factura de prueba para descargarla en PDF o imprimirla.${admin() ? " También puedes anularla indicando el motivo." : ""}</p>` +
     '<form class="buscar-factura"><label>Número de comprobante<input name="number" type="number" inputmode="numeric" min="1" step="1" required placeholder="000001"></label><button class="soft" type="submit">Buscar comprobante</button></form>' +
     rows(
       ["N.º", "Fecha", "Cliente", "Pago", "Total", "Estado", ""],
@@ -760,6 +762,7 @@ function bills() {
   };
 }
 async function showInvoice(number) {
+  prepararFactura();
   const i = await api("invoice&number=" + Number(number));
   modal(
     "Factura N.º " + seq(i.number),
@@ -790,8 +793,28 @@ async function showInvoice(number) {
    ["Insumo", "Cantidad"],
    i.consumption.map((s) => `<tr><td>${e(s.title)}</td><td>${s.quantity} ${e(s.unit)}</td></tr>`),
  )}</details>
- <div class="row">${act("print", "", "Imprimir", "solid")}${!i.voided && admin() ? act("void", i.number, "Anular") : ""}</div>`,
+ <div class="acciones-factura">
+   <button type="button" class="solid factura-pdf" aria-describedby="aviso-pdf">
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+     Descargar factura PDF
+   </button>
+   ${act("print", "", "Imprimir")}${!i.voided && admin() ? act("void", i.number, "Anular") : ""}
+   <small id="aviso-pdf" role="status">Guarda la factura en tu dispositivo para consultarla sin internet.</small>
+ </div>`,
   );
+  const descargar = $(".factura-pdf", inside);
+  const aviso = $("#aviso-pdf", inside);
+  descargar.onclick = async () => {
+    descargar.disabled = true;
+    try {
+      await descargarFactura(i);
+      aviso.textContent = "Abre el PDF desde las descargas del dispositivo, incluso sin conexión.";
+    } catch {
+      aviso.textContent = "No se pudo guardar el PDF. Vuelve a intentarlo o elige Imprimir.";
+    } finally {
+      descargar.disabled = false;
+    }
+  };
 }
 function inventory() {
   view.innerHTML =

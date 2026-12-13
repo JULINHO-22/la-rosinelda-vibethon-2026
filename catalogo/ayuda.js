@@ -177,10 +177,12 @@ export function iniciarAyuda({ products, media, promos, contact = {} }) {
         : "Consulta la dirección del local y abre el recorrido en Google Maps.";
       detail.append(link("Ver el mapa de Rosinelda", "/visitanos#mapa"));
     } else if (key === "contact") {
-      info.textContent = "¿Quieres hablar con la heladería?";
+      info.textContent = contact.hours
+        ? (contact.hoursDemo ? "Horario de ejemplo" : "Horario de referencia") + " · " + contact.hours
+        : "¿Quieres hablar con la heladería?";
       if (contact.phone) {
         detail.append(link("Llamar al " + (contact.phoneLabel || contact.phone), "tel:" + contact.phone));
-      }
+      } else if (contact.instagram) detail.append(link("Instagram", contact.instagram));
       if (contact.email) detail.append(link(contact.email, "mailto:" + contact.email));
       detail.append(link("Ver los canales de contacto", "/visitanos#contacto"));
     } else if (key === "promos") {

@@ -126,6 +126,16 @@
   font: 700 clamp(30px, 3.6vw, 56px)/1 var(--display);
   letter-spacing: -0.045em;
 }
+@media (min-width: 701px) {
+  .pie-canales:has(.marca-pie) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pie-canales .marca-pie {
+    grid-row: 1 / 4;
+    align-self: start;
+  }
+}
 .pie-directo,
 .pie-redes,
 .pie-navegacion {
@@ -136,6 +146,56 @@
 }
 .pie-directo {
   margin-top: 0.35rem;
+  font-size: max(1em, 15px);
+}
+.pie-directo [data-etiqueta] {
+  overflow-wrap: anywhere;
+}
+[data-horario]:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: fit-content;
+  column-gap: 0.55em;
+  align-items: center;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+[data-horario] > .icon {
+  width: 1.08em;
+  height: 1.08em;
+  color: var(--amarillo);
+}
+[data-horario] > :nth-child(2) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.9em;
+}
+[data-horario] a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-color: currentColor;
+}
+[data-horario] > :last-child {
+  grid-column: 2;
+  white-space: pre-line;
+  text-wrap: balance;
+}
+.pie-canales [data-horario] {
+  font-size: max(1em, 15px);
+}
+#contacto [data-horario] a {
+  min-height: 32px;
+}
+.lugar-datos [data-horario],
+.postal-datos [data-horario] {
+  font: 700 clamp(16px, 1.4vw, 23px)/1.35 var(--display);
+  margin-top: 0.8em;
+}
+.lugar-datos [data-horario] > :nth-child(2) {
+  color: var(--amarillo);
+  min-height: 32px;
 }
 .pie-redes {
   gap: 8px;
@@ -160,6 +220,12 @@
 .postal-acciones .postal-mapa {
   grid-column: 1 / -1;
   justify-self: start;
+}
+.postal-acciones:has(.postal-telefono:not([hidden])) .postal-mapa {
+  grid-column: auto;
+}
+.postal-acciones .postal-telefono {
+  white-space: nowrap;
 }
 @media (max-width: 1020px) {
   .postal-acciones .postal-mapa { justify-self: center; }

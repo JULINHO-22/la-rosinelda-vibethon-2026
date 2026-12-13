@@ -208,6 +208,39 @@
   font-size: 1.22em;
   letter-spacing: -0.02em;
 }
+.pedido-documento {
+  margin: -6px 0 20px;
+  text-align: center;
+}
+.pedido-factura {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  color: var(--vino);
+  background: #fff;
+  border: 1.5px solid currentColor;
+  border-radius: 32px;
+  font: 700 clamp(16px, 4.6vw, 18px)/1.2 var(--display);
+}
+.pedido-factura:disabled {
+  cursor: progress;
+  opacity: .65;
+}
+.pedido-factura .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+#pedido #factura-ayuda {
+  margin: 8px auto 0;
+  max-width: 36ch;
+  text-wrap: balance;
+  font-size: 14px;
+}
 #pedido .pedido-total small {
   display: inline-block;
   font-size: 14px;
@@ -317,6 +350,10 @@
 .pedido-estado[data-estado="voided"] {
   background: #f5dbd2;
 }
+.pedido-estado[data-estado="copia"] {
+  background: #f6e9d7;
+  font-size: 15px;
+}
 .pedido-boleto {
   text-align: center;
   border: 1px solid #dfc5aa;
@@ -385,6 +422,9 @@
   width: 100%;
 }
 @media (hover: hover) {
+  .pedido-factura:enabled:hover {
+    background: #fff0d1;
+  }
   :is(.lista-pedir, .pedido-directo, .pedido-actualizar, .pedido-pagar):enabled:hover {
     background: #881329;
   }

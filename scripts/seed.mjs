@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { batch, close, password, cloud } from "../lib/db.mjs";
 import { pathToFileURL } from "node:url";
 import { clavesDeEquipo } from "./accesos.mjs";
-import { fichaDelLocal } from "./contacto.mjs";
+import { atencionDelLocal, fichaDelLocal } from "./contacto.mjs";
 
 // Productos del Drive. Importes en centavos y consumos ficticios para la prueba.
 const products = [
@@ -210,7 +210,7 @@ const supplies = [
 ];
 export async function seed({ ofertaDemo = false } = {}) {
   const schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
-  const rows = [...fichaDelLocal];
+  const rows = [...fichaDelLocal, ...await atencionDelLocal()];
   const put = (sql, ...args) => rows.push({ sql, args });
   for (const sql of schema
     .split(";")
