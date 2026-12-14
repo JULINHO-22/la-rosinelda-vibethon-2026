@@ -146,14 +146,19 @@ body[data-view="home"] {
 }
 .rotulo .tipo-copa {
   position: absolute;
+  z-index: 1;
   left: 0;
-  top: -.95em;
-  transform: translateX(-22%) rotate(-17deg);
+  top: -.45em;
+  transform: translateX(-36%) rotate(-17deg);
   font: 400 min(7.1svh, 5.35vw)/1 "Pacifico", cursive;
   letter-spacing: 0;
   color: #ffe28b;
-  text-shadow: 0 .025em .1em #52051c44;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .075em color-mix(in srgb, var(--fondo) 76%, transparent);
+  text-shadow: 0 .045em .09em #52051c55;
 }
+/* El vértice de la A está más adentro que el asta de la R o la T. */
+[data-sabor="copa-amor"] .tipo-copa { transform: translateX(-17%) rotate(-17deg); }
 .rotulo .tipo-copa:empty { display: none; }
 .rotulo .nombre-copa {
   display: block;
@@ -723,7 +728,7 @@ body[data-view="home"] {
     letter-spacing: -0.05em;
   }
   .rotulo .tipo-copa {
-    top: -1.1em;
+    top: -.53em;
     font-size: min(3.5svh, 6.8vw);
   }
   .copa {
@@ -1045,11 +1050,14 @@ body[data-view="home"] {
   .rotulo {
     animation: respirar 4s ease-in-out infinite alternate;
   }
+  .rotulo .tipo-copa {
+    animation: balancear-copa 3.6s ease-in-out infinite;
+  }
   .reflejo {
     animation: luz-lateral 5s ease-in-out infinite alternate;
   }
-  .en-reposo :is(.rotulo, .flotar, .fruta, .reflejo),
-  .arrastrando :is(.rotulo, .flotar, .fruta, .reflejo) {
+  .en-reposo :is(.rotulo, .tipo-copa, .flotar, .fruta, .reflejo),
+  .arrastrando :is(.rotulo, .tipo-copa, .flotar, .fruta, .reflejo) {
     animation-play-state: paused;
   }
   @keyframes levitar {
@@ -1057,6 +1065,10 @@ body[data-view="home"] {
   }
   @keyframes respirar {
     to { transform: translateY(3%) scale(1.016); }
+  }
+  @keyframes balancear-copa {
+    0%, 100% { translate: 0 0; rotate: -1deg; }
+    50% { translate: 0 -.065em; rotate: 1.5deg; }
   }
   @keyframes luz-lateral {
     from { transform: translateX(-19%); }

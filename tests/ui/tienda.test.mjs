@@ -124,6 +124,7 @@ for (const dispositivo of dispositivos) {
         ]);
         assert.ok(lugar.height > 0 && lugar.y >= 0 && lugar.y + lugar.height <= texto.y, "Ibarra y el año sobre el título");
         assert.ok(categoria.x > 0 && categoria.x < texto.x && categoria.y < texto.y, "Copa arriba a la izquierda");
+        assert.ok(categoria.y + categoria.height > texto.y + texto.height * .15, "Copa debe tocar la esquina de la inicial");
         assert.ok(texto.width <= width * .8 && texto.x > 0 && texto.x + texto.width < width);
         if (dispositivo.isMobile) {
           const baya = await page.locator(".vitrina .baya").boundingBox();
@@ -131,6 +132,21 @@ for (const dispositivo of dispositivos) {
         }
       }
     }
+  });
+
+  test(dispositivo.nombre + " · el balanceo de Copa respeta la pausa y la reducción de movimiento", async (t) => {
+    const page = await abrir(t, { ...dispositivo, reducedMotion: "no-preference" });
+    await page.goto("/");
+    const estado = valor => page.waitForFunction(estado =>
+      document.querySelector(".tipo-copa")?.getAnimations().some(a => a.playState === estado), valor);
+    await estado("running");
+    const pausa = page.locator(".escenario .pausar");
+    await pausa.click();
+    await estado("paused");
+    await pausa.click();
+    await estado("running");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => document.querySelector(".tipo-copa").getAnimations().length === 0);
   });
 
   test(dispositivo.nombre + " · la mano acompaña la copa elegida y abre el video una sola vez como guía", async (t) => {
@@ -149,6 +165,43 @@ for (const dispositivo of dispositivos) {
     await page.locator(".regresar").click();
     await page.locator('.acercar[aria-expanded="false"]').waitFor();
     assert.equal(await page.locator(".pista-toque").count(), 0);
+  });
+
+  test(dispositivo.nombre + " · Promociones y carteles conservan el foco sin recuadros dobles en la carta", async (t) => {
+    const page = await abrir(t, {
+      ...dispositivo, reducedMotion: "reduce", colorScheme: dispositivo.isMobile ? "dark" : "light",
+    });
+    async function comprobarFicha(boton, nombre) {
+      assert.ok(await boton.evaluate(el => el === document.activeElement));
+      await page.keyboard.press("Enter");
+      await page.locator("#detail[open]").waitFor();
+      assert.equal(await page.locator("#detail h2").textContent(), nombre);
+      await page.keyboard.press("Escape");
+      await page.locator("#detail").waitFor({ state: "hidden" });
+      assert.ok(await boton.evaluate(el => el.matches(":focus-visible")), "Escape debe devolver el foco al botón");
+    }
+
+    // La oferta abre la ficha directamente. El cartel lleva a la tarjeta de la carta.
+    await page.goto("/promociones");
+    const oferta = page.locator('.offer-print[data-producto="copa-tropical"] .offer-open');
+    await oferta.focus();
+    await comprobarFicha(oferta, "Copa Tropical");
+
+    await page.goto("/visitanos");
+    await page.locator('.carteles a[href="/catalogo?producto=copa-rosinelda"]').click();
+    const tarjeta = page.locator('.products li[data-product="copa-rosinelda"]');
+    const abrirFicha = tarjeta.locator(".open");
+    await tarjeta.locator(".open:focus").waitFor();
+    const resaltado = await tarjeta.evaluate(el => {
+      const foto = getComputedStyle(el.querySelector(".card-art"));
+      return {
+        contornos: [el, el.querySelector(".open")].map(nodo => getComputedStyle(nodo).outlineStyle),
+        fotoRedondeada: parseFloat(foto.borderRadius) > 0 && foto.boxShadow !== "none",
+      };
+    });
+    assert.deepEqual(resaltado, { contornos: ["none", "none"], fotoRedondeada: true });
+    await comprobarFicha(abrirFicha, "Copa Rosinelda");
+    assert.ok(await abrirFicha.evaluate(el => parseFloat(getComputedStyle(el).borderRadius) > 0));
   });
 
   test(dispositivo.nombre + " · el mapa de Ibarra se dibuja con datos locales, se amplía y vuelve a Rosinelda", async (t) => {
