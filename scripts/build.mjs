@@ -37,9 +37,9 @@ for (const ruta of recursosPublicos) {
   await writeFile("dist" + ruta, contenido);
 }
 for (const name of await readdir("catalogo/assets")) {
-  const fallbackFont = name.startsWith("open-sans-");
+  const fuentePublica = name.startsWith("open-sans-") || name.startsWith("pacifico-");
   const localPhoto = !media.size && /\.(webp|mp4)$|^rosinelda_logo_Color\.svg$/.test(name);
-  if (fallbackFont || localPhoto || name === "ibarra.json")
+  if (fuentePublica || localPhoto || name === "ibarra.json")
     await cp("catalogo/assets/" + name, "dist/assets/" + name);
   else await rm("dist/assets/" + name, { force: true });
 }

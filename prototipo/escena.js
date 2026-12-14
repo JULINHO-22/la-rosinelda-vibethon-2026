@@ -20,6 +20,8 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
   const escena = $(".escenario");
   const vitrina = $(".vitrina");
   const titulo = $("h1", vitrina);
+  const tipo = $(".tipo-copa", titulo);
+  const variedad = $(".nombre-copa", titulo);
   const nombre = (p) => p.title.replace(/^Copa\s+/i, "");
   const total = productos.length;
   const indice = gsap.utils.wrap(0, total);
@@ -28,6 +30,12 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
   const botones = [];
   let actual = 0;
   let distancia;
+
+  // Respetar el ancho disponible con ambas fuentes, incluso si cambia el título en gestión.
+  function ajustarNombre() {
+    const ancho = titulo.offsetWidth / parseFloat(getComputedStyle(titulo).fontSize);
+    if (ancho > 0) titulo.style.setProperty("--ancho-nombre", ancho.toFixed(3));
+  }
 
   function medir() {
     const estrecha = matchMedia("(max-width:700px) and (orientation:portrait)").matches;
@@ -54,16 +62,19 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
     const cambio = nuevo !== indice(actual);
     const avance = posicion - estado.posicion;
     actual = posicion;
-    if (cambio || !titulo.firstChild) {
+    if (cambio || !variedad.firstChild) {
       $(".escenario").dataset.sabor = product.id;
       titulo.setAttribute("aria-label", product.title);
-      const letras = [...nombre(product)].map((letra) => {
+      const corto = nombre(product);
+      const prefijo = product.title.slice(0, product.title.length - corto.length).trim();
+      if (tipo.textContent !== prefijo) tipo.textContent = prefijo;
+      const letras = Array.from(corto, letra => {
         const parte = document.createElement("span");
-        parte.textContent = letra === " " ? "\u00a0" : letra;
-        parte.setAttribute("aria-hidden", "true");
+        parte.textContent = letra;
         return parte;
       });
-      titulo.replaceChildren(...letras);
+      variedad.replaceChildren(...letras);
+      ajustarNombre();
       if (mover)
         gsap.from(letras, { yPercent: 27, opacity: 0, duration: 0.3, ease: "power3.out", stagger: 0.016 });
       elementos.forEach((el, i) => {
@@ -137,6 +148,7 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
   new ResizeObserver(medir).observe(vitrina);
   medir();
   elegir(0, false);
+  document.fonts.ready.then(ajustarNombre);
   if (total < 2) return null;
 
   let inicio;
@@ -471,7 +483,7 @@ export function iniciarPortada(productos, src) {
 
   if (!reducido.matches && !window.scrollY) {
     gsap.timeline({ defaults: { ease: "power3.out" } })
-      .from(".rotulo h1 span", { yPercent: 20, opacity: 0, stagger: 0.02, duration: 0.38 }, 0)
+      .from(".rotulo .nombre-copa span", { yPercent: 20, opacity: 0, stagger: 0.02, duration: 0.38 }, 0)
       .from(".copa .producto", { scale: 0.86, yPercent: 10, opacity: 0, duration: 0.46, stagger: 0.04 }, 0)
       .from(".fruta img", { scale: 0.6, opacity: 0, duration: 0.44 }, 0);
   }

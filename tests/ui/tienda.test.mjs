@@ -98,6 +98,41 @@ const cuentas = () => useDb((db) => db.get(`
          (SELECT stock FROM supplies WHERE id='cono') AS conos`));
 
 for (const dispositivo of dispositivos) {
+  test(dispositivo.nombre + " · la portada muestra el nombre completo de cada copa y abrevia los selectores", async (t) => {
+    const page = await abrir(t, { ...dispositivo, reducedMotion: "reduce" });
+    await page.goto("/");
+    const titulo = page.locator(".vitrina h1");
+    const origen = page.locator(".vitrina .rotulo [data-origen]");
+    const botones = page.locator(".sabores button");
+    const nombres = ["Rosinelda", "Tropical", "Amor"];
+    const normalizar = texto => texto.replace(/\s+/g, " ").trim();
+    await botones.first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const pantallas = dispositivo.isMobile ? [[320, 568], [390, 844], [412, 745]] : [[820, 1180], [1280, 720], [1440, 900]];
+    for (const [width, height] of pantallas) {
+      await page.setViewportSize({ width, height });
+      assert.deepEqual((await botones.allInnerTexts()).map(normalizar), nombres);
+      for (const [i, nombre] of nombres.entries()) {
+        await botones.nth(i).click();
+        const completo = "Copa " + nombre;
+        assert.equal(await titulo.getAttribute("aria-label"), completo);
+        const palabras = titulo.locator(".tipo-copa, .nombre-copa");
+        assert.equal((await palabras.allTextContents()).map(normalizar).join(" "), completo);
+        assert.equal(normalizar(await origen.textContent()), "Ibarra Desde 1988");
+        const [lugar, categoria, texto] = await Promise.all([
+          origen.boundingBox(), palabras.first().boundingBox(), palabras.last().boundingBox(),
+        ]);
+        assert.ok(lugar.height > 0 && lugar.y >= 0 && lugar.y + lugar.height <= texto.y, "Ibarra y el año sobre el título");
+        assert.ok(categoria.x > 0 && categoria.x < texto.x && categoria.y < texto.y, "Copa arriba a la izquierda");
+        assert.ok(texto.width <= width * .8 && texto.x > 0 && texto.x + texto.width < width);
+        if (dispositivo.isMobile) {
+          const baya = await page.locator(".vitrina .baya").boundingBox();
+          assert.ok(categoria.y + categoria.height < baya.y, "La frutilla no debe cubrir la palabra Copa");
+        }
+      }
+    }
+  });
+
   test(dispositivo.nombre + " · la mano acompaña la copa elegida y abre el video una sola vez como guía", async (t) => {
     const page = await abrir(t, { ...dispositivo, reducedMotion: "reduce" });
     await page.goto("/");
