@@ -81,59 +81,61 @@
 .croquis-visor:active { cursor: grabbing; }
 .croquis-visor:focus-visible { outline-offset: -5px; }
 #croquis-ampliado .croquis-visor { touch-action: none; }
-.croquis-trazo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  margin: -230px 0 0 -600px;
-  width: 1200px;
-  height: 460px;
+.croquis-marco .plano {
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-.croquis-marco .plano {
-  position: absolute;
-  left: -500px;
-  top: -550px;
-  width: 2200px;
-  height: 1560px;
-  max-width: none;
-}
-.croquis-marco :is(.calle-local, .avenida-local, figcaption, .croquis-ayuda) {
+.croquis-marco :is(figcaption, .mapa-region, .mapa-escala) {
   position: absolute;
   color: var(--letra-mapa);
-  font: 700 19px/1.25 var(--display);
+  font: 700 12px/1.25 var(--display);
   white-space: nowrap;
 }
-.calle-local {
-  left: 608px;
-  top: 268px;
-  transform: translate(-50%, -50%) rotate(-12deg);
-  padding: 0 0.35em;
-  background: var(--superficie-mapa);
-  border-radius: 1em;
+.croquis-marco figcaption {
+  bottom: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--superficie-mapa) 90%, transparent);
+  border-radius: 10px 0 0;
+  font-family: system-ui, sans-serif;
+  font-weight: 500;
 }
-.avenida-local {
-  top: 121px;
-  left: 530px;
-  transform: translate(-50%, -50%) rotate(78deg);
+.croquis-marco figcaption a {
+  display: block;
+  padding: 5px max(15px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) 10px;
 }
-.croquis-marco :is(figcaption, .croquis-ayuda) {
+.croquis-marco figcaption a:hover { text-decoration: underline; }
+.croquis-marco figcaption a:focus-visible { outline-offset: -4px; }
+.mapa-escala {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(20px, env(safe-area-inset-left));
+  text-align: center;
+  text-shadow: 0 0 3px var(--superficie-mapa), 0 0 5px var(--superficie-mapa);
+  pointer-events: none;
+}
+.mapa-escala::after {
+  content: "";
+  display: block;
+  height: 5px;
+  border: 2px solid currentColor;
+  border-top: none;
+  box-shadow: 0 1px 2px var(--superficie-mapa);
+}
+.croquis-marco .mapa-region {
   left: max(12px, env(safe-area-inset-left));
   background: var(--superficie-mapa);
-  font-size: clamp(12px, 1.1vw, 16px);
-  padding: 0.5em 0.8em;
+  padding: 0.55em 0.9em;
   border-radius: 99px;
-  pointer-events: none;
+  min-height: 44px;
+  font-size: 14px;
   box-shadow: var(--sombra-mapa);
-}
-.croquis-marco figcaption { bottom: max(12px, env(safe-area-inset-bottom)); }
-.croquis-ayuda {
   top: max(12px, env(safe-area-inset-top));
   display: flex;
   align-items: center;
   gap: 0.5em;
 }
-.croquis-usado .croquis-ayuda { opacity: 0; }
+.mapa-region .icon { stroke-width: 1.8; }
 .croquis-mandos {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -164,7 +166,8 @@
 .croquis [data-mapa="cerrar"], #croquis-ampliado [data-mapa="ampliar"] { display: none; }
 .croquis-mandos button:disabled { opacity: 0.45; cursor: default; }
 @media (hover: hover) {
-  .croquis-mandos button:enabled:hover { color: var(--cacao); background: var(--amarillo); }
+  .croquis-mandos button:enabled:hover,
+  .croquis-marco .mapa-region:hover { color: var(--cacao); background: var(--amarillo); }
 }
 @media (max-height: 280px) {
   #croquis-ampliado .croquis-mandos { grid-template-columns: 44px 44px; }
@@ -172,35 +175,30 @@
 }
 .pin-local {
   position: absolute;
-  top: 72px;
-  left: 643px;
-  width: 122px;
+  top: 0;
+  left: 0;
+  width: clamp(60px, 6vw, 80px);
   aspect-ratio: 1;
-  transform: translateX(-50%) rotate(-45deg);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px #400c2280);
+}
+.pin-local::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   border-radius: 50% 50% 50% 0;
-  padding: 9px;
   background: var(--cereza);
-  box-shadow: -5px 6px 12px #61340e33;
+  transform: rotate(-45deg);
 }
 .pin-local img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 6px;
+  position: absolute;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  padding: 4px;
   background: white;
   border-radius: 50%;
   object-fit: contain;
-  transform: rotate(45deg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .croquis-ayuda { transition: opacity 160ms ease-out; }
-  .croquis-trazo.suave { transition: transform 220ms cubic-bezier(.2,.75,.25,1); }
-  .pin-local {
-    animation: pin-llegada 2.6s ease-in-out infinite alternate;
-  }
-  @keyframes pin-llegada {
-    to { translate: 0 -7px; }
-  }
 }
 #contacto {
   color: var(--blanco);

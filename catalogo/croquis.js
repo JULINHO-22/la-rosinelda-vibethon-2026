@@ -1,26 +1,61 @@
-// El dibujo, los rótulos de la ficha y el marcador se mueven en el mismo plano.
-export function iniciarCroquis() {
+import { crearMapa } from "./mapa.js";
+
+export async function iniciarMapa(contacto) {
+  const respuesta = await fetch("/assets/ibarra.json");
+  if (!respuesta.ok) return;
+  const datos = await respuesta.json();
+  // Si cambia el local, no mostrar el punto de la dirección anterior.
+  if (datos.localidad !== contacto.locality || datos.direccion !== contacto.address) return;
   const base = document.querySelector(".croquis");
   const ampliado = document.querySelector("#croquis-ampliado");
   const marco = base.querySelector(".croquis-marco");
   const visor = marco.querySelector(".croquis-visor");
-  const trazo = marco.querySelector(".croquis-trazo");
+  const pintar = crearMapa(visor.querySelector("canvas"), datos);
+  const pin = visor.querySelector(".pin-local");
+  const regla = marco.querySelector(".mapa-escala");
+  const opcionZona = marco.querySelector(".mapa-region span");
+  const reducir = matchMedia("(prefers-reduced-motion: reduce)");
+  base.hidden = false;
   const botones = Object.fromEntries([...marco.querySelectorAll("[data-mapa]")].map(b => [b.dataset.mapa, b]));
   const dedos = new Map();
   let ancho, alto, inicial, minimo, maximo, escala;
   let x = 0, y = 0;
   let origenX = 0, origenY = 0;
+  let cuadro, vista;
 
+  function presentar(dx, dy, zoom) {
+    const px = ancho / 2 + dx, py = alto / 2 + dy;
+    pintar(ancho, alto, px, py, zoom);
+    pin.style.transform = `translate(${px}px, ${py}px) translate(-50%, -124%)`;
+    const metros = [500, 250, 200, 100, 50, 25, 20, 10, 5, 2, 1].find(m => m * zoom <= 115) || 1;
+    regla.style.width = metros * zoom + "px";
+    regla.textContent = metros + " m";
+    Object.assign(visor.dataset, { x: dx, y: dy, escala: zoom });
+    vista = { dx, dy, zoom };
+  }
   function dibujar(suave = false) {
-    // El SVG mide 2200 × 1560. Dejar un pequeño margen evita ver sus bordes al arrastrar.
-    const limiteX = 1090 * escala - ancho / 2;
-    const limiteY = 770 * escala - alto / 2;
+    const limiteX = datos.radioMetros * escala - ancho / 2;
+    const limiteY = datos.radioMetros * escala - alto / 2;
     x = Math.min(limiteX, Math.max(-limiteX, x));
     y = Math.min(limiteY, Math.max(-limiteY, y));
-    trazo.classList.toggle("suave", suave);
-    trazo.style.transform = `translate(${x}px, ${y}px) scale(${escala})`;
     botones.alejar.disabled = escala <= minimo;
     botones.acercar.disabled = escala >= maximo;
+    const titulo = escala < inicial * 0.75 ? "Ver Rosinelda" : "Vista general";
+    if (opcionZona.textContent !== titulo) opcionZona.textContent = titulo;
+    cancelAnimationFrame(cuadro);
+    if (!vista || reducir.matches || !suave) {
+      if (!vista || reducir.matches) presentar(x, y, escala);
+      else cuadro = requestAnimationFrame(() => presentar(x, y, escala));
+      return;
+    }
+    const antes = vista, inicio = performance.now();
+    function animar(t) {
+      const k = 1 - Math.pow(1 - Math.min(1, Math.max(0, t - inicio) / 220), 3);
+      presentar(antes.dx + (x - antes.dx) * k, antes.dy + (y - antes.dy) * k,
+        antes.zoom + (escala - antes.zoom) * k);
+      if (k < 1) cuadro = requestAnimationFrame(animar);
+    }
+    cuadro = requestAnimationFrame(animar);
   }
   function ajustar() {
     const factor = inicial ? escala / inicial : 1;
@@ -28,12 +63,12 @@ export function iniciarCroquis() {
     const previoY = origenY;
     ancho = visor.clientWidth;
     alto = visor.clientHeight;
-    // En un móvil, dejar espacio para los botones y el nombre de la avenida.
-    origenX = ancho < 620 ? -20 : 0;
-    origenY = ancho < 620 && alto < 460 ? 20 : 0;
-    minimo = Math.max(ancho / 2040, alto / 1440, 0.52);
-    inicial = Math.max(ancho / 1250, Math.min(alto / 460, ancho / 390, 1.15), minimo * 1.15);
-    maximo = inicial * 2.25;
+    if (!ancho || !alto) return;
+    origenX = ancho < 620 ? -12 : 0;
+    origenY = 18;
+    minimo = Math.max(ancho, alto) / (datos.radioMetros * 2);
+    inicial = Math.max(0.94, ancho / 1350, minimo * 1.15);
+    maximo = Math.max(5, inicial * 2.25);
     const nueva = Math.max(minimo, Math.min(maximo, inicial * factor));
     x = origenX + (x - previoX) * (nueva / (escala || nueva));
     y = origenY + (y - previoY) * (nueva / (escala || nueva));
@@ -51,9 +86,14 @@ export function iniciarCroquis() {
     x = puntoX + (x - puntoX) * (nueva / escala) + dx;
     y = puntoY + (y - puntoY) * (nueva / escala) + dy;
     escala = nueva;
-    marco.classList.add("croquis-usado");
     dibujar(suave);
   }
+  botones.zona.onclick = () => {
+    if (escala < inicial * 0.75) return centrar();
+    escala = Math.max(minimo, ancho / 2600, alto / 2100);
+    x = y = 0;
+    dibujar(true);
+  };
   botones.acercar.onclick = () => mover(0, 0, 1.3, 0, 0, true);
   botones.alejar.onclick = () => mover(0, 0, 1 / 1.3, 0, 0, true);
   botones.centrar.onclick = centrar;
@@ -116,4 +156,6 @@ export function iniciarCroquis() {
   });
   ajustar();
   new ResizeObserver(ajustar).observe(visor);
+  new MutationObserver(() => dibujar()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
+  window.ScrollTrigger?.refresh();
 }

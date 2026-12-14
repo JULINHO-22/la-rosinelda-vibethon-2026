@@ -274,7 +274,16 @@
 }
 .visit .visita-mapa .croquis {
   border-radius: clamp(14px, 2vw, 40px);
-  height: clamp(340px, 38vw, 540px);
+  height: clamp(445px, 68svh, 900px);
+}
+.visit .visita-mapa {
+  width: min(94vw, 1800px);
+}
+@media (max-width: 700px) {
+  .visit .visita-mapa .croquis { height: clamp(394px, 61svh, 680px); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .visit .visita-mapa .croquis { height: 78svh; min-height: 255px; }
 }
 .visit .postal-al-pie {
   font-size: clamp(17px, 1.35vw, 23px);

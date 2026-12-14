@@ -39,6 +39,7 @@ for (const ruta of recursosPublicos) {
 for (const name of await readdir("catalogo/assets")) {
   const fallbackFont = name.startsWith("open-sans-");
   const localPhoto = !media.size && /\.(webp|mp4)$|^rosinelda_logo_Color\.svg$/.test(name);
-  if (fallbackFont || localPhoto) await cp("catalogo/assets/" + name, "dist/assets/" + name);
+  if (fallbackFont || localPhoto || name === "ibarra.json")
+    await cp("catalogo/assets/" + name, "dist/assets/" + name);
   else await rm("dist/assets/" + name, { force: true });
 }

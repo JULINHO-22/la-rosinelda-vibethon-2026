@@ -74,7 +74,7 @@ async function atender(request, response, preview) {
         : pathname;
     const upload = /^\/assets\/(subida-[a-f0-9]{64}\.(?:webp|mp4))$/.exec(page);
     const file = upload ? resolve(".data/subidas", upload[1]) : resolve(root, `.${page}`);
-    const type = types[extname(file)];
+    const type = page === "/assets/ibarra.json" ? "application/json; charset=utf-8" : types[extname(file)];
     if ((!upload && !file.startsWith(resolve(root) + sep)) || !type) {
       response.writeHead(404).end();
       return;

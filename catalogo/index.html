@@ -278,67 +278,30 @@
               Abrir Google Maps <svg class="icon red-salida" aria-hidden="true"><use href="#arrow" /></svg>
             </a>
           </div>
-          <div class="croquis">
+          <div class="croquis" hidden>
             <figure class="croquis-marco">
-              <div class="croquis-visor" tabindex="0" role="group" aria-label="Croquis de Rosinelda"
-                aria-describedby="croquis-ayuda croquis-nota">
-                <div class="croquis-trazo" aria-hidden="true">
-                  <svg class="plano" viewBox="-500 -550 2200 1560" aria-hidden="true">
-                    <defs>
-                      <pattern id="manzana" width="227" height="165" patternUnits="userSpaceOnUse">
-                        <rect width="227" height="165" fill="#fffbf4"/>
-                        <rect x="9" y="9" width="209" height="147" rx="14" fill="#f2dfbf"/>
-                        <path d="M106 9v147m0-72h112" stroke="#fdf1db" stroke-width="5"/>
-                        <path d="M28 27h63v30H55v37H28zM125 119h68v20h-68z" fill="#d9c090" opacity=".48"/>
-                      </pattern>
-                      <g id="arbol">
-                        <circle cy="5" r="15" fill="#875c38" opacity=".16"/>
-                        <circle r="15" fill="#73b6a3"/>
-                        <circle cx="-4" cy="-4" r="10" fill="#b5d8aa"/>
-                      </g>
-                    </defs>
-                    <g transform="rotate(-12 600 230)">
-                      <rect x="-700" y="-820" width="2600" height="2100" fill="url(#manzana)"/>
-                      <path stroke="#fff" stroke-width="78" d="M-700 269H1900M554 -820V1280"/>
-                      <path stroke="#fbd356" stroke-width="56" d="M554 -820V1280"/>
-                      <path stroke="#fff7df" stroke-width="4" stroke-dasharray="14 9" d="M554 -820V1280"/>
-                      <path stroke="#d9c090" stroke-width="2" stroke-dasharray="10 7" d="M-700 269H508M600 269H1900"/>
-                      <path d="M578 213h319" stroke="#bb1f34" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15"/>
-                      <use href="#arbol" x="396" y="151"/><use href="#arbol" x="426" y="158"/>
-                      <use href="#arbol" x="268" y="207"/><use href="#arbol" x="357" y="335"/>
-                      <use href="#arbol" x="375" y="351"/><use href="#arbol" x="737" y="353"/>
-                      <use href="#arbol" x="908" y="164"/><use href="#arbol" x="933" y="146"/>
-                      <use href="#arbol" x="727" y="72"/><use href="#arbol" x="765" y="89"/>
-                      <use href="#arbol" x="393" y="18"/><use href="#arbol" x="620" y="381"/>
-                      <use href="#arbol" x="-40" y="63"/><use href="#arbol" x="-19" y="55"/>
-                      <use href="#arbol" x="86" y="442"/><use href="#arbol" x="110" y="428"/>
-                      <use href="#arbol" x="330" y="620"/><use href="#arbol" x="610" y="-158"/>
-                      <use href="#arbol" x="641" y="-152"/><use href="#arbol" x="859" y="-205"/>
-                      <use href="#arbol" x="1161" y="381"/><use href="#arbol" x="1184" y="394"/>
-                      <use href="#arbol" x="991" y="581"/><use href="#arbol" x="1318" y="58"/>
-                    </g>
-                  </svg>
-                  <span class="calle-local"></span>
-                  <span class="avenida-local"></span>
-                  <div class="pin-local"><img src="/assets/rosinelda_logo_Color.svg" alt="" loading="lazy" /></div>
-                </div>
+              <div class="croquis-visor" tabindex="0" role="group" aria-label="Mapa de calles alrededor de Rosinelda"
+                aria-describedby="croquis-ayuda">
+                <canvas class="plano" aria-hidden="true"></canvas>
+                <div class="pin-local" aria-hidden="true"><img src="/assets/rosinelda_logo_Color.svg" alt="" loading="lazy" /></div>
               </div>
-              <span id="croquis-ayuda" class="croquis-ayuda">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
-                Arrastra para explorar
-              </span>
-              <div class="croquis-mandos" role="group" aria-label="Controles del croquis">
-                <button type="button" data-mapa="ampliar" aria-haspopup="dialog" aria-label="Ampliar croquis" title="Ampliar croquis">
+              <span id="croquis-ayuda" hidden>Arrastra el mapa o usa las flechas para explorarlo. Usa más y menos para cambiar el zoom e Inicio para volver al local.</span>
+              <button type="button" class="mapa-region" data-mapa="zona">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+                <span>Vista general</span>
+              </button>
+              <div class="croquis-mandos" role="group" aria-label="Controles del mapa">
+                <button type="button" data-mapa="ampliar" aria-haspopup="dialog" aria-label="Ampliar mapa" title="Ampliar mapa">
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M3 15v6h6M15 21h6v-6"/></svg>
                 </button>
-                <button type="button" data-mapa="cerrar" aria-label="Cerrar croquis ampliado" title="Cerrar croquis ampliado">
+                <button type="button" data-mapa="cerrar" aria-label="Cerrar mapa ampliado" title="Cerrar mapa ampliado">
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
                 </button>
                 <div class="croquis-zoom">
-                  <button type="button" data-mapa="acercar" aria-label="Acercar croquis" title="Acercar (+)">
+                  <button type="button" data-mapa="acercar" aria-label="Acercar mapa" title="Acercar (+)">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
                   </button>
-                  <button type="button" data-mapa="alejar" aria-label="Alejar croquis" title="Alejar (−)">
+                  <button type="button" data-mapa="alejar" aria-label="Alejar mapa" title="Alejar (−)">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg>
                   </button>
                 </div>
@@ -346,10 +309,11 @@
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
                 </button>
               </div>
-              <figcaption id="croquis-nota">Croquis de referencia · Sin escala</figcaption>
+              <span class="mapa-escala" aria-hidden="true"></span>
+              <figcaption><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>
             </figure>
           </div>
-          <dialog id="croquis-ampliado" aria-label="Croquis ampliado de Rosinelda"></dialog>
+          <dialog id="croquis-ampliado" aria-label="Mapa ampliado de Rosinelda"></dialog>
         </section>
         <section class="archivo-casa" aria-labelledby="archivo-titulo">
           <h3 id="archivo-titulo">Carteles de la casa</h3>

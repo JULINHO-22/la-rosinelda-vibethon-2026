@@ -1,5 +1,3 @@
-import { iniciarCroquis } from "./croquis.js";
-
 function enlaceSeguro(valor, red) {
   if (!valor) return "";
   try {
@@ -100,10 +98,10 @@ export function iniciarContacto(contact, vista) {
     enlace.hidden = false;
   }
   if (vista === "/visitanos") {
-    const [calle, avenida] = contact.address.split(/\s+y\s+/i);
-    document.querySelector(".calle-local").textContent = calle;
-    document.querySelector(".avenida-local").textContent = avenida || "";
-    iniciarCroquis();
+    import("./croquis.js").then(m => m.iniciarMapa(contact)).catch(() => {
+      // Si el recurso local no carga, la dirección y el enlace de indicaciones siguen disponibles.
+      document.querySelector(".croquis").hidden = true;
+    });
   }
   if (["#mapa", "#contacto"].includes(location.hash)) {
     requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());

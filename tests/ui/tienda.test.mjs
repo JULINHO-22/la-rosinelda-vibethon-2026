@@ -116,18 +116,42 @@ for (const dispositivo of dispositivos) {
     assert.equal(await page.locator(".pista-toque").count(), 0);
   });
 
-  test(dispositivo.nombre + " · el croquis se mueve, amplía y vuelve al local sin salir de Visítanos", async (t) => {
+  test(dispositivo.nombre + " · el mapa de Ibarra se dibuja con datos locales, se amplía y vuelve a Rosinelda", async (t) => {
     const page = await abrir(t, { ...dispositivo, reducedMotion: "reduce" });
-    await page.goto("/visitanos#mapa");
-    const visor = page.locator(".croquis-visor");
+    const [mapa] = await Promise.all([
+      page.waitForResponse(r => new URL(r.url()).pathname === "/assets/ibarra.json"),
+      page.goto("/visitanos#mapa"),
+    ]);
+    assert.ok(mapa.ok());
+    const visor = page.locator(".croquis-visor[data-escala][data-x][data-y]");
     const boton = nombre => page.locator('[data-mapa="' + nombre + '"]');
-    const estado = () => page.locator(".croquis-trazo").evaluate(e => {
-      const { a, e: x, f: y } = new DOMMatrix(getComputedStyle(e).transform);
-      return { escala: a, x, y };
+    const estado = () => visor.evaluate(async e => {
+      await new Promise(requestAnimationFrame);
+      const valor = campo => Number(Number(e.dataset[campo]).toFixed(3));
+      return { escala: valor("escala"), x: valor("x"), y: valor("y") };
     });
-    await page.locator(".chat-flotante").waitFor();
     await visor.scrollIntoViewIfNeeded();
+    const atribucion = page.locator('.croquis a[href*="openstreetmap.org/copyright"]');
+    assert.ok(await atribucion.isVisible());
+    assert.doesNotMatch(await page.locator(".croquis").innerText(), /sin escala/i);
+    // Una miniatura permite detectar un lienzo en blanco sin comparar capturas dependientes de la fuente.
+    const colores = await visor.locator("canvas").evaluate(canvas => {
+      const muestra = document.createElement("canvas");
+      muestra.width = muestra.height = 32;
+      const ctx = muestra.getContext("2d");
+      ctx.drawImage(canvas, 0, 0, 32, 32);
+      return new Set(new Uint32Array(ctx.getImageData(0, 0, 32, 32).data.buffer)).size;
+    });
+    assert.ok(colores > 8, "El mapa debe mostrar las calles sobre el fondo");
     const base = await estado();
+    assert.ok(base.escala > 0);
+    const regla = page.locator(".mapa-escala");
+    const metros = await regla.innerText();
+    await page.getByRole("button", { name: "Vista general" }).click();
+    assert.ok((await estado()).escala < base.escala * 0.75);
+    assert.notEqual(await regla.innerText(), metros);
+    await page.getByRole("button", { name: "Ver Rosinelda", exact: true }).click();
+    assert.deepEqual(await estado(), base);
     const rect = await visor.boundingBox();
     const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
     const sesion = dispositivo.isMobile && await page.context().newCDPSession(page);
@@ -150,6 +174,7 @@ for (const dispositivo of dispositivos) {
     assert.deepEqual(await estado(), base);
     await boton("ampliar").click();
     await page.locator("#croquis-ampliado[open] .croquis-visor").waitFor();
+    assert.ok(await page.locator('#croquis-ampliado a[href*="openstreetmap.org/copyright"]').isVisible());
     const completo = await estado();
     if (dispositivo.isMobile) {
       await gesto("touchStart", [{ x: 145, y: 415 }, { x: 245, y: 415 }]);
@@ -167,7 +192,13 @@ for (const dispositivo of dispositivos) {
     await page.locator(".croquis .croquis-visor").waitFor();
     await boton("centrar").click();
     assert.deepEqual(await estado(), base);
-    assert.equal(await page.locator(".croquis .pin-local").isVisible(), true);
+    const pin = await page.locator(".croquis .pin-local").boundingBox();
+    const marco = await visor.boundingBox();
+    assert.ok(
+      pin && pin.x >= marco.x && pin.y >= marco.y &&
+        pin.x + pin.width <= marco.x + marco.width && pin.y + pin.height <= marco.y + marco.height,
+      "Al volver al local, el marcador debe quedar dentro del mapa",
+    );
     assert.equal(new URL(page.url()).pathname, "/visitanos");
   });
 
@@ -569,7 +600,10 @@ test("La portada, carta y visita reflejan cambios de la ficha de la tienda y de 
   );
   assert.equal(await page.locator("[data-canal=email]").getAttribute("href"), "mailto:demo@example.com");
   assert.match(await page.locator(".carteles").textContent(), /Ver Desayuno de ejemplo/);
-  assert.equal(await page.locator(".avenida-local").textContent(), "Avenida B");
+  const direccion = page.locator("#mapa [data-direccion]");
+  assert.ok(await direccion.isVisible());
+  assert.equal(await direccion.innerText(), "Calle A y Avenida B");
+  assert.ok(await page.locator(".croquis").isHidden(), "No mostrar el mapa de Ibarra para otra dirección");
 });
 
 for (const { nombre, ...opciones } of dispositivos) {
