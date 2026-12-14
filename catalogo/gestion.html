@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/tema.js"></script>
     <meta name="robots" content="noindex, nofollow" />
     <title>Gestión · Rosinelda</title>
     <link rel="icon" href="/assets/rosinelda_logo_Color.svg" />
@@ -11,6 +12,8 @@
     <link rel="stylesheet" href="/gestion.css" />
     <link rel="stylesheet" href="/actividad.css" />
     <link rel="stylesheet" href="/club.css" />
+    <link rel="stylesheet" href="/tema.css" />
+    <link rel="stylesheet" href="/tema-gestion.css" />
     <script type="module" src="/gestion.js"></script>
   </head>
   <body>
@@ -21,9 +24,12 @@
     <main id="login" hidden>
       <div class="intro"><img src="/assets/portada-rosinelda.webp" alt="Copa Rosinelda" /></div>
       <form id="signin">
-        <a href="/" class="return"
-          ><img src="/assets/rosinelda_logo_Color.svg" width="90" height="94" alt="Volver a Rosinelda"
-        /></a>
+        <div class="row">
+          <a href="/" class="return"
+            ><img src="/assets/rosinelda_logo_Color.svg" width="90" height="94" alt="Volver a Rosinelda"
+          /></a>
+          <button type="button" class="tema" aria-label="Cambiar tema"></button>
+        </div>
         <h1>Acceso del equipo</h1>
         <label
           >Usuario<input
@@ -55,7 +61,11 @@
           ><img width="62" height="65" src="/assets/rosinelda_logo_Color.svg" alt="Rosinelda"
         /></a>
         <div id="tabs"></div>
-        <div class="account"><span id="who"></span><button id="logout" class="soft">Salir</button></div>
+        <div class="account">
+          <span id="who"></span>
+          <button type="button" class="tema" aria-label="Cambiar tema"></button>
+          <button id="logout" class="soft">Salir</button>
+        </div>
       </div>
       <div id="permissions"></div>
       <div id="view"></div>

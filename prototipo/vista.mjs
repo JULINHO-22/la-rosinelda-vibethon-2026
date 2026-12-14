@@ -42,7 +42,7 @@ export async function recursoPublico(ruta) {
       .replace('src="/catalogo.js"', 'src="/novedades.js"')
       .replace(/<section class="cover"[^>]*>[\s\S]*?<\/section>/, portada)
       .replace(
-        "</head>",
+        '<link rel="stylesheet" href="/tema.css" />',
         `
         <link rel="stylesheet" href="/global.css">
         ${ruta === "/" || ruta === "/index.html" ? '<link rel="stylesheet" href="/escena.css">' : ""}
@@ -50,7 +50,7 @@ export async function recursoPublico(ruta) {
         ${cabeceraEstudio}
         <script src="/gsap.min.js"></script>
         ${vista === "home" ? "" : '<script src="/ScrollTrigger.min.js"></script>'}
-      </head>`,
+        <link rel="stylesheet" href="/tema.css" />`,
       );
     if (ruta === "/promociones")
       contenido = contenido.replace('<link rel="stylesheet" href="/promociones.css" />', "");

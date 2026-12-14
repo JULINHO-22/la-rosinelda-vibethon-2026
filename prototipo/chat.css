@@ -99,7 +99,7 @@ body[data-view] header .favorites {
     height: 23px;
   }
 }
-@media (max-width: 440px) {
+@media (max-width: 550px) {
   body[data-view] #top header .favorites {
     position: relative;
     padding: 0 10px;

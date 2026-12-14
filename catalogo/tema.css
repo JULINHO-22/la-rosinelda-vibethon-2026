@@ -1,0 +1,56 @@
+@media screen {
+  :root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --noche: #201316;
+    --panel: #301e20;
+    --relieve: #42282b;
+    --tinta: #fff5df;
+    --suave: #e2c8af;
+    --linea: #785559;
+    --rosa: #ff9eab;
+    --oro: #fbd356;
+    background: var(--noche);
+  }
+}
+button.tema {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  color: var(--cacao);
+  background: var(--papel);
+  border: 1px solid var(--beige);
+}
+[data-tema="oscuro"] button.tema {
+  color: var(--oro);
+  border-color: #fbd35670;
+  background: #fbd35617;
+}
+button.tema:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+button.tema :is(.sol,.luna) { transform-origin: center; }
+[data-tema="claro"] .tema .sol,
+[data-tema="oscuro"] .tema .luna { opacity: 0; transform: scale(.4) rotate(-65deg); }
+@media (prefers-reduced-motion: no-preference) {
+  button.tema :is(.sol,.luna) { transition: transform .32s ease, opacity .2s; }
+  .tema:hover svg { transform: rotate(12deg); }
+  .tema svg { transition: transform .22s; }
+  /* Durante este cambio el menú y el resto de la página comparten el mismo plano. */
+  html.cambio-tema body[data-view] #top { view-transition-name: none; }
+  html.cambio-tema::view-transition-old(root),
+  html.cambio-tema::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html.cambio-tema::view-transition-new(root) { animation: revelar-tema .38s ease-out both; }
+  @keyframes revelar-tema {
+    from { clip-path: circle(0 at var(--origen-tema)); }
+    to { clip-path: circle(145vmax at var(--origen-tema)); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.tema { transition: none; }
+}
+@media print {
+  button.tema { display: none; }
+}

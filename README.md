@@ -6,6 +6,8 @@ Aplicación de demostración para la heladería, frutería y cafetería de Ibarr
 
 Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. En móvil se abren desde «Menú». Los precios de demostración ya incluyen IVA. La misma cifra se muestra en la carta y se cobra en caja. [Abrir la heladería](https://la-rosinelda-vibethon-2026.vercel.app/)
 
+**Tema claro y oscuro.** La primera visita sigue el tema del dispositivo. La luna activa el modo oscuro y el sol vuelve al claro. El navegador recuerda la elección para la tienda, caja y administración. El cambio respeta la preferencia de movimiento reducido y las facturas mantienen el fondo blanco al imprimir.
+
 [![Cartel interactivo de la Copa Rosinelda con selector de tres copas](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
 
 ## Acceso a la beta en Vercel

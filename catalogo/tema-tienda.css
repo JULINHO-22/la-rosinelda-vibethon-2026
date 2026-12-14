@@ -1,0 +1,220 @@
+/* El selector comparte la barra con el pedido, Nela y el menú móvil. */
+#top button.tema {
+  margin-left: 14px;
+  background: #fff1;
+  border-color: #fff7;
+  color: var(--nata, #fff5df);
+}
+[data-tema="oscuro"] #top button.tema {
+  background: #fbd35613;
+  border-color: #fbd35685;
+  color: var(--oro);
+}
+@media (hover: hover) {
+  html #top button.tema:hover {
+    color: var(--cacao);
+    border-color: var(--amarillo);
+    background: var(--amarillo);
+  }
+}
+@media (min-width: 921px) and (max-width: 1420px) {
+  body[data-view] #top header nav {
+    position: static;
+    translate: none;
+    margin-left: auto;
+    gap: clamp(14px, 2vw, 32px);
+  }
+}
+@media (min-width: 921px) and (max-width: 1020px) {
+  #top .chat-flotante .icon { display: none; }
+  #top .chat-flotante, #top button.tema { margin-left: 8px; }
+}
+@media (max-width: 920px) {
+  #top button.tema { margin-inline: 8px 4px; }
+}
+@media (max-width: 500px) {
+  body[data-view] #top header { width: calc(100% - 24px); }
+  #top .chat-flotante .icon { display: none; }
+  #top button.tema { margin-inline: 6px 0; }
+  #top .chat-flotante { margin-left: 6px; }
+}
+@media (max-width: 379px) {
+  body[data-view] #top header .favorites {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    padding: 0;
+  }
+  #top .pedido-nombre {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #top #total { font-size: 12px; top: -6px; right: -5px; }
+}
+
+/* Luz de vitrina. Se conserva la fotografía original en las tres copas. */
+html[data-tema="oscuro"] body[data-view] {
+  --ribete: var(--linea);
+  background: var(--noche);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] body[data-view] #loading,
+[data-tema="oscuro"] body[data-view] #top.fijada {
+  background: linear-gradient(112deg, #211016fa, #441626fa);
+}
+[data-tema="oscuro"] #top.fijada {
+  box-shadow: 0 1px #ffdeb324, 0 6px 24px #16060c44;
+}
+[data-tema="oscuro"] #top .logo,
+[data-tema="oscuro"] .marca-pie { background: #fff9ef; }
+[data-tema="oscuro"] main :focus-visible,
+[data-tema="oscuro"] #contacto :focus-visible { outline-color: var(--oro); }
+@media (max-width: 920px) {
+  [data-tema="oscuro"] #top nav {
+    color: var(--tinta);
+    background: var(--panel);
+    border: 1px solid var(--linea);
+    box-shadow: 0 12px 36px #0f030a66;
+  }
+  [data-tema="oscuro"] #top nav :is([aria-current], a:hover) { color: var(--oro); }
+  [data-tema="oscuro"] #top nav [aria-current]::after { background: currentColor; }
+}
+[data-tema="oscuro"] .escenario[data-sabor],
+[data-tema="oscuro"] .luz {
+  --fondo: #190e14;
+  --medio: #51152a;
+  --calido: #a92642;
+  --brillo: #ffae68;
+}
+[data-tema="oscuro"] .escenario[data-sabor="copa-tropical"],
+[data-tema="oscuro"] .luz::before {
+  --fondo: #201016;
+  --medio: #552517;
+  --calido: #a64b16;
+  --brillo: #fbd356;
+}
+[data-tema="oscuro"] .escenario[data-sabor="copa-amor"],
+[data-tema="oscuro"] .luz::after {
+  --fondo: #170e10;
+  --medio: #402022;
+  --calido: #813325;
+  --brillo: #f09968;
+}
+[data-tema="oscuro"] .reflejo {
+  background: radial-gradient(ellipse 38% 54% at 50% 50%, #ffc78625, transparent 90%);
+}
+[data-tema="oscuro"] .seleccion { background: var(--noche); }
+[data-tema="oscuro"] .cabecera-seleccion h2 { color: var(--tinta); }
+[data-tema="oscuro"] .cabecera-seleccion a { color: var(--oro); }
+[data-tema="oscuro"] .simples-crear {
+  background: radial-gradient(ellipse at 78% 56%, #a64342, #641729 52%, #300e1c);
+}
+
+/* Carta y sabores destacados */
+[data-tema="oscuro"] .catalog.page {
+  --tinta: inherit;
+  background: var(--noche);
+}
+[data-tema="oscuro"] .catalog.page .page-heading.escena-interior {
+  background: radial-gradient(ellipse 84% 110% at 70% 75%, #a53648, #571427 56%, #1c1016);
+}
+[data-tema="oscuro"] .catalog.page .escena-interior::before {
+  background: radial-gradient(ellipse 84% 110% at 70% 75%, #b76123, #592514 56%, #201014);
+}
+[data-tema="oscuro"] .catalog.page .escena-interior[data-category="Cafetería"]::before {
+  background: radial-gradient(ellipse 84% 110% at 70% 75%, #89402d, #42221c 56%, #1a0f12);
+}
+[data-tema="oscuro"] .catalog .catalog-samples .catalog-sample {
+  background: var(--panel);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] .catalog.page .catalog-tools .search {
+  background: var(--panel);
+  border-color: var(--linea);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] .catalog .search input { color: inherit; }
+[data-tema="oscuro"] .catalog .search input::placeholder { color: var(--suave); }
+[data-tema="oscuro"] .catalog .search:focus-within { outline-color: var(--oro); }
+[data-tema="oscuro"] .carta-vistas { background: var(--panel); }
+[data-tema="oscuro"] .carta-vistas::before { background: var(--oro); }
+[data-tema="oscuro"] .carta-vistas button[aria-pressed="true"] { color: var(--noche); }
+[data-tema="oscuro"] .catalog.page .filters button[aria-pressed="true"] {
+  color: var(--noche);
+  background: var(--oro);
+}
+[data-tema="oscuro"] .catalog.page .filters button[aria-pressed="false"]:hover {
+  background: var(--relieve);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] .catalog .helado-dia {
+  background: linear-gradient(105deg, #562d22, #39211d);
+  color: var(--tinta);
+  box-shadow: inset 0 0 0 1px #fbd35655;
+}
+[data-tema="oscuro"] .helado-dia-titulo small { color: var(--oro); }
+[data-tema="oscuro"] .helado-dia-accion {
+  color: var(--noche);
+  background: var(--oro);
+}
+@media (max-width: 630px) {
+  [data-tema="oscuro"] .helado-dia-accion { color: var(--oro); background: none; }
+}
+[data-tema="oscuro"] .catalog.page .products strong { color: var(--oro); }
+[data-tema="oscuro"] .catalog.page .products li:hover .label { color: var(--rosa); }
+[data-tema="oscuro"] .catalog .products :is(.save:not(.en-pedido), .card-turn) {
+  color: var(--tinta);
+  background: #28121be8;
+}
+
+/* Promociones alternadas de caramelo y cereza */
+[data-tema="oscuro"] .offer-print.escena-interior {
+  --sombra: #1e1015;
+  --medio: #54251b;
+  --luz: #a3491e;
+  --centro: #e69a4c;
+}
+[data-tema="oscuro"] .offer-print.escena-interior:nth-child(even) {
+  --medio: #561425;
+  --luz: #a82a3e;
+  --centro: #f49c70;
+}
+[data-tema="oscuro"] .sin-ofertas.escena-interior {
+  background: radial-gradient(ellipse at bottom right, #68172a, var(--noche));
+}
+
+/* Atardecer en Ibarra y calles del croquis */
+[data-tema="oscuro"] .lugar-cielo {
+  background:
+    radial-gradient(ellipse 48% 43% at 65% 66%, #f9b85c, #c64c44 32%, transparent 80%),
+    radial-gradient(ellipse 75% 59% at 54% 64%, #9a2339, #4c1428 55%, #190f18);
+}
+[data-tema="oscuro"] .lugar-andes path:first-child { fill: #6d233a; }
+[data-tema="oscuro"] .lugar-andes path:nth-child(2) { fill: #3d1724; }
+[data-tema="oscuro"] .lugar-andes path:last-child { fill: #1f0e18; }
+[data-tema="oscuro"] .visit :is(.visita-mapa, .mapa-cabecera h2, .postal-al-pie, .archivo-casa h3, .cartel-pie) {
+  color: var(--tinta);
+}
+[data-tema="oscuro"] .visit .postal-enlaces { color: var(--rosa); }
+[data-tema="oscuro"] .croquis {
+  border-color: var(--linea);
+  background: var(--panel);
+}
+[data-tema="oscuro"] #manzana rect:first-child { fill: #51363c; }
+[data-tema="oscuro"] #manzana rect:nth-child(2) { fill: #372327; }
+[data-tema="oscuro"] #manzana path[stroke] { stroke: #51363c; }
+[data-tema="oscuro"] #manzana path[fill] { fill: #704c4b; }
+[data-tema="oscuro"] .plano path[stroke="#fff"] { stroke: #674448; }
+[data-tema="oscuro"] .plano path[stroke="#fbd356"] { stroke: #98633e; }
+[data-tema="oscuro"] .plano path[stroke="#bb1f34"] { stroke: var(--rosa); }
+[data-tema="oscuro"] .croquis :is(.calle-local, .avenida-local, figcaption) {
+  background: var(--panel);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] #contacto {
+  background: linear-gradient(115deg, #4a1020, #2a1119);
+  color: var(--tinta);
+}

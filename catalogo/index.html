@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#61340E" />
+    <script src="/tema.js"></script>
     <meta
       name="description"
       content="Conoce las copas, helados y bebidas de Rosinelda. Explora sus videos y arma tu pedido de demostración."
@@ -22,6 +23,9 @@
     <link rel="stylesheet" href="/contacto.css" />
     <link rel="stylesheet" href="/ayuda.css" />
     <link rel="stylesheet" href="/club.css" />
+    <link rel="stylesheet" href="/tema.css" />
+    <link rel="stylesheet" href="/tema-tienda.css" />
+    <link rel="stylesheet" href="/tema-dialogos.css" />
     <script type="module" src="/catalogo.js"></script>
   </head>
   <body>
@@ -76,11 +80,12 @@
           ><a href="/visitanos">Visítanos</a>
         </nav>
         <button class="pill favorites" aria-haspopup="dialog" disabled>
-          <svg class="icon" aria-hidden="true"><use href="#bolsa" /></svg> Mi pedido<span
+          <svg class="icon" aria-hidden="true"><use href="#bolsa" /></svg><span class="pedido-nombre">Mi pedido</span><span
             id="total"
             hidden
           ></span>
         </button>
+        <button type="button" class="tema" aria-label="Cambiar tema"></button>
         <button class="menu circle" aria-label="Abrir menú" aria-controls="nav" aria-expanded="false">
           <svg class="icon" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
           Menú

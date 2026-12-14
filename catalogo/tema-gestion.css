@@ -1,0 +1,107 @@
+/* En la barra lateral de administración, reservar una fila para Salir. */
+#app[data-role] .account .tema { width: 42px; flex: none; }
+#app[data-role="admin"] .tema:focus-visible { outline-color: var(--amarillo); }
+@media (min-width: 1200px) {
+  #app[data-role="admin"] .account { justify-content: space-between; gap: 8px; }
+}
+@media (max-width: 400px) {
+  .account { gap: 6px; }
+  .account #logout { padding-inline: 10px; }
+}
+/* Las facturas impresas mantienen siempre su fondo claro. */
+@media screen {
+  html[data-tema="oscuro"] body {
+    --cacao: var(--tinta);
+    --caramelo: var(--suave);
+    --borde: var(--linea);
+    --papel: var(--relieve);
+    background: var(--noche);
+    color-scheme: dark;
+  }
+  [data-tema="oscuro"] .intro {
+    background: radial-gradient(ellipse at 52% 44%, #963b40 0%, #541927 52%, #2d131d 95%);
+  }
+  [data-tema="oscuro"] .intro img { filter: drop-shadow(0 22px 20px #16050966); }
+  [data-tema="oscuro"] :is(.return, .bar) img,
+  [data-tema="oscuro"] #app[data-role="admin"] .bar img {
+    background: var(--tinta);
+    padding: 5px;
+    border-radius: 50%;
+  }
+  [data-tema="oscuro"] #app[data-role="admin"] .bar {
+    background: #36151c;
+    border-right: 1px solid var(--linea);
+  }
+  [data-tema="oscuro"] #app[data-role="admin"] #permissions,
+  [data-tema="oscuro"] #permissions {
+    background: color-mix(in srgb, var(--role-bg) 12%, var(--panel));
+  }
+  [data-tema="oscuro"] #app[data-role="admin"] #permissions b { background: var(--cereza); }
+  [data-tema="oscuro"] #app[data-role="admin"] #tabs button:is(:hover,.selected),
+  [data-tema="oscuro"] :is(.status, .pickup-count, .club-sellos .marcado, .club button.club-nueva) {
+    color: var(--noche);
+  }
+  [data-tema="oscuro"] .pickup-history .status { color: var(--tinta); }
+
+  [data-tema="oscuro"] :is(.bar, .tiles button, .table, .metrics > div, .flavor-list,
+    .sections button, .sugerencias-stock, .pickup-row, .pickup-empty, .reports .grafico-ventas,
+    .reports .grafico-vacio),
+  [data-tema="oscuro"] :is(#basket, #sheet),
+  [data-tema="oscuro"] #categories button:not(.selected) {
+    background: var(--panel);
+  }
+  [data-tema="oscuro"] #sheet { border: 1px solid var(--linea); }
+  [data-tema="oscuro"] #sheet::backdrop { background: #100509ad; }
+  [data-tema="oscuro"] .media-line video { background: var(--noche); }
+  [data-tema="oscuro"] :is(input, select, .club-label .club-entrada) {
+    background: var(--noche);
+    border-color: #a7887d;
+  }
+  [data-tema="oscuro"] input::placeholder { color: #c7a99d; }
+  [data-tema="oscuro"] :is(:focus-visible, input:focus, select:focus, .choose:focus-within),
+  [data-tema="oscuro"] #ver-clave:focus-visible { outline-color: var(--oro); }
+  [data-tema="oscuro"] :is(.link, .tiles span, .ficha-sabor strong, .error, .pickup-lines li > b,
+    .product-media strong, .sugerencias-stock li span:nth-child(2) b, .club summary,
+    .club-error, .club-estado, #pickup-note),
+  [data-tema="oscuro"] #ver-clave:is(:hover,:focus-visible) { color: var(--rosa); }
+  [data-tema="oscuro"] .media-line .choose {
+    background: var(--panel);
+    border-color: var(--rosa);
+    color: var(--rosa);
+  }
+  [data-tema="oscuro"] :is(.flavor-choices .ficha-sabor, .club details, .club button:not(.club-nueva)) {
+    background: var(--relieve);
+    border-color: var(--linea);
+  }
+  [data-tema="oscuro"] .sections [aria-pressed="true"],
+  [data-tema="oscuro"] #sheet .club-canje,
+  [data-tema="oscuro"] .club-aviso {
+    background: var(--oro);
+    border-color: var(--oro);
+    color: var(--noche);
+  }
+  [data-tema="oscuro"] #message { color: var(--noche); }
+  [data-tema="oscuro"] .club-qr img { background: white; color-scheme: light; }
+  [data-tema="oscuro"] .metrics > div:first-child {
+    background: #6c1a2c;
+    border-color: #b2485c;
+  }
+  [data-tema="oscuro"] :is(.barras-horas i.hora-pico, .reports .pista-grafico i) {
+    background: var(--rosa);
+  }
+  [data-tema="oscuro"] .reports .ranking .pista-grafico i { background: var(--oro); }
+  [data-tema="oscuro"] .reports .gustos-dia .pista-grafico i { background: var(--celeste); }
+}
+@media screen and (hover: hover) {
+  [data-tema="oscuro"] button:not(.tema, :disabled):hover,
+  [data-tema="oscuro"] .flavor-choices button.ficha-sabor:hover,
+  [data-tema="oscuro"] #categories button:not(.selected):hover {
+    background: #5c383b;
+    color: var(--tinta);
+    border-color: var(--rosa);
+  }
+  [data-tema="oscuro"] button.solid:not(:disabled):hover { background: #ce2843; }
+}
+@media screen and (pointer: coarse) {
+  [data-tema="oscuro"] :is(.tiles button, .step):active { background: #5c383b; }
+}

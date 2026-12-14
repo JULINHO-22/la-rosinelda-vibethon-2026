@@ -98,6 +98,54 @@ const cuentas = () => useDb((db) => db.get(`
          (SELECT stock FROM supplies WHERE id='cono') AS conos`));
 
 for (const dispositivo of dispositivos) {
+  test(dispositivo.nombre + " · el tema sigue al sistema hasta elegirlo y se conserva entre tienda y gestión", async (t) => {
+    const page = await abrir(t, { ...dispositivo, colorScheme: "dark", reducedMotion: "reduce" });
+    const tema = () => page.locator("html").getAttribute("data-tema");
+    const activar = (modo) => page.getByRole("button", { name: "Activar modo " + modo, exact: true });
+    await page.goto("/");
+    await page.locator(".chat-flotante").waitFor();
+    assert.equal(await tema(), "oscuro");
+    await page.emulateMedia({ colorScheme: "light" });
+    await activar("oscuro").press("Enter");
+    assert.equal(await tema(), "oscuro");
+    assert.equal(await page.locator(".cambio-tema").count(), 0);
+    await page.goto("/catalogo");
+    await page.locator(".chat-flotante").waitFor();
+    assert.equal(await tema(), "oscuro");
+    assert.equal(await page.locator("html").evaluate(e => e.scrollWidth <= e.clientWidth), true);
+    const vista = page.locator('.carta-vistas button[aria-pressed="true"]');
+    await vista.waitFor();
+    const contraste = await vista.evaluate(e => {
+      const luminancia = css => {
+        const [r, g, b] = css.match(/\d+/g).map(n => Number(n) / 255)
+          .map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const texto = luminancia(getComputedStyle(e).color);
+      const fondo = luminancia(getComputedStyle(e.parentElement, "::before").backgroundColor);
+      return (Math.max(texto, fondo) + 0.05) / (Math.min(texto, fondo) + 0.05);
+    });
+    assert.ok(contraste >= 4.5, "Se debe leer el selector activo de Fotos y Carteles");
+    if (dispositivo.isMobile) {
+      await page.setViewportSize({ width: 460, height: 844 });
+      await page.locator(".products .save[data-id]").first().click();
+      await page.locator("#total").waitFor();
+      const lineas = await page.locator(".pedido-nombre").evaluate(e => {
+        const rango = document.createRange();
+        rango.selectNodeContents(e);
+        return rango.getClientRects().length;
+      });
+      assert.equal(lineas, 1, "Mi pedido cabe junto al selector de tema");
+    }
+    await page.goto("/gestion");
+    await activar("claro").click();
+    assert.equal(await tema(), "claro");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/visitanos");
+    await activar("oscuro").waitFor();
+    assert.equal(await tema(), "claro");
+  });
+
   test(dispositivo.nombre + " · el ojo conserva la clave, no envía el formulario y se oculta al entrar", async (t) => {
     const page = await abrir(t, dispositivo);
     await page.goto("/gestion");

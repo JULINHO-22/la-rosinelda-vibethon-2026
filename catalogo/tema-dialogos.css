@@ -1,0 +1,158 @@
+/* Los diálogos del cliente comparten superficies. El papel del logo y las
+   fotografías conservan los colores originales de la heladería. */
+[data-tema="oscuro"] :is(#detail, #taller, #saved, #pedido, #chat) {
+  --tinta: inherit;
+  --caramelo: var(--suave);
+  --borde: var(--linea);
+  --seleccion: color-mix(in srgb, var(--cereza) 25%, var(--panel));
+  color: var(--tinta);
+  background: var(--panel);
+  box-shadow: 0 16px 80px #10040899, 0 0 0 1px var(--linea);
+  scrollbar-color: var(--linea) transparent;
+}
+[data-tema="oscuro"] :is(#detail, #taller, #saved, #pedido, #chat)::backdrop {
+  background: rgb(15 5 8 / 68%);
+}
+[data-tema="oscuro"] :is(#detail, #taller, #saved, #pedido, #chat) :focus-visible,
+[data-tema="oscuro"] #taller .taller-fila label:has(:focus-visible),
+[data-tema="oscuro"] #pedido fieldset input:focus-visible + span {
+  outline-color: var(--oro);
+}
+[data-tema="oscuro"] :is(#saved .lista-cabecera, #pedido .pedido-superior, #chat .chat-cabecera) {
+  background: linear-gradient(115deg, #a31732, #640e25);
+}
+
+/* Fichas y carteles */
+[data-tema="oscuro"] :is(#detail, #taller) h2 { color: var(--tinta); }
+[data-tema="oscuro"] #detail :is(.detail-price, .detail-options a) { color: var(--oro); }
+[data-tema="oscuro"] #detail .angles [aria-pressed="true"] { border-color: var(--oro); }
+[data-tema="oscuro"] #detail :is(.ficha-ver-cartel, .close, .angle-film:not([aria-pressed="true"])),
+[data-tema="oscuro"] #taller .taller-cerrar {
+  background: var(--relieve);
+  color: var(--tinta);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #detail .info:has(.pedido-directo) .save { color: var(--rosa); }
+[data-tema="oscuro"] #visor-carteles::backdrop {
+  background: radial-gradient(ellipse at 50% 45%, #491929f5, #150b0efc 78%);
+}
+
+/* Creador, franjas de precio y elecciones de pago */
+[data-tema="oscuro"] #taller { --negro: var(--tinta); }
+[data-tema="oscuro"] #taller .taller-vista {
+  background: radial-gradient(ellipse at 50% 55%, #aa3d4a, #63172e 60%, #310e1b);
+}
+[data-tema="oscuro"] #taller :is(.taller-sabores small, .taller-mas) { color: var(--rosa); }
+[data-tema="oscuro"] #taller :is(.taller-bases button, .taller-fila label, .taller-fila span,
+    .taller-fila button, .taller-selector select, .taller-aviso),
+[data-tema="oscuro"] #pedido fieldset label span {
+  background: var(--relieve);
+  color: var(--tinta);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #taller :is(.taller-bases button[aria-pressed="true"], .taller-fila label:has(:checked)),
+[data-tema="oscuro"] #pedido fieldset input:checked + span {
+  background: var(--seleccion);
+  border-color: var(--rosa);
+  box-shadow: inset 0 0 0 1px var(--rosa);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] #taller .taller-fila label:has(:checked)::after {
+  box-shadow: 0 0 0 1px var(--rosa);
+}
+[data-tema="oscuro"] #taller .taller-pie,
+[data-tema="oscuro"] #saved .lista-resumen {
+  background: var(--noche);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] :is(#taller .taller-pie strong, #saved [data-importe], #pedido .pedido-total strong) {
+  color: var(--oro);
+}
+
+/* Bolsa y cantidades */
+[data-tema="oscuro"] :is(#saved, #pedido) { --vino: var(--rosa); }
+[data-tema="oscuro"] #saved :is(.club-atajos, .mis-pedidos, .lista-dibujo, .lista-copiar),
+[data-tema="oscuro"] :is(#saved, #pedido) .unidades > div {
+  background: var(--relieve);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #saved :is(li + li, ul:not([hidden]) + #combinaciones),
+[data-tema="oscuro"] #pedido :is(.pedido-producto, .pedido-total, .pedido-historial button) {
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #saved :is(.lista-quitar, li .save, .open:hover),
+[data-tema="oscuro"] :is(#saved, #pedido) .unidades,
+[data-tema="oscuro"] :is(#saved, #pedido) .unidades:has([aria-invalid="true"]) small {
+  color: var(--rosa);
+}
+[data-tema="oscuro"] :is(#saved, #pedido) .unidades button:disabled { color: #b6a19c; }
+[data-tema="oscuro"] :is(#saved, #pedido) .unidades input,
+[data-tema="oscuro"] #saved .lista-resumen textarea,
+[data-tema="oscuro"] #pedido .club-label .club-entrada {
+  background: var(--noche);
+  color: var(--tinta);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] :is(#saved, #pedido) .unidades input[aria-invalid="true"],
+[data-tema="oscuro"] :is(#saved, #pedido) .disponibilidad.problema,
+[data-tema="oscuro"] #pedido .pedido-alerta:not(:empty) {
+  background: var(--seleccion);
+  color: var(--rosa);
+  border-color: currentColor;
+}
+
+/* Retiro, historial y tarjeta de sellos */
+[data-tema="oscuro"] #pedido :is(small, .pedido-direccion, .pedido-nota) { color: var(--suave); }
+[data-tema="oscuro"] #pedido :is(.pedido-producto strong, .pedido-linea > span, .pedido-linea strong,
+    .pedido-historial strong, .pedido-editar, .pedido-volver, .pedido-respuesta, .club summary,
+    .club-estado, .club-error) { color: var(--rosa); }
+[data-tema="oscuro"] #pedido :is(.pedido-boleto, .pedido-consulta, .pedido-factura, .club details) {
+  background: var(--relieve);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #pedido .pedido-factura { border-color: currentColor; }
+[data-tema="oscuro"] #pedido .pedido-codigo {
+  background: var(--noche);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #pedido .pedido-codigo strong { color: var(--oro); }
+[data-tema="oscuro"] #pedido .pedido-estado { color: var(--noche); }
+[data-tema="oscuro"] #pedido .club { color: var(--tinta); }
+[data-tema="oscuro"] #pedido .club button:not(.club-nueva) {
+  color: var(--tinta);
+  background: var(--noche);
+  border-color: var(--linea);
+}
+[data-tema="oscuro"] #pedido :is(.club-aviso, .club-canje) {
+  background: color-mix(in srgb, var(--oro) 11%, var(--panel));
+  color: var(--oro);
+}
+
+/* Nela */
+[data-tema="oscuro"] #chat :is(.chat-globo, .chat-producto, .chat-idea, .chat-enlace, .chat-campo) {
+  background: var(--relieve);
+  border-color: var(--linea);
+  color: var(--tinta);
+}
+[data-tema="oscuro"] #chat :is(.chat-cliente, .chat-agregar) {
+  background: #961b37;
+  color: white;
+}
+[data-tema="oscuro"] #chat :is(.chat-idea, .chat-producto small, .chat-enlace:not(.chat-agregar)) {
+  color: var(--rosa);
+}
+[data-tema="oscuro"] #chat .chat-form { border-color: var(--linea); }
+[data-tema="oscuro"] #chat .chat-campo:focus-within { border-color: var(--oro); }
+[data-tema="oscuro"] #chat input::placeholder { color: var(--suave); opacity: 1; }
+[data-tema="oscuro"] #chat .chat-campo button:disabled { background: var(--noche); }
+@media (hover: hover) {
+  [data-tema="oscuro"] #chat :is(.chat-idea, .chat-producto, .chat-enlace):hover,
+  [data-tema="oscuro"] #detail :is(.ficha-ver-cartel, .close):hover,
+  [data-tema="oscuro"] #taller .taller-cerrar:hover,
+  [data-tema="oscuro"] #pedido .pedido-factura:enabled:hover,
+  [data-tema="oscuro"] #saved :is(.lista-control button:enabled, .lista-copiar, .mis-pedidos):hover {
+    border-color: var(--rosa);
+    color: var(--tinta);
+    background: var(--seleccion);
+  }
+}
