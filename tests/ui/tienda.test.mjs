@@ -372,6 +372,77 @@ for (const dispositivo of dispositivos) {
   });
 }
 
+async function cartaConVideo(t, dispositivo) {
+  const page = await abrir(t, { ...dispositivo, reducedMotion: "no-preference" });
+  await page.goto("/catalogo");
+  // El Chromium de Linux puede venir sin H.264. En ese caso, probar con
+  // cuatro fotogramas negros generados en VP8, sin simular play ni ended.
+  const h264 = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'));
+  if (!h264) {
+    const webm = Buffer.from(
+      "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwH/////////EU2bdKtNu4tTq4QVSalmU6yBoU27i1Or" +
+      "hBZUrmtTrIG7TbuMU6uEElTDZ1OsggEI7AEAAAAAAABoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmlSrX" +
+      "sYMPQkBNgIRMYXZmV0GETGF2ZhZUrmvIrgEAAAAAAAA/14EBc8WIAAAAAAAAAAGcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPj" +
+      "g4Q7msoA4JCwgRC6gRCagQJVsIRVuYEBElTDZ6xzc6ljwItjxYgAAAAAAAAAAWfImEWjh0VOQ09ERVJEh4tMYXZjIGxpYnZw" +
+      "eB9DtnXC54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiJmEiAICAAwNYAD+/6tQgKOYgQPoALEBAAUQrAAYADA/9AwAAAD+9rkA" +
+      "H0O2dbjnggfQo5iBAAAAsQEABRCsABgAMD/0DAAAAP72uQCjmIED6ACxAQAFEKwAGAAwP/QMAAAA/va5AA==",
+      "base64",
+    );
+    const origen = new URL(page.url()).origin;
+    await page.route(origen + "/assets/*.mp4", route =>
+      route.fulfill({ contentType: "video/webm", body: webm }));
+  }
+  const copas = page.locator('.products li[data-product^="copa-"]');
+  await copas.first().evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
+  return { page, copas };
+}
+
+test("móvil · la vista previa sigue al levantar el dedo sin bloquear el desplazamiento", async (t) => {
+  const { page, copas } = await cartaConVideo(t, dispositivos[0]);
+  const sesion = await page.context().newCDPSession(page);
+  const gesto = (type, touchPoints) => sesion.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const vistas = page.locator(".products video.card-preview");
+  async function deslizar(copa, sentido) {
+    const foto = await copa.locator(".photo-open").boundingBox();
+    const x = foto.x + foto.width / 2, y = foto.y + foto.height / 2;
+    await gesto("touchStart", [{ x, y }]);
+    for (let i = 1; i <= 10; i++) await gesto("touchMove", [{ x, y: y + sentido * i * 6 }]);
+    await gesto("touchEnd", []);
+    const video = copa.locator("video.card-preview.ready");
+    await video.waitFor();
+    assert.equal(await vistas.count(), 1);
+    assert.ok(await video.evaluate(v => !v.paused && v.muted && v.playsInline && !v.loop));
+    assert.equal(await page.locator("#detail[open]").count(), 0);
+  }
+  const inicio = await page.evaluate(() => scrollY);
+  await deslizar(copas.first(), -1);
+  assert.ok(await page.evaluate(() => scrollY) > inicio + 10);
+  await deslizar(copas.nth(1), 1);
+  await page.touchscreen.tap(3, 420);
+  await vistas.waitFor({ state: "detached" });
+  await deslizar(copas.first(), -1);
+  await vistas.evaluate(v => v.playbackRate = 8);
+  await vistas.waitFor({ state: "detached" });
+  await copas.first().locator(".photo-open").tap();
+  await page.locator("#detail[open]").waitFor();
+  await page.locator("#detail .close").tap();
+  await deslizar(copas.nth(1), 1);
+  await copas.nth(1).locator(".card-movie").tap();
+  await copas.nth(1).locator(".film-slot video").waitFor();
+  assert.equal(await vistas.count(), 0);
+});
+
+test("escritorio · la vista previa del catálogo se detiene al apartar el ratón", async (t) => {
+  const { page, copas } = await cartaConVideo(t, dispositivos[1]);
+  const video = copas.first().locator("video.card-preview.ready");
+  await copas.first().locator(".photo-open").hover();
+  await video.waitFor();
+  assert.ok(await video.evaluate(v => !v.paused && v.muted && v.loop));
+  await page.mouse.move(2, 420);
+  await video.waitFor({ state: "detached" });
+});
+
 async function editarEnGestion(page, accion, id) {
   await page.goto("/gestion");
   await page.locator("#signin [name=username]").fill("admin");

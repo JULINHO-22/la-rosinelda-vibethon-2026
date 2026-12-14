@@ -135,7 +135,7 @@ if (data) {
     else syncSaves();
   });
   let activeFilm;
-  const previews = crearVistasPrevias(reduced, () => !activeFilm && !saved.open && !detail.open);
+  const previews = crearVistasPrevias(reduced, () => !activeFilm && !saved.open && !detail.open, stopFilm);
   function stopFilm() {
     previews.detener();
     if (!activeFilm) return;
