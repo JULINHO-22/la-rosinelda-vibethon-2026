@@ -210,10 +210,12 @@ html[data-tema="oscuro"] body[data-view] {
 [data-tema="oscuro"] .plano path[stroke="#fff"] { stroke: #674448; }
 [data-tema="oscuro"] .plano path[stroke="#fbd356"] { stroke: #98633e; }
 [data-tema="oscuro"] .plano path[stroke="#bb1f34"] { stroke: var(--rosa); }
-[data-tema="oscuro"] .croquis :is(.calle-local, .avenida-local, figcaption) {
-  background: var(--panel);
-  color: var(--tinta);
+[data-tema="oscuro"] .croquis-marco {
+  --superficie-mapa: var(--panel);
+  --letra-mapa: var(--tinta);
+  --sombra-mapa: 0 2px 10px #10050955, 0 0 0 1px #ffdeb342;
 }
+[data-tema="oscuro"] .avenida-local { background: var(--panel); border-radius: 8px; }
 [data-tema="oscuro"] #contacto {
   background: linear-gradient(115deg, #4a1020, #2a1119);
   color: var(--tinta);

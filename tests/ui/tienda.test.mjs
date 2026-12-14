@@ -98,6 +98,79 @@ const cuentas = () => useDb((db) => db.get(`
          (SELECT stock FROM supplies WHERE id='cono') AS conos`));
 
 for (const dispositivo of dispositivos) {
+  test(dispositivo.nombre + " · la mano acompaña la copa elegida y abre el video una sola vez como guía", async (t) => {
+    const page = await abrir(t, { ...dispositivo, reducedMotion: "reduce" });
+    await page.goto("/");
+    const pista = page.locator('.copa[aria-pressed="true"] .pista-toque');
+    await pista.waitFor();
+    const activa = page.locator('.copa[aria-pressed="true"]');
+    const primera = await activa.getAttribute("aria-label");
+    await page.locator(".vitrina .avanzar").click();
+    assert.notEqual(await activa.getAttribute("aria-label"), primera);
+    await pista.locator(dispositivo.isMobile ? ".con-dedo" : ".con-raton").waitFor();
+    if (dispositivo.isMobile) await pista.tap();
+    else await pista.click();
+    await page.locator('.acercar[aria-expanded="true"]').waitFor({ state: "attached" });
+    await page.locator(".regresar").click();
+    await page.locator('.acercar[aria-expanded="false"]').waitFor();
+    assert.equal(await page.locator(".pista-toque").count(), 0);
+  });
+
+  test(dispositivo.nombre + " · el croquis se mueve, amplía y vuelve al local sin salir de Visítanos", async (t) => {
+    const page = await abrir(t, { ...dispositivo, reducedMotion: "reduce" });
+    await page.goto("/visitanos#mapa");
+    const visor = page.locator(".croquis-visor");
+    const boton = nombre => page.locator('[data-mapa="' + nombre + '"]');
+    const estado = () => page.locator(".croquis-trazo").evaluate(e => {
+      const { a, e: x, f: y } = new DOMMatrix(getComputedStyle(e).transform);
+      return { escala: a, x, y };
+    });
+    await page.locator(".chat-flotante").waitFor();
+    await visor.scrollIntoViewIfNeeded();
+    const base = await estado();
+    const rect = await visor.boundingBox();
+    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+    const sesion = dispositivo.isMobile && await page.context().newCDPSession(page);
+    const gesto = (type, touchPoints) => sesion.send("Input.dispatchTouchEvent", { type, touchPoints });
+    if (dispositivo.isMobile) {
+      await gesto("touchStart", [{ x, y }]);
+      await gesto("touchMove", [{ x: x - 85, y }]);
+      await gesto("touchEnd", []);
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 85, y + 40, { steps: 5 });
+      await page.mouse.up();
+    }
+    assert.ok((await estado()).x < base.x - 50);
+    await boton("acercar").click();
+    assert.ok((await estado()).escala > base.escala);
+    await boton("alejar").click();
+    await boton("centrar").click();
+    assert.deepEqual(await estado(), base);
+    await boton("ampliar").click();
+    await page.locator("#croquis-ampliado[open] .croquis-visor").waitFor();
+    const completo = await estado();
+    if (dispositivo.isMobile) {
+      await gesto("touchStart", [{ x: 145, y: 415 }, { x: 245, y: 415 }]);
+      await gesto("touchMove", [{ x: 100, y: 415 }, { x: 290, y: 415 }]);
+      await gesto("touchEnd", []);
+      assert.ok((await estado()).escala > completo.escala * 1.5);
+      await boton("cerrar").tap();
+    } else {
+      await visor.press("ArrowDown");
+      assert.ok((await estado()).y < completo.y);
+      await visor.press("Home");
+      assert.deepEqual(await estado(), completo);
+      await page.keyboard.press("Escape");
+    }
+    await page.locator(".croquis .croquis-visor").waitFor();
+    await boton("centrar").click();
+    assert.deepEqual(await estado(), base);
+    assert.equal(await page.locator(".croquis .pin-local").isVisible(), true);
+    assert.equal(new URL(page.url()).pathname, "/visitanos");
+  });
+
   test(dispositivo.nombre + " · el tema sigue al sistema hasta elegirlo y se conserva entre tienda y gestión", async (t) => {
     const page = await abrir(t, { ...dispositivo, colorScheme: "dark", reducedMotion: "reduce" });
     const tema = () => page.locator("html").getAttribute("data-tema");

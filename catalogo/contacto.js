@@ -1,3 +1,5 @@
+import { iniciarCroquis } from "./croquis.js";
+
 function enlaceSeguro(valor, red) {
   if (!valor) return "";
   try {
@@ -101,6 +103,7 @@ export function iniciarContacto(contact, vista) {
     const [calle, avenida] = contact.address.split(/\s+y\s+/i);
     document.querySelector(".calle-local").textContent = calle;
     document.querySelector(".avenida-local").textContent = avenida || "";
+    iniciarCroquis();
   }
   if (["#mapa", "#contacto"].includes(location.hash)) {
     requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());

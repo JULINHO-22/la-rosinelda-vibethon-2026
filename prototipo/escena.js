@@ -71,6 +71,9 @@ function crearCarrusel(productos, src, alElegir, permiteMovimiento, abrir) {
         el.setAttribute("aria-label", (i === nuevo ? "Ver de cerca " : "Mostrar ") + productos[i].title);
         botones[i].setAttribute("aria-pressed", i === nuevo);
       });
+      // La guía comparte el área táctil y los gestos del botón de la copa.
+      const pista = $(".pista-toque", escena);
+      if (pista) elementos[nuevo].append(pista);
       alElegir(product, avance);
     }
     gsap.to(estado, { posicion, duration: mover ? 0.4 : 0, ease: "power3.out", onUpdate: dibujar });
@@ -383,6 +386,7 @@ export function iniciarPortada(productos, src) {
     if (detalle !== detalleAbierto()) {
       if (detalle) {
         origen = vitrina.contains(document.activeElement) ? document.activeElement : acercar;
+        $(".pista-toque", escena)?.remove();
         prepararFicha();
       }
       vitrina.inert = detalle;

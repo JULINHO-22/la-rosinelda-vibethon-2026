@@ -15,7 +15,19 @@
           <div class="fruta kiwi"><img data-fruta="kiwi" alt="" /></div>
           <div class="fruta cerca"><img data-fruta="frutilla" alt="" /></div>
         </div>
-        <div class="copas" role="group" aria-label="Copas destacadas" aria-describedby="ayuda-copas"></div>
+        <div class="copas" role="group" aria-label="Copas destacadas" aria-describedby="ayuda-copas">
+          <span class="pista-toque" aria-hidden="true">
+            <svg viewBox="0 0 54 54" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <circle class="onda-toque" cx="15" cy="14" r="11" stroke="currentColor" stroke-width="2" />
+              <circle cx="15" cy="14" r="6" fill="var(--amarillo)" stroke="currentColor" stroke-width="1.5" />
+              <g class="mano-toque">
+                <path transform="rotate(-28 15 14)" fill="currentColor" stroke="#501320" stroke-width="2"
+                  d="M12 32V16a3 3 0 0 1 6 0v9-2a3 3 0 0 1 6 0v3-1a3 3 0 0 1 6 0v3a3 3 0 0 1 6 0v7c0 8-4 13-12 13h-2c-5 0-8-2-11-6l-6-8c-2-3 1-6 4-4l3 3Z" />
+              </g>
+            </svg>
+            <span class="con-raton">Haz clic</span><span class="con-dedo">Toca aquí</span>
+          </span>
+        </div>
         <div class="pasos">
           <button type="button" class="retroceder" aria-label="Copa anterior">
             <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>

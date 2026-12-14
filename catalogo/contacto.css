@@ -49,46 +49,136 @@
   border-radius: 16px;
   background: var(--papel);
 }
-.croquis .plano {
+#croquis-ampliado {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100dvh;
+  border-radius: 0;
+  overflow: hidden;
+  animation: none;
+}
+.croquis-marco {
+  --superficie-mapa: #fffdf8;
+  --letra-mapa: var(--cacao);
+  --sombra-mapa: 0 2px 8px #42241626, 0 0 0 1px #6d3b191a;
+  margin: 0;
+  position: relative;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.croquis :is(.calle-local, .avenida-local, figcaption) {
+.croquis-visor {
   position: absolute;
-  color: var(--cacao);
-  font: 700 clamp(14px, 4.3cqh, 22px)/1.25 var(--display);
+  inset: 0;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  border-radius: inherit;
+}
+.croquis-visor:active { cursor: grabbing; }
+.croquis-visor:focus-visible { outline-offset: -5px; }
+#croquis-ampliado .croquis-visor { touch-action: none; }
+.croquis-trazo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -230px 0 0 -600px;
+  width: 1200px;
+  height: 460px;
+  pointer-events: none;
+}
+.croquis-marco .plano {
+  position: absolute;
+  left: -500px;
+  top: -550px;
+  width: 2200px;
+  height: 1560px;
+  max-width: none;
+}
+.croquis-marco :is(.calle-local, .avenida-local, figcaption, .croquis-ayuda) {
+  position: absolute;
+  color: var(--letra-mapa);
+  font: 700 19px/1.25 var(--display);
   white-space: nowrap;
 }
 .calle-local {
-  left: 50%;
-  top: 59%;
+  left: 608px;
+  top: 268px;
   transform: translate(-50%, -50%) rotate(-12deg);
   padding: 0 0.35em;
-  background: white;
+  background: var(--superficie-mapa);
   border-radius: 1em;
 }
 .avenida-local {
-  top: 26%;
-  left: calc(50% - 15.5cqh);
+  top: 121px;
+  left: 530px;
   transform: translate(-50%, -50%) rotate(78deg);
 }
-.croquis figcaption {
-  bottom: 12px;
-  right: 12px;
-  background: #fffdf6f5;
-  font-size: clamp(12px, 3cqh, 16px);
-  padding: 0.5em 0.85em;
+.croquis-marco :is(figcaption, .croquis-ayuda) {
+  left: max(12px, env(safe-area-inset-left));
+  background: var(--superficie-mapa);
+  font-size: clamp(12px, 1.1vw, 16px);
+  padding: 0.5em 0.8em;
   border-radius: 99px;
+  pointer-events: none;
+  box-shadow: var(--sombra-mapa);
+}
+.croquis-marco figcaption { bottom: max(12px, env(safe-area-inset-bottom)); }
+.croquis-ayuda {
+  top: max(12px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.croquis-usado .croquis-ayuda { opacity: 0; }
+.croquis-mandos {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  gap: 10px;
+}
+.croquis-mandos :is(.croquis-zoom, button) {
+  color: var(--letra-mapa);
+  background: var(--superficie-mapa);
+  border-radius: 24px;
+}
+.croquis-mandos > * { box-shadow: var(--sombra-mapa); }
+.croquis-mandos button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.croquis-mandos .icon { width: 22px; height: 22px; stroke-width: 2; }
+.croquis-mandos .croquis-zoom button + button { border-top: 1px solid var(--borde); }
+.croquis-zoom button:first-child { border-radius: 24px 24px 0 0; }
+.croquis-zoom button:last-child { border-radius: 0 0 24px 24px; }
+.croquis-mandos button:is([data-mapa="cerrar"], [data-mapa="ampliar"]) {
+  background: var(--cereza);
+  color: white;
+}
+.croquis [data-mapa="cerrar"], #croquis-ampliado [data-mapa="ampliar"] { display: none; }
+.croquis-mandos button:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) {
+  .croquis-mandos button:enabled:hover { color: var(--cacao); background: var(--amarillo); }
+}
+@media (max-height: 280px) {
+  #croquis-ampliado .croquis-mandos { grid-template-columns: 44px 44px; }
+  #croquis-ampliado .croquis-zoom { grid-row: span 2; }
 }
 .pin-local {
   position: absolute;
-  bottom: 55%;
-  left: calc(50% + 8cqh);
-  width: 28cqh;
+  top: 72px;
+  left: 643px;
+  width: 122px;
   aspect-ratio: 1;
   transform: translateX(-50%) rotate(-45deg);
   border-radius: 50% 50% 50% 0;
-  padding: 2cqh;
+  padding: 9px;
   background: var(--cereza);
   box-shadow: -5px 6px 12px #61340e33;
 }
@@ -96,13 +186,15 @@
   display: block;
   width: 100%;
   height: 100%;
-  padding: 1.3cqh;
+  padding: 6px;
   background: white;
   border-radius: 50%;
   object-fit: contain;
   transform: rotate(45deg);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .croquis-ayuda { transition: opacity 160ms ease-out; }
+  .croquis-trazo.suave { transition: transform 220ms cubic-bezier(.2,.75,.25,1); }
   .pin-local {
     animation: pin-llegada 2.6s ease-in-out infinite alternate;
   }

@@ -8,6 +8,8 @@ Las cuatro páginas públicas son Inicio, Catálogo, Promociones y Visítanos. E
 
 **Tema claro y oscuro.** La primera visita sigue el tema del dispositivo. La luna activa el modo oscuro y el sol vuelve al claro. El navegador recuerda la elección para la tienda, caja y administración. El cambio respeta la preferencia de movimiento reducido y las facturas mantienen el fondo blanco al imprimir.
 
+**Dos gestos para explorar Rosinelda.** En Inicio, toca la mano de la copa central para ver el video o arrastra la copa hacia un lado para cambiarla. En [Visítanos](https://la-rosinelda-vibethon-2026.vercel.app/visitanos#mapa), arrastra el croquis y usa los botones de zoom. El botón de las cuatro esquinas lo abre a pantalla completa. Allí puedes moverlo en todas las direcciones y acercarlo con dos dedos o con la rueda del ratón. La mira vuelve a centrar el local. Con el teclado, enfoca el croquis y usa las flechas, +, −, Inicio y Escape. El dibujo es orientativo y sin escala. Para consultar una ruta real, pulsa «Abrir Google Maps».
+
 [![Cartel interactivo de la Copa Rosinelda con selector de tres copas](demo/portada.webp)](https://la-rosinelda-vibethon-2026.vercel.app/)
 
 ## Acceso a la beta en Vercel
